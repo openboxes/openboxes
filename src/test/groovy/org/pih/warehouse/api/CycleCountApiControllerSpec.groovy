@@ -29,7 +29,7 @@ import org.pih.warehouse.product.Product
 import spock.lang.Shared
 import spock.lang.Unroll
 
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpServletResponse
 
 @Unroll
 class CycleCountApiControllerSpec extends ApiControllerSpec<CycleCountApiController> {

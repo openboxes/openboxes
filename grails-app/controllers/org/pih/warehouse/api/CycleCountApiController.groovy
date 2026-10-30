@@ -3,7 +3,7 @@ package org.pih.warehouse.api
 import grails.orm.PagedResultList
 import grails.validation.ValidationException
 import java.time.Instant
-import javax.validation.Valid
+import jakarta.validation.Valid
 import org.springframework.web.multipart.MultipartFile
 
 import org.pih.warehouse.core.Constants
