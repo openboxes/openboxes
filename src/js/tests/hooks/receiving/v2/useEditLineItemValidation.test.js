@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react-hooks';
+import { renderHook } from '@testing-library/react';
 
 import LOT_NUMBER_TOO_LONG_MESSAGE from 'consts/lotNumber';
 import useEditLineItemValidation, {
