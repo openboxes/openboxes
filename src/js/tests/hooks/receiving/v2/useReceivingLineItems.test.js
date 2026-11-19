@@ -8,14 +8,16 @@ import useReceivingLineItems from 'hooks/receiving/v2/useReceivingLineItems';
 
 // The hook reads the partial receiving activity code of the current location
 // and the lot number max length used by the validation.
-jest.mock('react-redux', () => ({
-  useSelector: jest.fn(() => true),
+vi.mock('react-redux', () => ({
+  useSelector: vi.fn(() => true),
 }));
-jest.mock('hooks/useTranslate', () => () => (id, defaultMessage) => defaultMessage);
-jest.mock('hooks/receiving/v2/useReceivingLineItemColumns', () => jest.fn(() => ({ columns: [] })));
-jest.mock('hooks/receiving/v2/useEditModalLocationAutofill', () => jest.fn(() => ({
-  onLocationAutofill: jest.fn(),
-})));
+vi.mock('hooks/useTranslate', () => ({ default: () => (id, defaultMessage) => defaultMessage }));
+vi.mock('hooks/receiving/v2/useReceivingLineItemColumns', () => ({ default: vi.fn(() => ({ columns: [] })) }));
+vi.mock('hooks/receiving/v2/useEditModalLocationAutofill', () => ({
+  default: vi.fn(() => ({
+    onLocationAutofill: vi.fn(),
+  })),
+}));
 
 const mockSelectors = (hasPartialReceivingSupport) => useSelector.mockImplementation(
   (selector) => (selector === getLotNumberMaxLength ? 100 : hasPartialReceivingSupport),
