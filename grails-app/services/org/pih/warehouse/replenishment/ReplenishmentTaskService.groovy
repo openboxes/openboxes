@@ -63,8 +63,8 @@ class ReplenishmentTaskService {
     InventoryService inventoryService
     PicklistService picklistService
     ProductAvailabilityService productAvailabilityService
-    UserService userService
     ReplenishmentService replenishmentService
+    UserService userService
 
     @Transactional(readOnly = true)
     List<ReplenishmentTask> search(SearchReplenishmentTaskCommand command, Map params = [:]) {
@@ -190,19 +190,43 @@ class ReplenishmentTaskService {
                 tasks.findAll { it.status == PickTaskStatus.STAGED && it.stagingLocation && (it.quantityPicked ?: 0) > 0 })
 
         List<String> orderIds = tasks.groupBy { it.order.id }.findAll { String orderId, List<ReplenishmentTask> orderTasks ->
-            orderTasks.every { it.status == PickTaskStatus.STAGED && !outstanding[it] }
+            isOrderDone(orderTasks, outstanding)
         }.keySet() as List<String>
         tasks*.discard()
 
-        User completedBy = AuthService.currentUser
-        orderIds.each { String orderId ->
-            Order order = Order.get(orderId)
-            order.status = OrderStatus.COMPLETED
-            order.dateCompleted = new Date()
-            order.completedBy = completedBy
-            order.save(failOnError: true, flush: true)
-            log.info "Completed replenishment order ${order.orderNumber}: all its staged stock is put away"
+        orderIds.each { String orderId -> completeOrder(orderId) }
+    }
+
+    /**
+     * Completes the replenishment order when none of its tasks has anything left to do: all are staged and their staged
+     * stock is put away. Called after a short pick, which may end the last task of a list with nothing to stage (a list
+     * shorted to zero has no putaway that would complete it).
+     */
+    void completeOrderIfDone(String orderId) {
+        OrderItem.withSession { it.flush() }
+        List<ReplenishmentTask> tasks = ReplenishmentTask.findAllByOrder(Order.load(orderId))
+        Map<ReplenishmentTask, BigDecimal> outstanding = getOutstandingQuantities(
+                tasks.findAll { it.status == PickTaskStatus.STAGED && it.stagingLocation && (it.quantityPicked ?: 0) > 0 })
+        boolean done = tasks && isOrderDone(tasks, outstanding)
+        tasks*.discard()
+
+        if (done) {
+            completeOrder(orderId)
         }
+    }
+
+    /** Whether all the tasks of an order are staged with nothing left to put away */
+    private static boolean isOrderDone(List<ReplenishmentTask> orderTasks, Map<ReplenishmentTask, BigDecimal> outstanding) {
+        return orderTasks.every { it.status == PickTaskStatus.STAGED && !outstanding[it] }
+    }
+
+    private void completeOrder(String orderId) {
+        Order order = Order.get(orderId)
+        order.status = OrderStatus.COMPLETED
+        order.dateCompleted = new Date()
+        order.completedBy = AuthService.currentUser
+        order.save(failOnError: true, flush: true)
+        log.info "Completed replenishment order ${order.orderNumber}: none of its tasks has anything left to stage or put away"
     }
 
     private List<ReplenishmentTask> findStagedTasks(Location facility) {
@@ -322,7 +346,13 @@ class ReplenishmentTaskService {
                 throw invalidRequest("Unsupported action: ${data?.action}")
         }
 
-        return get(task.id)
+        // Read before the order may complete: the replenishment_task view only has the tasks of open orders
+        ReplenishmentTask updated = get(task.id)
+        if (data?.action == 'short-pick') {
+            // The last task of a list may have ended with nothing to stage
+            completeOrderIfDone(task.order.id)
+        }
+        return updated
     }
 
     /**
@@ -372,6 +402,7 @@ class ReplenishmentTaskService {
 
     void pick(ReplenishmentTask task, String replenishmentContainerId, String pickedById) {
         validateOpen(task)
+        validateAssignee(task)
         Location replenishmentContainer = findInFacility(replenishmentContainerId, task.facility)
         validateReplenishmentContainer(replenishmentContainer)
 
@@ -401,11 +432,13 @@ class ReplenishmentTaskService {
             throw invalidRequest("Quantity picked must be zero or more")
         }
 
+        validateAssignee(task)
         boolean newShortage = reasonCode && task.status in OPEN_STATUSES
 
         Location replenishmentContainer = null
         if (quantityPicked > 0) {
-            // A zero short with a reason is accepted on an ended task: a retry of the same shortage records it again
+            // An ended task (picked, or shorted with a reason, its shortage maybe reallocated) takes no more picks. A zero
+            // short with a reason is accepted on an ended task: a retry of the same shortage records it again
             validateOpen(task)
             replenishmentContainer = findInFacility(replenishmentContainerId, task.facility)
             validateReplenishmentContainer(replenishmentContainer)
@@ -513,18 +546,22 @@ class ReplenishmentTaskService {
 
     /**
      * Creates tasks of the same replenishment line to pick the shorted quantity from other bins: those with stock
-     * available to allocate (not on hold, not lost and found), but not the bin that came up short nor the bin being
-     * replenished. Takes what there is, in the order availability sorts the bins (FEFO).
+     * available to allocate (not on hold, not lost and found), but not the bin that came up short, nor the bin being
+     * replenished, nor any other bin that replenishment refills (supporting the configured
+     * openboxes.jobs.automaticReplenishmentJob.targetActivityCodes, the rule automatic replenishment allocates by).
+     * Takes what there is, in the order availability sorts the bins (FEFO).
      *
      * @return the ids of the picklist items (tasks) created
      */
     private List<String> reallocateShortage(ReplenishmentTask task, PicklistItem picklistItem, Integer quantityShorted) {
         OrderItem orderItem = picklistItem.orderItem
         Picklist picklist = picklistItem.picklist
+        ActivityCode[] targetActivityCodes = replenishmentService.targetActivityCodes as ActivityCode[]
         // The shorted bin may still show stock until availability is refreshed, so it is left out by name
         List<AvailableItem> candidates = productAvailabilityService.getAvailableBinLocations(task.facility, task.product?.id).findAll {
             AvailableItem item -> item.binLocation && item.pickable && (item.quantityAvailable ?: 0) > 0 &&
-                    item.binLocation.id != task.location?.id && item.binLocation.id != orderItem?.destinationBinLocation?.id
+                    item.binLocation.id != task.location?.id && item.binLocation.id != orderItem?.destinationBinLocation?.id &&
+                    !ReplenishmentService.isTargetLocation(item.binLocation, targetActivityCodes)
         }
 
         List<PicklistItem> created = []
@@ -719,6 +756,23 @@ class ReplenishmentTaskService {
             task.errors.reject("status", message)
             throw new ValidationException(message, task.errors)
         }
+    }
+
+    /**
+     * Refuses a pick of a task assigned to someone else, unless the signed-in user is an administrator at the task's
+     * facility. A task nobody started yet can be picked by anyone.
+     */
+    private void validateAssignee(ReplenishmentTask task) {
+        User currentUser = AuthService.currentUser
+        if (!task.assignee || task.assignee.id == currentUser?.id) {
+            return
+        }
+        if (userService.isUserInRoleAtLocation(currentUser, task.facility, RoleType.ROLE_ADMIN)) {
+            return
+        }
+        String message = "Replenishment task ${task.identifier} is assigned to another user"
+        task.errors.reject("assignee", message)
+        throw new ValidationException(message, task.errors)
     }
 
     /**
