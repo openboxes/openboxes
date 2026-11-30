@@ -27,7 +27,6 @@ class LocalDateParser extends AbstractDateParser<LocalDate> {
         switch (date) {
             case String:
                 return asLocalDate(date as String)
-            case double:
             case Double:
             case BigDecimal:
                 return asLocalDate(date as double, context)

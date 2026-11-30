@@ -64,7 +64,6 @@ class JavaUtilDateParser extends AbstractDateParser<Date> {
         switch (date) {
             case String:
                 return asDate(LocalDateParser.asLocalDate(date as String))
-            case double:
             case Double:
             case BigDecimal:
                 return asDate(LocalDateParser.asLocalDate(date as double, context))
@@ -82,7 +81,6 @@ class JavaUtilDateParser extends AbstractDateParser<Date> {
         switch (date) {
             case String:
                 return asDate(InstantParser.asInstant(date as String, currentTimezone, context as DateParserContext))
-            case double:
             case Double:
             case BigDecimal:
                 return asDate(InstantParser.asInstant(date as double, currentTimezone, context as DateParserContext))

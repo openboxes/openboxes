@@ -29,7 +29,6 @@ class ZonedDateTimeParser extends AbstractDateParser<ZonedDateTime> {
         switch (date) {
             case String:
                 return asZonedDateTime(date as String, currentTimezone, context)
-            case double:
             case Double:
             case BigDecimal:
                 return asZonedDateTime(date as double, currentTimezone, context)

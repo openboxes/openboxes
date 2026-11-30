@@ -29,7 +29,6 @@ class InstantParser extends AbstractDateParser<Instant> {
         switch (date) {
             case String:
                 return asInstant(date as String, currentTimezone, context)
-            case double:
             case Double:
             case BigDecimal:
                 return asInstant(date as double, currentTimezone, context)
