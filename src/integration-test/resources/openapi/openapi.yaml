@@ -546,8 +546,6 @@ paths:
     $ref: 'paths/receipt.yaml#/~1api~1receipts~1v2~1{receiptId}~1items~1batch'
   '/api/receipts/v2/{receiptId}/shipmentItems/{shipmentItemId}/receiptItems':
     $ref: 'paths/receipt.yaml#/~1api~1receipts~1v2~1{receiptId}~1shipmentItems~1{shipmentItemId}~1receiptItems'
-  '/api/replenishmentTasks':
-    $ref: 'paths/replenishment-task.yaml#/~1api~1replenishmentTasks'
   '/api/replenishmentTasks/{id}':
     $ref: 'paths/replenishment-task.yaml#/~1api~1replenishmentTasks~1{id}'
   '/api/replenishments':

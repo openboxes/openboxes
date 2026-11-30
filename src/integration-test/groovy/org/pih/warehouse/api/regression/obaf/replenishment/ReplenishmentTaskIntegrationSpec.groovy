@@ -1,12 +1,20 @@
 package org.pih.warehouse.api.regression.obaf.replenishment
 
 import grails.validation.ValidationException
+import groovy.json.JsonOutput
+import io.restassured.RestAssured
+import io.restassured.http.ContentType
+import io.restassured.http.Cookie
+import io.restassured.response.Response
+import io.restassured.specification.RequestSpecification
 import org.springframework.beans.factory.annotation.Autowired
 
 import org.pih.warehouse.api.regression.obaf.support.ObafTaskIntegrationSpec
+import org.pih.warehouse.api.regression.support.RegressionRoleFixtures
 import org.pih.warehouse.api.replenishment.SearchReplenishmentTaskCommand
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Person
+import org.pih.warehouse.core.RoleType
 import org.pih.warehouse.inventory.InventoryItem
 import org.pih.warehouse.order.Order
 import org.pih.warehouse.order.OrderItem
@@ -363,5 +371,66 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
                 t
             }
         } as Throwable) instanceof org.hibernate.ObjectNotFoundException
+    }
+
+    void 'a user without a role at the facility gets none of its tasks through the generic REST routes'() {
+        given: 'a Browser at another facility only, signed in there'
+        PickSite s = pickSite('RT-REST')
+        String elsewhere = depot('RT-REST2')
+        ReplenOrder o = replenOrder(s, [3])
+        String taskId = o.taskIds[0]
+        String username = "test-rt-rest-${uid().toLowerCase()}"
+        RegressionRoleFixtures.ensureUser(username, [], [(elsewhere): [RoleType.ROLE_BROWSER]])
+        Cookie session = login(username, elsewhere)
+        String tasks = "/api/facilities/${s.dc}/replenishment-tasks"
+
+        when: 'the routes that reached the actions inherited from RestfulController (index, show, update, delete)'
+        List<Response> responses = [
+                send(session, 'GET', '/replenishmentTaskApi/index'),
+                send(session, 'GET', "/replenishmentTaskApi/show/${taskId}"),
+                // methods missing from the replenishment mappings fall through to the default action
+                send(session, 'POST', tasks, [:]),
+                send(session, 'GET', "${tasks}/containers/${s.tote}"),
+                send(session, 'PUT', "/api/replenishmentTasks/${taskId}", [:]),
+                send(session, 'DELETE', "/api/replenishmentTasks/${taskId}")
+        ]
+
+        then: 'none answers with the tasks (their JSON holds the list number), and the task is untouched'
+        responses.every { Response r -> r.statusCode >= 300 && !r.body().asString().contains(o.orderNumber) }
+        replenTask(taskId).status == 'PENDING'
+
+        and: 'the facility-checked routes refuse the user'
+        send(session, 'GET', tasks).statusCode == 403
+        send(session, 'GET', "${tasks}/${taskId}").statusCode == 403
+    }
+
+    /** Signs in through POST /api/login at the location, and returns the session cookie. */
+    private Cookie login(String username, String locationId) {
+        Map body = [username: username, password: RegressionRoleFixtures.PASSWORD, location: locationId]
+        Response r = request(null).body(JsonOutput.toJson(body)).post('/api/login')
+        assert r.statusCode == 200: "login as ${username} failed: ${r.statusCode}"
+        return r.getDetailedCookie('JSESSIONID')
+    }
+
+    private Response send(Cookie session, String method, String path, Map body = null) {
+        RequestSpecification spec = request(session)
+        if (body != null) {
+            spec.body(JsonOutput.toJson(body))
+        }
+        return spec.request(method, path)
+    }
+
+    private RequestSpecification request(Cookie session) {
+        RequestSpecification spec = RestAssured.given()
+                .port(serverPort)
+                .basePath('/openboxes')
+                .redirects().follow(false)
+                .accept(ContentType.JSON)
+                .contentType(ContentType.JSON)
+                .header('X-Requested-With', 'XMLHttpRequest')
+        if (session) {
+            spec.cookie(session)
+        }
+        return spec
     }
 }

@@ -10,7 +10,6 @@
 package org.pih.warehouse.api.replenishment
 
 import grails.converters.JSON
-import grails.rest.RestfulController
 import grails.validation.ValidationException
 import org.pih.warehouse.auth.AuthService
 import org.pih.warehouse.core.Location
@@ -21,7 +20,7 @@ import org.pih.warehouse.replenishment.ReplenishmentTask
 import org.pih.warehouse.replenishment.ReplenishmentTaskService
 import org.springframework.http.HttpStatus
 
-class ReplenishmentTaskApiController extends RestfulController<ReplenishmentTask> {
+class ReplenishmentTaskApiController {
 
     static responseFormats = ['json']
     static allowedMethods = [
@@ -34,10 +33,6 @@ class ReplenishmentTaskApiController extends RestfulController<ReplenishmentTask
 
     ReplenishmentTaskService replenishmentTaskService
     UserService userService
-
-    ReplenishmentTaskApiController() {
-        super(ReplenishmentTask)
-    }
 
     /**
      * The replenishment lists of the facility still to pick or stage, optionally limited to the given list statuses

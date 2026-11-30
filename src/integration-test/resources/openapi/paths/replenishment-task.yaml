@@ -128,27 +128,6 @@
         $ref: ../components/responses.yaml#/StubSuccess
       default:
         $ref: ../components/responses.yaml#/Error
-/api/replenishmentTasks:
-  post:
-    operationId: replenishmentTaskApi_create
-    summary: replenishmentTaskApi.create
-    tags:
-    - Replenishment Task
-    x-doc-status: stub
-    x-openboxes-controller: replenishmentTaskApi
-    x-openboxes-action: create
-    x-openboxes-source: dynamic
-    requestBody:
-      $ref: ../components/request-bodies.yaml#/StubBody
-    responses:
-      '200':
-        $ref: ../components/responses.yaml#/StubSuccess
-      '201':
-        $ref: ../components/responses.yaml#/StubCreated
-      '204':
-        $ref: ../components/responses.yaml#/StubNoContent
-      default:
-        $ref: ../components/responses.yaml#/Error
 /api/replenishmentTasks/{id}:
   get:
     operationId: replenishmentTaskApi_read_get
@@ -168,77 +147,5 @@
     responses:
       '200':
         $ref: ../components/responses.yaml#/StubSuccess
-      default:
-        $ref: ../components/responses.yaml#/Error
-  post:
-    operationId: replenishmentTaskApi_update
-    summary: replenishmentTaskApi.update
-    tags:
-    - Replenishment Task
-    x-doc-status: stub
-    x-openboxes-controller: replenishmentTaskApi
-    x-openboxes-action: update
-    x-openboxes-source: dynamic
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-    requestBody:
-      $ref: ../components/request-bodies.yaml#/StubBody
-    responses:
-      '200':
-        $ref: ../components/responses.yaml#/StubSuccess
-      '201':
-        $ref: ../components/responses.yaml#/StubCreated
-      '204':
-        $ref: ../components/responses.yaml#/StubNoContent
-      default:
-        $ref: ../components/responses.yaml#/Error
-  put:
-    operationId: replenishmentTaskApi_update_put
-    summary: replenishmentTaskApi.update
-    tags:
-    - Replenishment Task
-    x-doc-status: stub
-    x-openboxes-controller: replenishmentTaskApi
-    x-openboxes-action: update
-    x-openboxes-source: dynamic
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-    requestBody:
-      $ref: ../components/request-bodies.yaml#/StubBody
-    responses:
-      '200':
-        $ref: ../components/responses.yaml#/StubSuccess
-      '204':
-        $ref: ../components/responses.yaml#/StubNoContent
-      default:
-        $ref: ../components/responses.yaml#/Error
-  delete:
-    operationId: replenishmentTaskApi_delete
-    summary: replenishmentTaskApi.delete
-    tags:
-    - Replenishment Task
-    x-doc-status: stub
-    x-openboxes-controller: replenishmentTaskApi
-    x-openboxes-action: delete
-    x-openboxes-source: dynamic
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-    responses:
-      '200':
-        $ref: ../components/responses.yaml#/StubSuccess
-      '204':
-        $ref: ../components/responses.yaml#/StubNoContent
       default:
         $ref: ../components/responses.yaml#/Error
