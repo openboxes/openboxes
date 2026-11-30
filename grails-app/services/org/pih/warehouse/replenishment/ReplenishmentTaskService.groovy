@@ -37,6 +37,12 @@ import org.pih.warehouse.picklist.PicklistService
  * Picking and staging of replenishment lists (transfer orders with destination bins) on the mobile app, modelled
  * on PickTaskService: a task is picked from its bin into an outbound container, and a container is dropped at a
  * staging location. Moving the stock into the destination bins (putaway) is not part of it.
+ *
+ * Ordinary stock transfers are transfer orders with destination bins too, and are in the replenishment_task view as
+ * well. Replenishment lists (manual or automatic) are told apart by the replenishment number prefix, as
+ * {@link ReplenishmentService#getLocationsWithOpenReplenishments} does: every way to find a task here (search, lists,
+ * get and the container to drop) keeps only theirs. Lists numbered with a previously configured prefix are not
+ * recognized.
  */
 @Transactional
 class ReplenishmentTaskService {
@@ -47,6 +53,7 @@ class ReplenishmentTaskService {
     InventoryService inventoryService
     PicklistService picklistService
     UserService userService
+    ReplenishmentService replenishmentService
 
     @Transactional(readOnly = true)
     List<ReplenishmentTask> search(SearchReplenishmentTaskCommand command, Map params = [:]) {
@@ -62,6 +69,7 @@ class ReplenishmentTaskService {
 
         return ReplenishmentTask.createCriteria().list(max: max, offset: offset) {
             eq("facility", command.facility)
+            like("orderNumber", replenishmentNumberPattern)
 
             if (command.orderId) {
                 createAlias("order", "o")
@@ -107,7 +115,8 @@ class ReplenishmentTaskService {
             from ReplenishmentTask t
             left join t.outboundContainer oc
             where t.facility = :facility
-        """, [facility: facility]) as List<Object[]>
+            and t.orderNumber like :replenishmentNumberPattern
+        """, [facility: facility, replenishmentNumberPattern: replenishmentNumberPattern]) as List<Object[]>
 
         List<Map> lists = rows.groupBy { it[0] }.collect { orderId, List<Object[]> tasks ->
             List<PickTaskStatus> taskStatuses = tasks.collect { it[3] as PickTaskStatus }
@@ -130,9 +139,26 @@ class ReplenishmentTaskService {
                 .sort { it.dateCreated }
     }
 
+    /**
+     * The replenishment task; null when there is none, or when the picklist item belongs to an ordinary stock transfer.
+     */
     @Transactional(readOnly = true)
     ReplenishmentTask get(String id) {
-        return id ? ReplenishmentTask.get(id) : null
+        ReplenishmentTask task = id ? ReplenishmentTask.get(id) : null
+        return isReplenishment(task) ? task : null
+    }
+
+    /**
+     * Whether the task belongs to a replenishment list rather than to an ordinary stock transfer, by the replenishment
+     * number prefix of its order.
+     */
+    boolean isReplenishment(ReplenishmentTask task) {
+        return task?.orderNumber?.startsWith(replenishmentService.replenishmentNumberPrefix) ?: false
+    }
+
+    // The prefix is not escaped, it must not contain the LIKE wildcards % or _
+    private String getReplenishmentNumberPattern() {
+        return replenishmentService.replenishmentNumberPrefix + '%'
     }
 
     /**
@@ -312,7 +338,7 @@ class ReplenishmentTaskService {
         validateStagingLocation(stagingLocation)
 
         List<ReplenishmentTask> tasks = ReplenishmentTask.findAllByOutboundContainerAndStatus(
-                outboundContainer, PickTaskStatus.PICKED).findAll { (it.quantityPicked ?: 0) > 0 }
+                outboundContainer, PickTaskStatus.PICKED).findAll { isReplenishment(it) && (it.quantityPicked ?: 0) > 0 }
         if (!tasks) {
             throw new IllegalStateException("Outbound container with number ${outboundContainer.locationNumber} is empty")
         }

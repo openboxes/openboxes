@@ -48,13 +48,15 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
 
     /**
      * An APPROVED transfer order of the site's depot: one line per quantity, each from BIN into the destination bin
-     * (ALT unless given; null makes a plain stock transfer line), with one picklist item (task) per line.
+     * (ALT unless given; null makes a plain stock transfer line), with one picklist item (task) per line. Numbered with
+     * the configured replenishment number prefix unless another is given (an ordinary stock transfer).
      */
-    ReplenOrder replenOrder(PickSite s, List<Integer> quantities, String destinationBin = s.alt) {
+    ReplenOrder replenOrder(PickSite s, List<Integer> quantities, String destinationBin = s.alt, String numberPrefix = null) {
         return tx {
             String n = uid()
+            String prefix = numberPrefix ?: replenishmentTaskService.replenishmentService.replenishmentNumberPrefix
             Location facility = Location.get(s.dc)
-            Order order = new Order(name: "Test replenishment ${n}".toString(), orderNumber: "R${n}".toString(),
+            Order order = new Order(name: "Test replenishment ${n}".toString(), orderNumber: "${prefix}${n}".toString(),
                     orderType: OrderType.findByCode(OrderTypeCode.TRANSFER_ORDER.name()), status: OrderStatus.APPROVED,
                     origin: facility, destination: facility, orderedBy: Person.get('1'), dateOrdered: new Date())
             List<OrderItem> items = quantities.collect { Integer q ->
@@ -371,6 +373,67 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
                 t
             }
         } as Throwable) instanceof org.hibernate.ObjectNotFoundException
+    }
+
+    // ------------------------------------------------------------------ stock transfers
+
+    void 'a stock transfer into a bin is not a replenishment: not listed, searched, read, started or dropped'() {
+        given: 'a replenishment and an ordinary stock transfer into the same bin, its pick already in the tote'
+        PickSite s = pickSite('RT-ST')
+        ReplenOrder replen = replenOrder(s, [3])
+        ReplenOrder transfer = replenOrder(s, [4], s.alt, 'ST-')
+        String transferTaskId = transfer.taskIds[0]
+        tx {
+            PicklistItem item = PicklistItem.get(transferTaskId)
+            item.status = 'PICKED'
+            item.outboundContainer = Location.get(s.tote)
+            item.quantityPicked = 4
+            item.save(flush: true, failOnError: true)
+        }
+        String username = "test-rt-st-${uid().toLowerCase()}"
+        RegressionRoleFixtures.ensureUser(username, [], [(s.dc): [RoleType.ROLE_ASSISTANT]])
+        Cookie session = login(username, s.dc)
+        String tasks = "/api/facilities/${s.dc}/replenishment-tasks"
+
+        expect: 'the view holds both: telling them apart is left to the service'
+        replenTask(transferTaskId) != null
+
+        and: 'discovery: lists and search know only the replenishment'
+        lists(s)*.id.contains(replen.orderId)
+        !lists(s)*.id.contains(transfer.orderId)
+        tx {
+            replenishmentTaskService.search(new SearchReplenishmentTaskCommand(facility: Location.get(s.dc),
+                    status: [org.pih.warehouse.api.PickTaskStatus.PENDING, org.pih.warehouse.api.PickTaskStatus.PICKED]))*.id
+        } as List == replen.taskIds
+        tx {
+            replenishmentTaskService.search(new SearchReplenishmentTaskCommand(facility: Location.get(s.dc), orderId: transfer.orderNumber))
+        } == []
+
+        and: 'direct lookups: not found'
+        tx { replenishmentTaskService.get(transferTaskId, Location.get(s.dc)) } == null
+        rootCause(replenPatch(transferTaskId, [action: 'start'])) instanceof org.hibernate.ObjectNotFoundException
+        send(session, 'GET', "${tasks}/${transferTaskId}").statusCode == 404
+        send(session, 'PATCH', "${tasks}/${transferTaskId}", [action: 'start']).statusCode == 404
+        !send(session, 'GET', "/api/facilities/${s.dc}/replenishments").body().asString().contains(transfer.orderNumber)
+
+        and: 'its pick is not in the tote as far as a drop goes: the tote is empty, nothing moves'
+        drop(s.tote, s.staging).message.contains('is empty')
+        tx { PicklistItem.get(transferTaskId).status } == 'PICKED'
+        tx { PicklistItem.get(transferTaskId).quantityPicked } == 4
+    }
+
+    void 'the configured replenishment number prefix decides which lists are replenishments'() {
+        given:
+        config.set('openboxes.stockTransfer.binReplenishment.prefix', 'RPL-')
+        PickSite s = pickSite('RT-PFX')
+        ReplenOrder configured = replenOrder(s, [2])
+        ReplenOrder formerPrefix = replenOrder(s, [2], s.alt, 'R-')
+
+        expect:
+        configured.orderNumber.startsWith('RPL-')
+        tx { replenishmentTaskService.get(configured.taskIds[0]) } != null
+        tx { replenishmentTaskService.get(formerPrefix.taskIds[0]) } == null
+        lists(s)*.id == [configured.orderId]
     }
 
     void 'a user without a role at the facility gets none of its tasks through the generic REST routes'() {

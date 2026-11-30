@@ -44,7 +44,10 @@ FROM picklist_item pli
          JOIN `order` o ON o.id = pl.order_id
          JOIN order_type ot ON ot.id = o.order_type_id
          JOIN order_item oi ON oi.id = pli.order_item_id
--- Replenishment lines move stock into a destination bin; transfer order lines without one are plain stock transfers
+-- Replenishment lines move stock into a destination bin; transfer order lines without one are plain stock transfers.
+-- Ordinary stock transfers into bins have destination bins too and are kept here: the replenishment number prefix that
+-- tells them apart is configured (openboxes.stockTransfer.binReplenishment.prefix), so ReplenishmentTaskService
+-- filters on it. Read the tasks through that service, not through this view directly.
 WHERE ot.code = 'TRANSFER_ORDER'
   AND o.status NOT IN ('COMPLETED', 'CANCELED', 'REJECTED')
   AND oi.destination_bin_location_id IS NOT NULL
