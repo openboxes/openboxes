@@ -9,6 +9,8 @@ import io.restassured.response.Response
 import io.restassured.specification.RequestSpecification
 import org.springframework.beans.factory.annotation.Autowired
 
+import org.pih.warehouse.api.Replenishment
+import org.pih.warehouse.api.ReplenishmentStatus
 import org.pih.warehouse.api.regression.obaf.support.ObafTaskIntegrationSpec
 import org.pih.warehouse.api.regression.support.RegressionRoleFixtures
 import org.pih.warehouse.api.replenishment.SearchReplenishmentTaskCommand
@@ -26,6 +28,7 @@ import org.pih.warehouse.picking.StagingLocationNotFoundException
 import org.pih.warehouse.picklist.Picklist
 import org.pih.warehouse.picklist.PicklistItem
 import org.pih.warehouse.product.Product
+import org.pih.warehouse.replenishment.ReplenishmentService
 import org.pih.warehouse.replenishment.ReplenishmentTask
 import org.pih.warehouse.replenishment.ReplenishmentTaskService
 
@@ -40,6 +43,9 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
 
     @Autowired
     ReplenishmentTaskService replenishmentTaskService
+
+    @Autowired
+    ReplenishmentService replenishmentService
 
     static class ReplenOrder {
         String orderId, orderNumber
@@ -416,6 +422,66 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
                 t
             }
         } as Throwable) instanceof org.hibernate.ObjectNotFoundException
+    }
+
+    // ------------------------------------------------------------------ web completion
+
+    void 'completing on the web moves what mobile picked from where it is now, and only the rest from the bins'() {
+        given: 'staged in full, shorted to 2 with a reason (in the tote), shorted to zero, and not started'
+        PickSite s = pickSite('RT-WC')
+        ReplenOrder o = replenOrder(s, [3, 5, 4, 2])
+        String staged = o.taskIds[0], shorted = o.taskIds[1], zero = o.taskIds[2]
+        [staged, zero].each { replenPatch(it, [action: 'start']) }
+        replenPatch(staged, [action: 'pick', outboundContainerId: s.tote])
+        replenPatch(zero, [action: 'short-pick', outboundContainerId: null, quantityPicked: 0, reasonCode: 'DAMAGED'])
+        assert drop(s.tote, s.staging) == null
+        replenPatch(shorted, [action: 'start'])
+        replenPatch(shorted, [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: 2, reasonCode: 'DAMAGED'])
+
+        expect:
+        onHand(s.dc, s.product) == [BIN: 15, ALT: 20, TOTE: 2, STAGE: 3]
+
+        when:
+        Throwable e = complete(o)
+
+        then: 'the destination gets 3 + 2 + 0 + 2; the bin gives only the 2 of the task not started'
+        e == null
+        onHand(s.dc, s.product) == [BIN: 13, ALT: 27]
+        orderStatus(o) == OrderStatus.COMPLETED
+    }
+
+    void 'completing on the web is refused while a pick is in progress on mobile, and nothing moves'() {
+        given:
+        PickSite s = pickSite('RT-WP')
+        ReplenOrder o = replenOrder(s, [3])
+        replenPatch(o.taskIds[0], [action: 'start'])
+
+        when:
+        Throwable e = complete(o)
+
+        then:
+        e instanceof IllegalStateException
+        e.message.contains('being picked on the mobile app')
+        onHand(s.dc, s.product) == [BIN: 20, ALT: 20]
+        orderStatus(o) == OrderStatus.APPROVED
+    }
+
+    /** Completes the replenishment as the web wizard does (status COMPLETED) */
+    Throwable complete(ReplenOrder o) {
+        try {
+            tx {
+                Replenishment replenishment = Replenishment.createFromOrder(Order.get(o.orderId))
+                replenishment.status = ReplenishmentStatus.COMPLETED
+                replenishmentService.completeReplenishment(replenishment)
+            }
+            return null
+        } catch (Throwable t) {
+            return t
+        }
+    }
+
+    OrderStatus orderStatus(ReplenOrder o) {
+        return tx { Order.get(o.orderId).status } as OrderStatus
     }
 
     // ------------------------------------------------------------------ stock transfers
