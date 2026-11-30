@@ -291,6 +291,49 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         onHand(s.dc, s.product) == [BIN: 20, ALT: 20]
     }
 
+    void 'pick and short pick are refused once a task has left PENDING/PICKING, and nothing moves'() {
+        given: 'a task shorted with a reason and a task picked in full'
+        PickSite s = pickSite('RT-ND')
+        ReplenOrder o = replenOrder(s, [5, 3])
+        String shorted = o.taskIds[0], picked = o.taskIds[1]
+        o.taskIds.each { replenPatch(it, [action: 'start']) }
+        replenPatch(shorted, [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: 2, reasonCode: 'DAMAGED'])
+        replenPatch(picked, [action: 'pick', outboundContainerId: s.tote])
+        Map before = onHand(s.dc, s.product)
+
+        when:
+        Throwable pickShorted = replenPatch(shorted, [action: 'pick', outboundContainerId: s.tote])
+        Throwable shortShorted = replenPatch(shorted, [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: 1,
+                                                      reasonCode: 'DAMAGED'])
+        Throwable pickAgain = replenPatch(picked, [action: 'pick', outboundContainerId: s.tote])
+
+        then: 'the shortage stays recorded, the full pick is not repeated'
+        [pickShorted, shortShorted, pickAgain].every { it instanceof ValidationException && it.message.contains('in status PICKED') }
+        replenTask(shorted).subMap(['status', 'quantityPicked', 'reasonCode']) == [status: 'PICKED', quantityPicked: 2, reasonCode: 'DAMAGED']
+        replenTask(picked).subMap(['status', 'quantityPicked']) == [status: 'PICKED', quantityPicked: 3]
+        onHand(s.dc, s.product) == before
+    }
+
+    void 'a staged task takes no more picks'() {
+        given:
+        PickSite s = pickSite('RT-NS')
+        ReplenOrder o = replenOrder(s, [3])
+        replenPatch(o.taskIds[0], [action: 'start'])
+        replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: s.tote])
+        String stagingNumber = tx { Location.get(s.staging).locationNumber }
+        assert drop(s.tote, stagingNumber) == null
+        Map before = onHand(s.dc, s.product)
+
+        when:
+        Throwable e = replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: s.tote])
+
+        then:
+        e instanceof ValidationException
+        e.message.contains('in status STAGED')
+        replenTask(o.taskIds[0]).status == 'STAGED'
+        onHand(s.dc, s.product) == before
+    }
+
     void 'short pick of more than required is refused and moves nothing'() {
         given:
         PickSite s = pickSite('RT-SO')

@@ -252,6 +252,7 @@ class ReplenishmentTaskService {
     }
 
     void pick(ReplenishmentTask task, String outboundContainerId, String pickedById) {
+        validateOpen(task)
         Location outboundContainer = findInFacility(outboundContainerId, task.facility)
         validateOutboundContainer(outboundContainer)
 
@@ -280,6 +281,8 @@ class ReplenishmentTaskService {
 
         Location outboundContainer = null
         if (quantityPicked > 0) {
+            // A zero short with a reason on an ended task only records the reason again: a retry of the same shortage
+            validateOpen(task)
             outboundContainer = findInFacility(outboundContainerId, task.facility)
             validateOutboundContainer(outboundContainer)
         }
@@ -445,6 +448,19 @@ class ReplenishmentTaskService {
             return location
         }
         return Location.findByLocationNumberAndParentLocation(idOrNumber, facility)
+    }
+
+    /**
+     * Refuses a pick on a task that is no longer PENDING or PICKING. PICKED -> PICKED is a valid transition (for short
+     * picks), so without it a pick after a shortage with a reason would pick the rest and undo the shortage, and a
+     * retried full pick would move nothing. Checked before any stock moves.
+     */
+    private void validateOpen(ReplenishmentTask task) {
+        if (!(task.status in OPEN_STATUSES)) {
+            String message = "Cannot pick replenishment task ${task.identifier ?: task.id} in status ${task.status}"
+            task.errors.reject("status", message)
+            throw new ValidationException(message, task.errors)
+        }
     }
 
     private void validateOutboundContainer(Location outboundContainer) {
