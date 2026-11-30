@@ -250,7 +250,9 @@ class StockMovementService {
                         }
                         break
                     case StockMovementStatusCode.DISPATCHED:
-                        issueRequisitionBasedStockMovement(stockMovement.id)
+                        Boolean synchronizeDateShipped = jsonObject.containsKey("synchronizeDateShipped") ?
+                                jsonObject.getBoolean("synchronizeDateShipped") : Boolean.FALSE
+                        issueRequisitionBasedStockMovement(stockMovement.id, synchronizeDateShipped)
                         break
                     default:
                         throw new IllegalArgumentException("Cannot update status with invalid status ${jsonObject.status}")
