@@ -12,10 +12,7 @@ package org.pih.warehouse.picking
 import grails.core.GrailsApplication
 import grails.gorm.transactions.Transactional
 import grails.validation.ValidationException
-import org.hibernate.NullPrecedence
 import org.hibernate.ObjectNotFoundException
-import org.hibernate.criterion.CriteriaSpecification
-import org.hibernate.criterion.Order
 import org.pih.warehouse.api.PickTaskStatus
 import org.pih.warehouse.api.picking.DropPickTaskCommand
 import org.pih.warehouse.api.picking.SearchPickTaskCommand
@@ -139,11 +136,10 @@ class PickTaskService {
             }
 
             // Tasks follow the walk path: zone, then bin location, with unsequenced ones last
-            createAlias("location", "l", CriteriaSpecification.LEFT_JOIN)
-            createAlias("l.zone", "z", CriteriaSpecification.LEFT_JOIN)
-            order(Order.asc("z.sortOrder").nulls(NullPrecedence.LAST))
-            order(Order.asc("l.sortOrder").nulls(NullPrecedence.LAST))
-            order(Order.asc("l.name").nulls(NullPrecedence.LAST))
+            Closure walkPathOrder = Location.orderByWalkPath("location")
+            walkPathOrder.delegate = delegate
+            walkPathOrder.resolveStrategy = Closure.DELEGATE_FIRST
+            walkPathOrder()
             order("dateCreated", "asc")
             order("id", "asc")
         }
