@@ -576,6 +576,38 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         lists(s)*.id == [configured.orderId]
     }
 
+    void 'invalid requests answer 400 with the reason; an unknown staging location still answers 404'() {
+        given: 'a started task and a worker at the facility'
+        PickSite s = pickSite('RT-400')
+        ReplenOrder o = replenOrder(s, [3])
+        String taskId = o.taskIds[0]
+        replenPatch(taskId, [action: 'start'])
+        String username = "test-rt-400-${uid().toLowerCase()}"
+        RegressionRoleFixtures.ensureUser(username, [], [(s.dc): [RoleType.ROLE_ASSISTANT]])
+        Cookie session = login(username, s.dc)
+        String task = "/api/facilities/${s.dc}/replenishment-tasks/${taskId}"
+        String container = "/api/facilities/${s.dc}/replenishment-tasks/containers/${s.tote}"
+        Closure<Boolean> answers400 = { Response r, String reason ->
+            r.statusCode == 400 && r.jsonPath().getInt('errorCode') == 400 && r.jsonPath().getString('errorMessage').contains(reason)
+        }
+
+        expect: 'a task request (errorMessage carries the reason, as the mobile app shows it)'
+        answers400(send(session, 'PATCH', task, [action: 'bogus']), 'Unsupported action: bogus')
+        answers400(send(session, 'PATCH', task, [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: -1]),
+                'zero or more')
+        answers400(send(session, 'PATCH', task, [action: 'pick', outboundContainerId: 'no-such-tote']), 'does not exist')
+        answers400(send(session, 'PATCH', task, [action: 'pick', outboundContainerId: s.alt]), 'OUTBOUND_CONTAINER')
+
+        and: 'a container request'
+        answers400(send(session, 'PATCH', container, [action: 'bogus']), 'Unsupported action: bogus')
+        answers400(send(session, 'PATCH', container, [action: 'drop', stagingLocationId: s.alt]), 'STAGING_LOCATION')
+        send(session, 'PATCH', container, [action: 'drop', stagingLocationId: 'no-such-lane']).statusCode == 404
+
+        and: 'nothing changed'
+        replenTask(taskId).subMap(['status', 'quantityPicked']) == [status: 'PICKING', quantityPicked: 0]
+        onHand(s.dc, s.product) == [BIN: 20, ALT: 20]
+    }
+
     void 'a user without a role at the facility gets none of its tasks through the generic REST routes'() {
         given: 'a Browser at another facility only, signed in there'
         PickSite s = pickSite('RT-REST')

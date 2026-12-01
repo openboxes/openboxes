@@ -32,6 +32,7 @@ import org.pih.warehouse.inventory.TransferStockCommand
 import org.pih.warehouse.picking.StagingLocationNotFoundException
 import org.pih.warehouse.picklist.PicklistItem
 import org.pih.warehouse.picklist.PicklistService
+import org.springframework.validation.BeanPropertyBindingResult
 
 /**
  * Picking and staging of replenishment lists (transfer orders with destination bins) on the mobile app, modelled
@@ -200,7 +201,7 @@ class ReplenishmentTaskService {
                 break
 
             default:
-                throw new UnsupportedOperationException("Unsupported action: ${data?.action}")
+                throw invalidRequest("Unsupported action: ${data?.action}")
         }
 
         return get(task.id)
@@ -276,7 +277,7 @@ class ReplenishmentTaskService {
     void shortPick(ReplenishmentTask task, String outboundContainerId, Integer quantityPicked, String pickedById,
                    String reasonCode) {
         if (quantityPicked == null || quantityPicked < 0) {
-            throw new IllegalArgumentException("Quantity picked must be zero or more")
+            throw invalidRequest("Quantity picked must be zero or more")
         }
 
         Location outboundContainer = null
@@ -322,7 +323,7 @@ class ReplenishmentTaskService {
                 return dropToStaging(outboundContainer, data.stagingLocationId as String, AuthService.currentUser?.id)
 
             default:
-                throw new UnsupportedOperationException("Unsupported action: ${data?.action}")
+                throw invalidRequest("Unsupported action: ${data?.action}")
         }
     }
 
@@ -332,7 +333,7 @@ class ReplenishmentTaskService {
      */
     List<ReplenishmentTask> dropToStaging(Location outboundContainer, String stagingLocationId, String stagedById) {
         if (!stagingLocationId?.trim()) {
-            throw new IllegalArgumentException("Staging location is required")
+            throw invalidRequest("Staging location is required")
         }
         Location stagingLocation = findInFacility(stagingLocationId, outboundContainer.parentLocation)
         if (!stagingLocation) {
@@ -470,24 +471,35 @@ class ReplenishmentTaskService {
         }
     }
 
+    /**
+     * A request the client has to correct (bad input, unknown action or container, a location without the activity
+     * needed): answered 400, as UrlMappings routes ValidationException to ErrorsController.handleValidationErrors.
+     */
+    private static ValidationException invalidRequest(String message) {
+        // handleValidationErrors reads a BeanPropertyBindingResult
+        BeanPropertyBindingResult errors = new BeanPropertyBindingResult([:], 'replenishmentTask')
+        errors.reject('replenishmentTask.invalidRequest', [message] as Object[], message)
+        return new ValidationException(message, errors)
+    }
+
     private void validateOutboundContainer(Location outboundContainer) {
         if (!outboundContainer) {
-            throw new IllegalArgumentException("Outbound container does not exist")
+            throw invalidRequest("Outbound container does not exist")
         }
         if (!outboundContainer.supports(ActivityCode.OUTBOUND_CONTAINER)) {
-            throw new IllegalArgumentException("Container ${outboundContainer.name} does not support ${ActivityCode.OUTBOUND_CONTAINER} activity")
+            throw invalidRequest("Container ${outboundContainer.name} does not support ${ActivityCode.OUTBOUND_CONTAINER} activity")
         }
         if (!outboundContainer.supports(ActivityCode.HOLD_STOCK)) {
-            throw new IllegalArgumentException("Container ${outboundContainer.name} does not support ${ActivityCode.HOLD_STOCK} activity")
+            throw invalidRequest("Container ${outboundContainer.name} does not support ${ActivityCode.HOLD_STOCK} activity")
         }
     }
 
     private void validateStagingLocation(Location stagingLocation) {
         if (!stagingLocation.supports(ActivityCode.STAGING_LOCATION)) {
-            throw new IllegalArgumentException("Staging location ${stagingLocation.name} does not support ${ActivityCode.STAGING_LOCATION} activity")
+            throw invalidRequest("Staging location ${stagingLocation.name} does not support ${ActivityCode.STAGING_LOCATION} activity")
         }
         if (!stagingLocation.supports(ActivityCode.HOLD_STOCK)) {
-            throw new IllegalArgumentException("Staging location ${stagingLocation.name} does not support ${ActivityCode.HOLD_STOCK} activity")
+            throw invalidRequest("Staging location ${stagingLocation.name} does not support ${ActivityCode.HOLD_STOCK} activity")
         }
     }
 }
