@@ -380,6 +380,13 @@ class ReplenishmentTaskService {
     }
 
     void transferToContainer(ReplenishmentTask task, Location container, Integer quantity) {
+        // A task records one outbound container: picks of one task split over two would be staged from the wrong one
+        if ((task.quantityPicked ?: 0) > 0 && task.outboundContainer?.id != container.id) {
+            String message = "Replenishment task ${task.identifier ?: task.id} already has picks in outbound container " +
+                    "${task.outboundContainer?.locationNumber}: pick the rest into it"
+            task.errors.reject("outboundContainer", message)
+            throw new ValidationException(message, task.errors)
+        }
         transfer(task, task.location, container, quantity)
     }
 

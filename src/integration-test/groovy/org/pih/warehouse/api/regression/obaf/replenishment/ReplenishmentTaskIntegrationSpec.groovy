@@ -14,6 +14,7 @@ import org.pih.warehouse.api.ReplenishmentStatus
 import org.pih.warehouse.api.regression.obaf.support.ObafTaskIntegrationSpec
 import org.pih.warehouse.api.regression.support.RegressionRoleFixtures
 import org.pih.warehouse.api.replenishment.SearchReplenishmentTaskCommand
+import org.pih.warehouse.core.ActivityCode
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Person
 import org.pih.warehouse.core.RoleType
@@ -295,6 +296,36 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         replenTask(o.taskIds[0]).subMap(['status', 'quantityPicked', 'reasonCode']) ==
                 [status: 'STAGED', quantityPicked: 0, reasonCode: 'INSUFFICIENT_QUANTITY_AVAILABLE']
         onHand(s.dc, s.product) == [BIN: 20, ALT: 20]
+    }
+
+    void 'the rest of a task must go into the container its first picks went into'() {
+        given: '2 of 5 picked into the tote, the task still open; a second tote at the depot'
+        PickSite s = pickSite('RT-OC')
+        String otherTote = bin(s.dc, 'TOTB', [ActivityCode.OUTBOUND_CONTAINER, ActivityCode.HOLD_STOCK], false)
+        ReplenOrder o = replenOrder(s, [5])
+        String taskId = o.taskIds[0]
+        replenPatch(taskId, [action: 'start'])
+        replenPatch(taskId, [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: 2])
+
+        when:
+        Throwable pickElsewhere = replenPatch(taskId, [action: 'pick', outboundContainerId: otherTote])
+        Throwable shortElsewhere = replenPatch(taskId, [action: 'short-pick', outboundContainerId: otherTote, quantityPicked: 1])
+
+        then: 'refused, and the picks stay where they are'
+        [pickElsewhere, shortElsewhere].every { it instanceof ValidationException && it.message.contains('pick the rest into it') }
+        replenTask(taskId).subMap(['status', 'quantityPicked', 'outboundContainer']) ==
+                [status: 'PICKING', quantityPicked: 2, outboundContainer: 'TOTE']
+        onHand(s.dc, s.product) == [BIN: 18, ALT: 20, TOTE: 2]
+
+        when: 'the rest goes into the same tote, which is then dropped'
+        Throwable pickHere = replenPatch(taskId, [action: 'pick', outboundContainerId: s.tote])
+        Throwable dropped = drop(s.tote, s.staging)
+
+        then:
+        pickHere == null
+        dropped == null
+        replenTask(taskId).subMap(['status', 'quantityPicked']) == [status: 'STAGED', quantityPicked: 5]
+        onHand(s.dc, s.product) == [BIN: 15, ALT: 20, STAGE: 5]
     }
 
     void 'pick and short pick are refused once a task has left PENDING/PICKING, and nothing moves'() {
