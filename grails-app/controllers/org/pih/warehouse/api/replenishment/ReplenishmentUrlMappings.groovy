@@ -27,7 +27,7 @@ class ReplenishmentUrlMappings {
             action = [GET: "read", PATCH: "patch"]
         }
 
-        "/api/facilities/$facility/replenishment-tasks/containers/$outboundContainerId" {
+        "/api/facilities/$facility/replenishment-tasks/containers/$replenishmentContainerId" {
             controller = "replenishmentTaskApi"
             action = [PATCH: "drop"]
         }

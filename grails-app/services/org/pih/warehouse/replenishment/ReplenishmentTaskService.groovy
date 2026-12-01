@@ -36,7 +36,7 @@ import org.springframework.validation.BeanPropertyBindingResult
 
 /**
  * Picking and staging of replenishment lists (transfer orders with destination bins) on the mobile app, modelled
- * on PickTaskService: a task is picked from its bin into an outbound container, and a container is dropped at a
+ * on PickTaskService: a task is picked from its bin into a replenishment container, and a container is dropped at a
  * staging location. Moving the stock into the destination bins (putaway) is not part of it.
  *
  * Ordinary stock transfers are transfer orders with destination bins too, and are in the replenishment_task view as
@@ -64,7 +64,7 @@ class ReplenishmentTaskService {
         Integer offset = params?.offset ? params.offset as Integer : 0
 
         List<PickTaskStatus> statusesToSearch = command.status
-        if (!statusesToSearch && !command.outboundContainerId && !command.orderId) {
+        if (!statusesToSearch && !command.replenishmentContainerId && !command.orderId) {
             statusesToSearch = OPEN_STATUSES
         }
 
@@ -88,11 +88,11 @@ class ReplenishmentTaskService {
                 'in'("status", statusesToSearch)
             }
 
-            if (command.outboundContainerId) {
-                createAlias("outboundContainer", "oc")
+            if (command.replenishmentContainerId) {
+                createAlias("replenishmentContainer", "oc")
                 or {
-                    eq("oc.id", command.outboundContainerId)
-                    eq("oc.locationNumber", command.outboundContainerId)
+                    eq("oc.id", command.replenishmentContainerId)
+                    eq("oc.locationNumber", command.replenishmentContainerId)
                 }
             }
 
@@ -114,7 +114,7 @@ class ReplenishmentTaskService {
         List<Object[]> rows = ReplenishmentTask.executeQuery("""
             select t.order.id, t.orderNumber, t.dateRequested, t.status, oc.id, t.quantityPicked
             from ReplenishmentTask t
-            left join t.outboundContainer oc
+            left join t.replenishmentContainer oc
             where t.facility = :facility
             and t.orderNumber like :replenishmentNumberPattern
         """, [facility: facility, replenishmentNumberPattern: replenishmentNumberPattern]) as List<Object[]>
@@ -192,11 +192,11 @@ class ReplenishmentTaskService {
                 break
 
             case 'pick':
-                pick(task, data.outboundContainerId as String, currentUserId)
+                pick(task, data.replenishmentContainerId as String, currentUserId)
                 break
 
             case 'short-pick':
-                shortPick(task, data.outboundContainerId as String, data.quantityPicked as Integer,
+                shortPick(task, data.replenishmentContainerId as String, data.quantityPicked as Integer,
                         currentUserId, reasonCodeOf(data.reasonCode))
                 break
 
@@ -252,19 +252,19 @@ class ReplenishmentTaskService {
         save(task)
     }
 
-    void pick(ReplenishmentTask task, String outboundContainerId, String pickedById) {
+    void pick(ReplenishmentTask task, String replenishmentContainerId, String pickedById) {
         validateOpen(task)
-        Location outboundContainer = findInFacility(outboundContainerId, task.facility)
-        validateOutboundContainer(outboundContainer)
+        Location replenishmentContainer = findInFacility(replenishmentContainerId, task.facility)
+        validateReplenishmentContainer(replenishmentContainer)
 
         Integer quantity = (task.quantityRequired - (task.quantityPicked ?: 0)).toInteger()
-        transferToContainer(task, outboundContainer, quantity)
+        transferToContainer(task, replenishmentContainer, quantity)
         executeStateTransition(task, PickTaskStatus.PICKED)
 
         PicklistItem picklistItem = PicklistItem.get(task.id)
         picklistItem.pickedBy = Person.get(pickedById)
         picklistItem.datePicked = new Date()
-        picklistItem.outboundContainer = outboundContainer
+        picklistItem.outboundContainer = replenishmentContainer
         picklistItem.quantityPicked = task.quantityRequired.toInteger()
 
         save(task)
@@ -274,18 +274,18 @@ class ReplenishmentTaskService {
      * Picks less than required. With a reason code the task ends: PICKED when anything was picked, otherwise STAGED
      * (nothing to stage). Without one, the task stays open for the rest.
      */
-    void shortPick(ReplenishmentTask task, String outboundContainerId, Integer quantityPicked, String pickedById,
+    void shortPick(ReplenishmentTask task, String replenishmentContainerId, Integer quantityPicked, String pickedById,
                    String reasonCode) {
         if (quantityPicked == null || quantityPicked < 0) {
             throw invalidRequest("Quantity picked must be zero or more")
         }
 
-        Location outboundContainer = null
+        Location replenishmentContainer = null
         if (quantityPicked > 0) {
             // A zero short with a reason is accepted on an ended task: a retry of the same shortage records it again
             validateOpen(task)
-            outboundContainer = findInFacility(outboundContainerId, task.facility)
-            validateOutboundContainer(outboundContainer)
+            replenishmentContainer = findInFacility(replenishmentContainerId, task.facility)
+            validateReplenishmentContainer(replenishmentContainer)
         }
 
         PicklistItem picklistItem = PicklistItem.get(task.id)
@@ -293,8 +293,8 @@ class ReplenishmentTaskService {
             // Records the pick first: it refuses more than the quantity remaining, before any stock moves
             picklistService.updatePicklistItem(picklistItem.id, task.product?.id, quantityPicked.toBigDecimal(),
                     pickedById, reasonCode)
-            transferToContainer(task, outboundContainer, quantityPicked)
-            picklistItem.outboundContainer = outboundContainer
+            transferToContainer(task, replenishmentContainer, quantityPicked)
+            picklistItem.outboundContainer = replenishmentContainer
         } else if (reasonCode) {
             picklistItem.reasonCode = reasonCode
             picklistItem.pickedBy = Person.get(pickedById)
@@ -321,13 +321,13 @@ class ReplenishmentTaskService {
     }
 
     /**
-     * Applies an action to an outbound container of the facility. The signed-in user is recorded as the user who
+     * Applies an action to a replenishment container of the facility. The signed-in user is recorded as the user who
      * staged it. Returns the tasks staged.
      */
-    List<ReplenishmentTask> drop(Location outboundContainer, Map data = [:]) {
+    List<ReplenishmentTask> drop(Location replenishmentContainer, Map data = [:]) {
         switch (data?.action) {
             case 'drop':
-                return dropToStaging(outboundContainer, data.stagingLocationId as String, AuthService.currentUser?.id)
+                return dropToStaging(replenishmentContainer, data.stagingLocationId as String, AuthService.currentUser?.id)
 
             default:
                 throw invalidRequest("Unsupported action: ${data?.action}")
@@ -338,20 +338,20 @@ class ReplenishmentTaskService {
      * Moves the picks in the container to the staging location and marks their tasks STAGED. Everything is checked
      * before any stock moves, so a refused drop changes nothing.
      */
-    List<ReplenishmentTask> dropToStaging(Location outboundContainer, String stagingLocationId, String stagedById) {
+    List<ReplenishmentTask> dropToStaging(Location replenishmentContainer, String stagingLocationId, String stagedById) {
         if (!stagingLocationId?.trim()) {
             throw invalidRequest("Staging location is required")
         }
-        Location stagingLocation = findInFacility(stagingLocationId, outboundContainer.parentLocation)
+        Location stagingLocation = findInFacility(stagingLocationId, replenishmentContainer.parentLocation)
         if (!stagingLocation) {
             throw new StagingLocationNotFoundException(stagingLocationId)
         }
         validateStagingLocation(stagingLocation)
 
-        List<ReplenishmentTask> tasks = ReplenishmentTask.findAllByOutboundContainerAndStatus(
-                outboundContainer, PickTaskStatus.PICKED).findAll { isReplenishment(it) && (it.quantityPicked ?: 0) > 0 }
+        List<ReplenishmentTask> tasks = ReplenishmentTask.findAllByReplenishmentContainerAndStatus(
+                replenishmentContainer, PickTaskStatus.PICKED).findAll { isReplenishment(it) && (it.quantityPicked ?: 0) > 0 }
         if (!tasks) {
-            throw new IllegalStateException("Outbound container with number ${outboundContainer.locationNumber} is empty")
+            throw new IllegalStateException("Replenishment container with number ${replenishmentContainer.locationNumber} is empty")
         }
 
         Person stagedBy = Person.get(stagedById)
@@ -359,7 +359,7 @@ class ReplenishmentTaskService {
         tasks*.discard()
         tasks.each { ReplenishmentTask task ->
             // Each task moves its own picked quantity, so tasks sharing a lot in one container move it once overall
-            transferToStaging(task, outboundContainer, stagingLocation)
+            transferToStaging(task, replenishmentContainer, stagingLocation)
             executeStateTransition(task, PickTaskStatus.STAGED)
 
             PicklistItem picklistItem = PicklistItem.get(task.id)
@@ -388,11 +388,11 @@ class ReplenishmentTaskService {
     }
 
     void transferToContainer(ReplenishmentTask task, Location container, Integer quantity) {
-        // A task records one outbound container: picks of one task split over two would be staged from the wrong one
-        if ((task.quantityPicked ?: 0) > 0 && task.outboundContainer?.id != container.id) {
-            String message = "Replenishment task ${task.identifier ?: task.id} already has picks in outbound container " +
-                    "${task.outboundContainer?.locationNumber}: pick the rest into it"
-            task.errors.reject("outboundContainer", message)
+        // A task records one replenishment container: picks of one task split over two would be staged from the wrong one
+        if ((task.quantityPicked ?: 0) > 0 && task.replenishmentContainer?.id != container.id) {
+            String message = "Replenishment task ${task.identifier ?: task.id} already has picks in replenishment container " +
+                    "${task.replenishmentContainer?.locationNumber}: pick the rest into it"
+            task.errors.reject("replenishmentContainer", message)
             throw new ValidationException(message, task.errors)
         }
         transfer(task, task.location, container, quantity)
@@ -447,8 +447,8 @@ class ReplenishmentTaskService {
         return transactionSource.save()
     }
 
-    Location findOutboundContainer(String outboundContainerId, Location facility) {
-        return findInFacility(outboundContainerId, facility)
+    Location findReplenishmentContainer(String replenishmentContainerId, Location facility) {
+        return findInFacility(replenishmentContainerId, facility)
     }
 
     /**
@@ -489,15 +489,15 @@ class ReplenishmentTaskService {
         return new ValidationException(message, errors)
     }
 
-    private void validateOutboundContainer(Location outboundContainer) {
-        if (!outboundContainer) {
-            throw invalidRequest("Outbound container does not exist")
+    private void validateReplenishmentContainer(Location replenishmentContainer) {
+        if (!replenishmentContainer) {
+            throw invalidRequest("Replenishment container does not exist")
         }
-        if (!outboundContainer.supports(ActivityCode.OUTBOUND_CONTAINER)) {
-            throw invalidRequest("Container ${outboundContainer.name} does not support ${ActivityCode.OUTBOUND_CONTAINER} activity")
+        if (!replenishmentContainer.supports(ActivityCode.OUTBOUND_CONTAINER)) {
+            throw invalidRequest("Replenishment container ${replenishmentContainer.name} does not support ${ActivityCode.OUTBOUND_CONTAINER} activity")
         }
-        if (!outboundContainer.supports(ActivityCode.HOLD_STOCK)) {
-            throw invalidRequest("Container ${outboundContainer.name} does not support ${ActivityCode.HOLD_STOCK} activity")
+        if (!replenishmentContainer.supports(ActivityCode.HOLD_STOCK)) {
+            throw invalidRequest("Replenishment container ${replenishmentContainer.name} does not support ${ActivityCode.HOLD_STOCK} activity")
         }
     }
 

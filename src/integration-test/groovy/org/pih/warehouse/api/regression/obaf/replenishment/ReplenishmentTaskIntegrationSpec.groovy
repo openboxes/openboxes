@@ -115,7 +115,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
             }
             [id               : t.id, status: t.status?.name(), orderId: t.order?.id, facility: t.facility?.id,
              location         : prefixOf(t.location?.name), destinationLocation: prefixOf(t.destinationLocation?.name),
-             outboundContainer: prefixOf(t.outboundContainer?.name), stagingLocation: prefixOf(t.stagingLocation?.name),
+             replenishmentContainer: prefixOf(t.replenishmentContainer?.name), stagingLocation: prefixOf(t.stagingLocation?.name),
              quantityRequired : t.quantityRequired as Integer, quantityPicked: t.quantityPicked as Integer,
              assignee         : t.assignee?.id, pickedBy: t.pickedBy?.id, stagedBy: t.stagedBy?.id,
              reasonCode       : t.reasonCode, identifier: t.identifier]
@@ -150,7 +150,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         PickSite s = pickSite('RT-SR')
         ReplenOrder o = replenOrder(s, [2, 3])
         replenPatch(o.taskIds[0], [action: 'start'])
-        replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: s.tote])
+        replenPatch(o.taskIds[0], [action: 'pick', replenishmentContainerId: s.tote])
 
         when:
         List<String> open = tx {
@@ -179,7 +179,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
 
         when:
         replenPatch(o.taskIds[0], [action: 'start'])
-        replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: s.tote])
+        replenPatch(o.taskIds[0], [action: 'pick', replenishmentContainerId: s.tote])
 
         then:
         listOf(s, o) == [status: 'PICKING', tasksCount: 1]
@@ -187,7 +187,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
 
         when:
         replenPatch(o.taskIds[1], [action: 'start'])
-        replenPatch(o.taskIds[1], [action: 'pick', outboundContainerId: s.tote])
+        replenPatch(o.taskIds[1], [action: 'pick', replenishmentContainerId: s.tote])
 
         then:
         listOf(s, o) == [status: 'PICKED', tasksCount: 0]
@@ -239,25 +239,25 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
 
         when:
         String toteNumber = tx { Location.get(s.tote).locationNumber }
-        Throwable e = replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: toteNumber])
+        Throwable e = replenPatch(o.taskIds[0], [action: 'pick', replenishmentContainerId: toteNumber])
 
         then:
         e == null
-        replenTask(o.taskIds[0]).subMap(['status', 'quantityPicked', 'outboundContainer', 'pickedBy']) ==
-                [status: 'PICKED', quantityPicked: 3, outboundContainer: 'TOTE', pickedBy: adminId()]
+        replenTask(o.taskIds[0]).subMap(['status', 'quantityPicked', 'replenishmentContainer', 'pickedBy']) ==
+                [status: 'PICKED', quantityPicked: 3, replenishmentContainer: 'TOTE', pickedBy: adminId()]
         onHand(s.dc, s.product) == [BIN: 17, ALT: 20, TOTE: 3]
     }
 
-    void 'pick: an unknown tote, one of another facility or a bin that is not an outbound container is refused'() {
+    void 'pick: an unknown tote, one of another facility or a bin that is not a replenishment container is refused'() {
         given:
         PickSite s = pickSite('RT-PKW')
         ReplenOrder o = replenOrder(s, [2])
         String otherTote = pickSite('RT-PKW2').tote
 
         expect:
-        replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: 'no-such-tote']).message.contains('does not exist')
-        replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: otherTote]).message.contains('does not exist')
-        replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: s.alt]).message.contains('OUTBOUND_CONTAINER')
+        replenPatch(o.taskIds[0], [action: 'pick', replenishmentContainerId: 'no-such-tote']).message.contains('does not exist')
+        replenPatch(o.taskIds[0], [action: 'pick', replenishmentContainerId: otherTote]).message.contains('does not exist')
+        replenPatch(o.taskIds[0], [action: 'pick', replenishmentContainerId: s.alt]).message.contains('OUTBOUND_CONTAINER')
         replenTask(o.taskIds[0]).status == 'PENDING'
         onHand(s.dc, s.product) == [BIN: 20, ALT: 20]
     }
@@ -271,13 +271,13 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         replenPatch(o.taskIds[0], [action: 'start'])
 
         when:
-        Throwable e = replenPatch(o.taskIds[0], [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: 2,
+        Throwable e = replenPatch(o.taskIds[0], [action: 'short-pick', replenishmentContainerId: s.tote, quantityPicked: 2,
                                                  reasonCode: [name: 'DAMAGED']])
 
         then:
         e == null
-        replenTask(o.taskIds[0]).subMap(['status', 'quantityPicked', 'reasonCode', 'outboundContainer', 'pickedBy']) ==
-                [status: 'PICKED', quantityPicked: 2, reasonCode: 'DAMAGED', outboundContainer: 'TOTE', pickedBy: adminId()]
+        replenTask(o.taskIds[0]).subMap(['status', 'quantityPicked', 'reasonCode', 'replenishmentContainer', 'pickedBy']) ==
+                [status: 'PICKED', quantityPicked: 2, reasonCode: 'DAMAGED', replenishmentContainer: 'TOTE', pickedBy: adminId()]
         onHand(s.dc, s.product) == [BIN: 18, ALT: 20, TOTE: 2]
     }
 
@@ -288,7 +288,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         replenPatch(o.taskIds[0], [action: 'start'])
 
         when:
-        Throwable e = replenPatch(o.taskIds[0], [action: 'short-pick', outboundContainerId: null, quantityPicked: 0,
+        Throwable e = replenPatch(o.taskIds[0], [action: 'short-pick', replenishmentContainerId: null, quantityPicked: 0,
                                                  reasonCode: 'INSUFFICIENT_QUANTITY_AVAILABLE'])
 
         then:
@@ -305,20 +305,20 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         ReplenOrder o = replenOrder(s, [5])
         String taskId = o.taskIds[0]
         replenPatch(taskId, [action: 'start'])
-        replenPatch(taskId, [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: 2])
+        replenPatch(taskId, [action: 'short-pick', replenishmentContainerId: s.tote, quantityPicked: 2])
 
         when:
-        Throwable pickElsewhere = replenPatch(taskId, [action: 'pick', outboundContainerId: otherTote])
-        Throwable shortElsewhere = replenPatch(taskId, [action: 'short-pick', outboundContainerId: otherTote, quantityPicked: 1])
+        Throwable pickElsewhere = replenPatch(taskId, [action: 'pick', replenishmentContainerId: otherTote])
+        Throwable shortElsewhere = replenPatch(taskId, [action: 'short-pick', replenishmentContainerId: otherTote, quantityPicked: 1])
 
         then: 'refused, and the picks stay where they are'
         [pickElsewhere, shortElsewhere].every { it instanceof ValidationException && it.message.contains('pick the rest into it') }
-        replenTask(taskId).subMap(['status', 'quantityPicked', 'outboundContainer']) ==
-                [status: 'PICKING', quantityPicked: 2, outboundContainer: 'TOTE']
+        replenTask(taskId).subMap(['status', 'quantityPicked', 'replenishmentContainer']) ==
+                [status: 'PICKING', quantityPicked: 2, replenishmentContainer: 'TOTE']
         onHand(s.dc, s.product) == [BIN: 18, ALT: 20, TOTE: 2]
 
         when: 'the rest goes into the same tote, which is then dropped'
-        Throwable pickHere = replenPatch(taskId, [action: 'pick', outboundContainerId: s.tote])
+        Throwable pickHere = replenPatch(taskId, [action: 'pick', replenishmentContainerId: s.tote])
         Throwable dropped = drop(s.tote, s.staging)
 
         then:
@@ -334,15 +334,15 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         ReplenOrder o = replenOrder(s, [5, 3])
         String shorted = o.taskIds[0], picked = o.taskIds[1]
         o.taskIds.each { replenPatch(it, [action: 'start']) }
-        replenPatch(shorted, [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: 2, reasonCode: 'DAMAGED'])
-        replenPatch(picked, [action: 'pick', outboundContainerId: s.tote])
+        replenPatch(shorted, [action: 'short-pick', replenishmentContainerId: s.tote, quantityPicked: 2, reasonCode: 'DAMAGED'])
+        replenPatch(picked, [action: 'pick', replenishmentContainerId: s.tote])
         Map before = onHand(s.dc, s.product)
 
         when:
-        Throwable pickShorted = replenPatch(shorted, [action: 'pick', outboundContainerId: s.tote])
-        Throwable shortShorted = replenPatch(shorted, [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: 1,
+        Throwable pickShorted = replenPatch(shorted, [action: 'pick', replenishmentContainerId: s.tote])
+        Throwable shortShorted = replenPatch(shorted, [action: 'short-pick', replenishmentContainerId: s.tote, quantityPicked: 1,
                                                       reasonCode: 'DAMAGED'])
-        Throwable pickAgain = replenPatch(picked, [action: 'pick', outboundContainerId: s.tote])
+        Throwable pickAgain = replenPatch(picked, [action: 'pick', replenishmentContainerId: s.tote])
 
         then: 'the shortage stays recorded, the full pick is not repeated'
         [pickShorted, shortShorted, pickAgain].every { it instanceof ValidationException && it.message.contains('in status PICKED') }
@@ -356,13 +356,13 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         PickSite s = pickSite('RT-NS')
         ReplenOrder o = replenOrder(s, [3])
         replenPatch(o.taskIds[0], [action: 'start'])
-        replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: s.tote])
+        replenPatch(o.taskIds[0], [action: 'pick', replenishmentContainerId: s.tote])
         String stagingNumber = tx { Location.get(s.staging).locationNumber }
         assert drop(s.tote, stagingNumber) == null
         Map before = onHand(s.dc, s.product)
 
         when:
-        Throwable e = replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: s.tote])
+        Throwable e = replenPatch(o.taskIds[0], [action: 'pick', replenishmentContainerId: s.tote])
 
         then:
         e instanceof ValidationException
@@ -377,7 +377,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         ReplenOrder o = replenOrder(s, [5])
 
         when: 'no start first, as pick and a short pick of some allow too'
-        Throwable e = replenPatch(o.taskIds[0], [action: 'short-pick', outboundContainerId: null, quantityPicked: 0,
+        Throwable e = replenPatch(o.taskIds[0], [action: 'short-pick', replenishmentContainerId: null, quantityPicked: 0,
                                                  reasonCode: 'INSUFFICIENT_QUANTITY_AVAILABLE'])
 
         then:
@@ -391,7 +391,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         given:
         PickSite s = pickSite('RT-SZR')
         ReplenOrder o = replenOrder(s, [5])
-        Map shortage = [action: 'short-pick', outboundContainerId: null, quantityPicked: 0, reasonCode: 'DAMAGED']
+        Map shortage = [action: 'short-pick', replenishmentContainerId: null, quantityPicked: 0, reasonCode: 'DAMAGED']
         assert replenPatch(o.taskIds[0], shortage) == null
 
         when:
@@ -411,7 +411,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         replenPatch(o.taskIds[0], [action: 'start'])
 
         when:
-        Throwable e = replenPatch(o.taskIds[0], [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: 4,
+        Throwable e = replenPatch(o.taskIds[0], [action: 'short-pick', replenishmentContainerId: s.tote, quantityPicked: 4,
                                                  reasonCode: 'DAMAGED'])
 
         then:
@@ -428,7 +428,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         ReplenOrder o = replenOrder(s, [3, 4])
         o.taskIds.each {
             replenPatch(it, [action: 'start'])
-            replenPatch(it, [action: 'pick', outboundContainerId: s.tote])
+            replenPatch(it, [action: 'pick', replenishmentContainerId: s.tote])
         }
 
         when:
@@ -455,7 +455,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         when:
         Throwable empty = drop(s.tote, s.staging)
         replenPatch(o.taskIds[0], [action: 'start'])
-        replenPatch(o.taskIds[0], [action: 'pick', outboundContainerId: s.tote])
+        replenPatch(o.taskIds[0], [action: 'pick', replenishmentContainerId: s.tote])
         Throwable other = drop(s.tote, otherStaging)
         Throwable notStaging = drop(s.tote, s.alt)
 
@@ -496,11 +496,11 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         ReplenOrder o = replenOrder(s, [3, 5, 4, 2])
         String staged = o.taskIds[0], shorted = o.taskIds[1], zero = o.taskIds[2]
         [staged, zero].each { replenPatch(it, [action: 'start']) }
-        replenPatch(staged, [action: 'pick', outboundContainerId: s.tote])
-        replenPatch(zero, [action: 'short-pick', outboundContainerId: null, quantityPicked: 0, reasonCode: 'DAMAGED'])
+        replenPatch(staged, [action: 'pick', replenishmentContainerId: s.tote])
+        replenPatch(zero, [action: 'short-pick', replenishmentContainerId: null, quantityPicked: 0, reasonCode: 'DAMAGED'])
         assert drop(s.tote, s.staging) == null
         replenPatch(shorted, [action: 'start'])
-        replenPatch(shorted, [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: 2, reasonCode: 'DAMAGED'])
+        replenPatch(shorted, [action: 'short-pick', replenishmentContainerId: s.tote, quantityPicked: 2, reasonCode: 'DAMAGED'])
 
         expect:
         onHand(s.dc, s.product) == [BIN: 15, ALT: 20, TOTE: 2, STAGE: 3]
@@ -626,10 +626,10 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
 
         expect: 'a task request (errorMessage carries the reason, as the mobile app shows it)'
         answers400(send(session, 'PATCH', task, [action: 'bogus']), 'Unsupported action: bogus')
-        answers400(send(session, 'PATCH', task, [action: 'short-pick', outboundContainerId: s.tote, quantityPicked: -1]),
+        answers400(send(session, 'PATCH', task, [action: 'short-pick', replenishmentContainerId: s.tote, quantityPicked: -1]),
                 'zero or more')
-        answers400(send(session, 'PATCH', task, [action: 'pick', outboundContainerId: 'no-such-tote']), 'does not exist')
-        answers400(send(session, 'PATCH', task, [action: 'pick', outboundContainerId: s.alt]), 'OUTBOUND_CONTAINER')
+        answers400(send(session, 'PATCH', task, [action: 'pick', replenishmentContainerId: 'no-such-tote']), 'does not exist')
+        answers400(send(session, 'PATCH', task, [action: 'pick', replenishmentContainerId: s.alt]), 'OUTBOUND_CONTAINER')
 
         and: 'a container request'
         answers400(send(session, 'PATCH', container, [action: 'bogus']), 'Unsupported action: bogus')

@@ -363,7 +363,7 @@ class ReplenishmentService {
     /**
      * Completes the replenishment: moves each pick into its destination bin. A pick not worked on the mobile app moves
      * its full quantity from its bin. A pick worked on the mobile app (PICKED or STAGED) moves what was picked, from
-     * where it is now: the outbound container or the staging location when the facility tracks internal transactions
+     * where it is now: the replenishment container or the staging location when the facility tracks internal transactions
      * (picking and staging moved it there), otherwise its bin. A pick shorted to zero moves nothing. Refused while a
      * pick is in progress on the mobile app.
      */

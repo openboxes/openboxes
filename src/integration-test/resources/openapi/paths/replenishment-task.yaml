@@ -22,7 +22,7 @@
         $ref: ../components/responses.yaml#/StubSuccess
       default:
         $ref: ../components/responses.yaml#/Error
-/api/facilities/{facility}/replenishment-tasks/containers/{outboundContainerId}:
+/api/facilities/{facility}/replenishment-tasks/containers/{replenishmentContainerId}:
   patch:
     operationId: replenishmentTaskApi_drop
     summary: replenishmentTaskApi.drop
@@ -38,7 +38,7 @@
       required: true
       schema:
         type: string
-    - name: outboundContainerId
+    - name: replenishmentContainerId
       in: path
       required: true
       schema:

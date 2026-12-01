@@ -16,7 +16,7 @@ SELECT
     oi.destination_bin_location_id AS destination_location_id,
 
     pli.bin_location_id AS location_id,
-    pli.outbound_container_id AS outbound_container_id,
+    pli.outbound_container_id AS replenishment_container_id,
     pli.staging_location_id AS staging_location_id,
     pli.inventory_item_id AS inventory_item_id,
     pli.quantity AS quantity_required,

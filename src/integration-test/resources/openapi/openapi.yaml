@@ -240,8 +240,8 @@ paths:
     $ref: 'paths/putaway-task.yaml#/~1api~1facilities~1{facility}~1putaway-tasks~1{id}~1status'
   '/api/facilities/{facility}/replenishment-tasks':
     $ref: 'paths/replenishment-task.yaml#/~1api~1facilities~1{facility}~1replenishment-tasks'
-  '/api/facilities/{facility}/replenishment-tasks/containers/{outboundContainerId}':
-    $ref: 'paths/replenishment-task.yaml#/~1api~1facilities~1{facility}~1replenishment-tasks~1containers~1{outboundContainerId}'
+  '/api/facilities/{facility}/replenishment-tasks/containers/{replenishmentContainerId}':
+    $ref: 'paths/replenishment-task.yaml#/~1api~1facilities~1{facility}~1replenishment-tasks~1containers~1{replenishmentContainerId}'
   '/api/facilities/{facility}/replenishment-tasks/{id}':
     $ref: 'paths/replenishment-task.yaml#/~1api~1facilities~1{facility}~1replenishment-tasks~1{id}'
   '/api/facilities/{facility}/replenishments':

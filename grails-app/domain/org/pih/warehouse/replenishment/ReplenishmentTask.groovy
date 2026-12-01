@@ -21,7 +21,7 @@ import org.pih.warehouse.product.Product
 
 /**
  * A pick of a replenishment list: a picklist item of an open transfer order line with a destination bin
- * (see the replenishment_task view). Picked from {@link #location} into an outbound container, staged, and later put
+ * (see the replenishment_task view). Picked from {@link #location} into a replenishment container, staged, and later put
  * away into {@link #destinationLocation}. Read only: changes are made to the picklist item.
  */
 class ReplenishmentTask {
@@ -42,7 +42,7 @@ class ReplenishmentTask {
 
     Location location
     Location destinationLocation
-    Location outboundContainer
+    Location replenishmentContainer
     Location stagingLocation
     InventoryItem inventoryItem
     BigDecimal quantityRequired = 0
@@ -72,7 +72,7 @@ class ReplenishmentTask {
         product nullable: false
         location nullable: true
         destinationLocation nullable: true
-        outboundContainer nullable: true
+        replenishmentContainer nullable: true
         stagingLocation nullable: true
         inventoryItem nullable: false
         quantityRequired nullable: false
@@ -109,7 +109,7 @@ class ReplenishmentTask {
                 product            : product?.toJson(),
                 location           : location?.toJson(locationTypeCode),
                 destinationLocation: destinationLocation?.toJson(destinationLocation?.locationType?.locationTypeCode),
-                outboundContainer  : outboundContainer?.toJson(locationTypeCode),
+                replenishmentContainer  : replenishmentContainer?.toJson(locationTypeCode),
                 stagingLocation    : stagingLocation?.toJson(locationTypeCode),
                 inventoryItem      : inventoryItem?.toJson(),
                 quantityRequired   : quantityRequired,

@@ -107,11 +107,11 @@ class ReplenishmentTaskApiController {
             return
         }
         def jsonBody = request.JSON ?: [:]
-        String outboundContainerId = params.outboundContainerId
-        Location outboundContainer = replenishmentTaskService.findOutboundContainer(outboundContainerId, facility)
-        if (!outboundContainer) {
+        String replenishmentContainerId = params.replenishmentContainerId
+        Location replenishmentContainer = replenishmentTaskService.findReplenishmentContainer(replenishmentContainerId, facility)
+        if (!replenishmentContainer) {
             render(status: HttpStatus.NOT_FOUND.value(),
-                    [errorCode: 404, errorMessage: "Outbound container ${outboundContainerId} not found"] as JSON)
+                    [errorCode: 404, errorMessage: "Replenishment container ${replenishmentContainerId} not found"] as JSON)
             return
         }
         if (jsonBody.action == 'drop' && isBlank(jsonBody.stagingLocationId)) {
@@ -122,9 +122,9 @@ class ReplenishmentTaskApiController {
 
         List<ReplenishmentTask> stagedTasks
         try {
-            stagedTasks = replenishmentTaskService.drop(outboundContainer, jsonBody)
+            stagedTasks = replenishmentTaskService.drop(replenishmentContainer, jsonBody)
         } catch (StagingLocationNotFoundException e) {
-            log.info "Drop of ${outboundContainer.locationNumber} at facility ${facility.id} rejected: ${e.message}"
+            log.info "Drop of ${replenishmentContainer.locationNumber} at facility ${facility.id} rejected: ${e.message}"
             render(status: HttpStatus.NOT_FOUND.value(), [errorCode: 404, errorMessage: e.message] as JSON)
             return
         }

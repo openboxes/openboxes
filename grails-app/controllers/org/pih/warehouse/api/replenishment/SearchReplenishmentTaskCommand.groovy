@@ -20,13 +20,13 @@ class SearchReplenishmentTaskCommand implements Validateable {
     String orderId
     String assigneeId
     List<PickTaskStatus> status
-    String outboundContainerId
+    String replenishmentContainerId
 
     static constraints = {
         facility nullable: false
         orderId nullable: true
         assigneeId nullable: true
         status nullable: true
-        outboundContainerId nullable: true
+        replenishmentContainerId nullable: true
     }
 }
