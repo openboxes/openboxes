@@ -88,17 +88,17 @@
                         <thead>
 
                         <tr>
-                            <th><warehouse:message code="product.productCode.label" default="Code"/></th>
-                            <th><warehouse:message code="product.label" default="Product"/></th>
-                            <th><warehouse:message code="product.productFamily.label" default="Product Family"/></th>
-                            <th><warehouse:message code="product.primaryCategory.label" default="Category"/></th>
-                            <th><warehouse:message code="catalogs.label" default="Formularies"/></th>
-                            <th><warehouse:message code="product.tags.label" default="Tags"/></th>
+                            <th title="${g.message(code: 'report.inventoryByLocation.productCode.tooltip.label')}"><g:message code="product.productCode.label" default="Code"/></th>
+                            <th title="${g.message(code: 'report.inventoryByLocation.product.tooltip.label')}"><g:message code="product.label" default="Product"/></th>
+                            <th title="${g.message(code: 'report.inventoryByLocation.productFamily.tooltip.label')}"><g:message code="product.productFamily.label" default="Product Family"/></th>
+                            <th title="${g.message(code: 'report.inventoryByLocation.category.tooltip.label')}"><g:message code="product.primaryCategory.label" default="Category"/></th>
+                            <th title="${g.message(code: 'report.inventoryByLocation.formularies.tooltip.label')}"><g:message code="catalogs.label" default="Formularies"/></th>
+                            <th title="${g.message(code: 'report.inventoryByLocation.tags.tooltip.label')}"><g:message code="product.tags.label" default="Tags"/></th>
                             <g:each var="location" in="${command.locations}">
-                                <th class="center"><warehouse:message code="product.QoH.label" default="QoH"/> ${location?.name}</th>
+                                <th class="center" title="${g.message(code: 'report.inventoryByLocation.quantityOnHand.tooltip.label', args: [location?.name])}"><g:message code="product.QoH.label" default="QoH"/> ${location?.name}</th>
                             </g:each>
-                            <th class="center"><warehouse:message code="product.totalQoH.label" default="QoH Total"/></th>
-                            <th class="center"><warehouse:message code="product.totalAvailableToPromise.label" default="Quantity Available Total"/></th>
+                            <th class="center" title="${g.message(code: 'report.inventoryByLocation.totalQuantityOnHand.tooltip.label')}"><g:message code="product.totalQoH.label" default="QoH Total"/></th>
+                            <th class="center" title="${g.message(code: 'report.inventoryByLocation.totalQuantityAvailable.tooltip.label')}"><g:message code="product.totalAvailableToPromise.label" default="Quantity Available Total"/></th>
                         </tr>
                         </thead>
                         <tbody>
