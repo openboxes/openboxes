@@ -371,6 +371,39 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         onHand(s.dc, s.product) == before
     }
 
+    void 'a task never started can be shorted to zero: STAGED with the reason, nothing moves'() {
+        given:
+        PickSite s = pickSite('RT-SZP')
+        ReplenOrder o = replenOrder(s, [5])
+
+        when: 'no start first, as pick and a short pick of some allow too'
+        Throwable e = replenPatch(o.taskIds[0], [action: 'short-pick', outboundContainerId: null, quantityPicked: 0,
+                                                 reasonCode: 'INSUFFICIENT_QUANTITY_AVAILABLE'])
+
+        then:
+        e == null
+        replenTask(o.taskIds[0]).subMap(['status', 'quantityPicked', 'reasonCode']) ==
+                [status: 'STAGED', quantityPicked: 0, reasonCode: 'INSUFFICIENT_QUANTITY_AVAILABLE']
+        onHand(s.dc, s.product) == [BIN: 20, ALT: 20]
+    }
+
+    void 'a zero short sent again for a task already shorted to zero changes nothing'() {
+        given:
+        PickSite s = pickSite('RT-SZR')
+        ReplenOrder o = replenOrder(s, [5])
+        Map shortage = [action: 'short-pick', outboundContainerId: null, quantityPicked: 0, reasonCode: 'DAMAGED']
+        assert replenPatch(o.taskIds[0], shortage) == null
+
+        when:
+        Throwable again = replenPatch(o.taskIds[0], shortage)
+
+        then:
+        again == null
+        replenTask(o.taskIds[0]).subMap(['status', 'quantityPicked', 'reasonCode']) ==
+                [status: 'STAGED', quantityPicked: 0, reasonCode: 'DAMAGED']
+        onHand(s.dc, s.product) == [BIN: 20, ALT: 20]
+    }
+
     void 'short pick of more than required is refused and moves nothing'() {
         given:
         PickSite s = pickSite('RT-SO')

@@ -282,7 +282,7 @@ class ReplenishmentTaskService {
 
         Location outboundContainer = null
         if (quantityPicked > 0) {
-            // A zero short with a reason on an ended task only records the reason again: a retry of the same shortage
+            // A zero short with a reason is accepted on an ended task: a retry of the same shortage records it again
             validateOpen(task)
             outboundContainer = findInFacility(outboundContainerId, task.facility)
             validateOutboundContainer(outboundContainer)
@@ -304,8 +304,15 @@ class ReplenishmentTaskService {
         boolean anythingPicked = (picklistItem.quantityPicked ?: 0) > 0
         boolean isFullyPicked = picklistItem.quantityPicked == task.quantityRequired.toInteger()
         if (quantityPicked == 0 && reasonCode && !anythingPicked) {
-            // STAGED is the terminal status of a task that was never picked: there is nothing to stage
-            executeStateTransition(task, PickTaskStatus.STAGED)
+            // STAGED is the terminal status of a task that was never picked: there is nothing to stage. Already STAGED
+            // when the same shortage is sent again (STAGED -> STAGED is not a transition)
+            if (task.status != PickTaskStatus.STAGED) {
+                // PENDING -> STAGED is not a transition either: a task shorted without being started goes through PICKING
+                if (task.status == PickTaskStatus.PENDING) {
+                    executeStateTransition(task, PickTaskStatus.PICKING)
+                }
+                executeStateTransition(task, PickTaskStatus.STAGED)
+            }
         } else if (reasonCode || isFullyPicked) {
             executeStateTransition(task, PickTaskStatus.PICKED)
         }
