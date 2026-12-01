@@ -66,23 +66,23 @@
 %{--												<th class="center middle" style="width: 1%">--}%
 %{--													<input type="checkbox" id="toggleCheckbox">--}%
 %{--												</th>--}%
-												<th class="middle">
+												<th class="middle" title="${g.message(code: 'inventory.browse.product.tooltip.label')}">
 													<g:message code="product.label"/>
 												</th>
-												<th class="middle">
-													<g:message code="productType.label"/>
-												</th>
-                                                <th class="middle">
+                                                <th class="middle" title="${g.message(code: 'inventory.browse.category.tooltip.label')}">
                                                     <g:message code="category.label"/>
                                                 </th>
-                                                <th class="middle">
+                                                <th class="middle" title="${g.message(code: 'inventory.browse.tag.tooltip.label')}">
                                                     <g:message code="tag.label"/>
                                                 </th>
-                                                <th class="middle">
+                                                <th class="middle" title="${g.message(code: 'inventory.browse.productCatalog.tooltip.label')}">
                                                     <g:message code="productCatalog.label"/>
                                                 </th>
-												<th class="center middle" style="width: 7%;">
-													<g:message code="default.qty.label"/>
+												<th class="center middle" style="width: 7%;" title="${g.message(code: 'inventory.browse.quantityOnHand.tooltip.label')}">
+													<g:message code="inventory.browse.quantityOnHand.label"/>
+												</th>
+												<th class="center middle" style="width: 7%;" title="${g.message(code: 'inventory.browse.quantityAvailable.tooltip.label')}">
+													<g:message code="inventory.browse.quantityAvailable.label"/>
 												</th>
 				           					</tr>
 										</thead>
@@ -110,9 +110,6 @@
 														   	</g:link>
 														</td>
 														<td>
-															${searchResult?.product?.productType?.name}
-														</td>
-														<td>
 															<g:link controller="inventory" action="browse" params="${params + ['categoryId':searchResult?.product?.category.id]}">
 																${searchResult?.product?.category?.name}
 															</g:link>
@@ -133,6 +130,9 @@
 														</td>
 														<td class="center">
 															${searchResult?.quantityOnHand}
+														</td>
+														<td class="center">
+															${searchResult?.quantityAvailable}
 														</td>
 													</tr>
 												</g:each>

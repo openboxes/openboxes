@@ -705,7 +705,7 @@ class ProductAvailabilityService {
         return quantityMap
     }
 
-    Map<Product, Integer> getQuantityAvailableToPromiseByProduct(Location location, List<Product> products) {
+    Map<String, Integer> getQuantityAvailableToPromiseByProduct(Location location, List<Product> products) {
         def quantityMap = [:]
         if (location) {
             def results = ProductAvailability.executeQuery("""
@@ -1387,11 +1387,13 @@ class ProductAvailabilityService {
         }
 
         def quantityMap = products ? getQuantityOnHandByProduct(command.location, products) : [:]
+        Map<String, Integer> quantityAvailableMap = products ? getQuantityAvailableToPromiseByProduct(command.location, products) : [:]
         def items = products.collect { Product product ->
             [
                 id   : product.id,
                 product: product,
-                quantityOnHand: quantityMap[product] ?: 0
+                quantityOnHand: quantityMap[product] ?: 0,
+                quantityAvailable: quantityAvailableMap[product.id] ?: 0
             ]
         }
 
