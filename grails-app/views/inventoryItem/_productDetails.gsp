@@ -16,7 +16,7 @@
         <tbody>
             <tr class="prop">
                 <td class="label">
-                    <label><warehouse:message code="product.onHandQuantity.label"/></label>
+                    <label title="${g.message(code: 'stockCard.quantityOnHand.tooltip.label')}"><g:message code="default.quantityOnHand.label" default="Quantity On Hand"/></label>
                 </td>
                 <td class="value">
                     <div>
@@ -46,7 +46,7 @@
             <g:if test="${totalQuantityAvailableToPromise >= 0}">
                 <tr class="prop">
                     <td class="label">
-                        <label><warehouse:message code="product.quantityAvailableToPromise.label" default="Quantity Available"/></label>
+                        <label title="${g.message(code: 'stockCard.quantityAvailable.tooltip.label')}"><g:message code="product.quantityAvailableToPromise.label" default="Quantity Available"/></label>
                     </td>
                     <td class="value">
                         <div>
@@ -58,7 +58,7 @@
             <g:if test="${grailsApplication.config.openboxes.forecasting.enabled}">
                 <tr class="prop">
                     <td class="label">
-                        <label><warehouse:message code="forecasting.demand.label"/></label>
+                        <label title="${g.message(code: 'stockCard.demand.tooltip.label')}"><g:message code="forecasting.demand.label"/></label>
                     </td>
                     <td class="value" id="demand">
                         <img class="spinner" src="${resource(dir: 'images', file: 'spinner.gif')}" class="middle"/>
@@ -67,7 +67,7 @@
                 </tr>
                 <tr class="prop">
                     <td class="label">
-                        <label><warehouse:message code="forecasting.onHandMonths.label"/></label>
+                        <label title="${g.message(code: 'stockCard.onHandMonths.tooltip.label')}"><g:message code="forecasting.onHandMonths.label"/></label>
                     </td>
                     <td class="value" id="onHandMonths">
                         <img class="spinner" src="${resource(dir: 'images', file: 'spinner.gif')}" class="middle"/>
@@ -76,7 +76,7 @@
                 </tr>
                 <tr class="prop">
                     <td class="label">
-                        <label><warehouse:message code="forecasting.stockoutDays.label" default="Stockout Days (last 30 days)"/></label>
+                        <label title="${g.message(code: 'stockCard.stockoutDays.tooltip.label')}"><g:message code="forecasting.stockoutDays.label" default="Stockout Days (last 30 days)"/></label>
                     </td>
                     <td class="value" id="stockoutDays">
                         <img class="spinner" src="${resource(dir: 'images', file: 'spinner.gif')}" class="middle"/>
@@ -164,7 +164,7 @@
 
             <tr class="prop">
                 <td class="label">
-                    <label><warehouse:message code="product.latestInventoryDate.label"/></label>
+                    <label title="${g.message(code: 'stockCard.lastStockCount.tooltip.label')}"><g:message code="product.latestInventoryDate.label"/></label>
                 </td>
                 <td class="value">
                     <span class="">
@@ -183,7 +183,7 @@
 
             <tr class="prop">
                 <td class="label">
-                    <label title="${g.message(code: "product.lastPaid.label", default: "Last Paid")}">
+                    <label title="${g.message(code: 'stockCard.unitPrice.tooltip.label')}">
                         <g:message
                                 code="product.unitPrice.label"
                                 default="Unit Price"
@@ -199,7 +199,7 @@
             </tr>
             <tr class="prop">
                 <td class="label">
-                    <label><warehouse:message code="product.totalValue.label"/></label>
+                    <label title="${g.message(code: 'stockCard.totalValue.tooltip.label')}"><g:message code="product.totalValue.label"/></label>
                 </td>
                 <td class="value middle">
                     <g:hasRoleFinance onAccessDenied="${g.message(code:'errors.blurred.message', args: [g.message(code:'default.none.label')])}">

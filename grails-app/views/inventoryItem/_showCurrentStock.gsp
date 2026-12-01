@@ -19,11 +19,11 @@
                 <th>
                     <warehouse:message code="default.expires.label" default="Expires"/>
                 </th>
-                <th>
-                    <warehouse:message code="stockCard.qtyOnHand.label" default="On Hand"/>
+                <th title="${g.message(code: 'stockCard.currentStock.quantityOnHand.tooltip.label')}">
+                    <g:message code="stockCard.qtyOnHand.label" default="On Hand"/>
                 </th>
-                <th>
-                    <warehouse:message code="stockCard.qtyAvailable.label" default="Available"/>
+                <th title="${g.message(code: 'stockCard.currentStock.quantityAvailable.tooltip.label')}">
+                    <g:message code="stockCard.qtyAvailable.label" default="Available"/>
                 </th>
                 <th>
                 </th>
