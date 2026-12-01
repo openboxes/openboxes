@@ -16,6 +16,8 @@ import org.pih.warehouse.inventory.ProductAvailabilityService
 import org.pih.warehouse.product.Category
 import org.pih.warehouse.product.Product
 
+import java.time.LocalDate
+
 /**
  * Tests ProductAvailabilityService.getStockoutDays, which must agree with getQuantityOnHandAtDate at the end of every
  * day of the period.
@@ -94,6 +96,20 @@ class ProductAvailabilityServiceStockoutDaysSpec extends IntegrationSpec {
 
         expect: 'out of stock at the end of the 13th, 14th, 15th and 16th'
         assert stockoutDays() == [A: 4]
+    }
+
+    void 'counts the stockout days of a single product, or zero if it has no transaction history'() {
+        given:
+        insertTransaction(CREDIT, day(1), [transactionEntry(item: itemA1, bin: binA, quantity: 10)])
+        insertTransaction(DEBIT, day(13, 3600), [transactionEntry(item: itemA1, bin: binA, quantity: 10)])
+        insertTransaction(CREDIT, day(17, 3600), [transactionEntry(item: itemA1, bin: binA, quantity: 5)])
+
+        and:
+        LocalDate startDate = LocalDate.of(2025, 1, START)
+
+        expect:
+        assert productAvailabilityService.getStockoutDaysForProduct(facility, productA, startDate, DAYS) == 4
+        assert productAvailabilityService.getStockoutDaysForProduct(facility, productB, startDate, DAYS) == 0
     }
 
     void 'only counts the stock at the end of the day'() {
@@ -253,7 +269,7 @@ class ProductAvailabilityServiceStockoutDaysSpec extends IntegrationSpec {
      */
     private Map<String, Integer> stockoutDays(Collection<Product> products = [productA, productB]) {
         Map<String, String> names = [(productA.id): "A", (productB.id): "B"]
-        return productAvailabilityService.getStockoutDays(facility, products, day(START), DAYS)
+        return productAvailabilityService.getStockoutDays(facility, products, LocalDate.of(2025, 1, START), DAYS)
                 .collectEntries { String productId, Integer days -> [names[productId], days] }
     }
 

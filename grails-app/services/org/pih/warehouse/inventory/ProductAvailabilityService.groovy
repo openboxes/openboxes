@@ -38,6 +38,7 @@ import org.pih.warehouse.core.ApplicationExceptionEvent
 import org.pih.warehouse.core.Constants
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Tag
+import org.pih.warehouse.core.date.JavaUtilDateParser
 import org.pih.warehouse.core.db.GormUtil
 import org.pih.warehouse.inventory.product.availability.AvailableItemMap
 import org.pih.warehouse.inventory.product.availability.InventoryByProduct
@@ -52,9 +53,22 @@ import org.pih.warehouse.product.lot.ProductLot
 import org.pih.warehouse.requisition.RequisitionStatus
 
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 
 @Transactional
 class ProductAvailabilityService {
+
+    // The most products that getQuantityOnHandAtDate starts its query from (see fromTransactionEntries)
+    private static final int PRODUCT_FIRST_JOIN_LIMIT = 100
+
+    // A sortable key that orders transactions the same way as Transaction.compareTo. Fixed width (40 chars) so that
+    // we can append the transaction id and use MAX() to find the most recent baseline transaction.
+    //
+    // Transactions can tie on the key: dates are stored to the second, and a baseline and its adjustment are often
+    // created together with the same transaction date. On a tie the baseline comes first, so credits and debits that
+    // tie with it are counted. If two baselines tie, the one with the highest id wins.
+    private static final String TRANSACTION_SORT_KEY = """CONCAT(DATE_FORMAT(t.transaction_date, '%Y%m%d%H%i%s%f'),
+                                                                 DATE_FORMAT(t.date_created, '%Y%m%d%H%i%s%f'))"""
 
     def dataSource
     def gparsService
@@ -888,9 +902,6 @@ class ProductAvailabilityService {
         return availableItemsMap
     }
 
-    // The most products that getQuantityOnHandAtDate starts its query from (see entriesJoin)
-    private static final int PRODUCT_FIRST_JOIN_LIMIT = 100
-
     /**
      * Calculates the stock of each inventory item + bin at a facility at a moment in time, excluding items where
      * quantity on hand is zero.
@@ -963,7 +974,7 @@ class ProductAvailabilityService {
 
     /**
      * Counts the days that each product was out of stock at a facility, i.e. the days where its quantity on hand at
-     * the end of the day, summed over every inventory item and bin, was zero or less (see endOfDaySql).
+     * the end of the day, summed over every inventory item and bin, was zero or less (see defineDailyBalance).
      *
      * Only products with transactions at the facility before the end of the period are returned. A product whose first
      * transaction is during the period is only counted from that day on.
@@ -974,37 +985,48 @@ class ProductAvailabilityService {
      * @param days The number of days in the period.
      * @return the number of days that each product was out of stock, keyed on product id
      */
-    Map<String, Integer> getStockoutDays(Location facility, Collection<Product> products, Date startDate, int days) {
-        List<Map> rows = queryEndOfDay(facility, products, startDate, days, """
+    Map<String, Integer> getStockoutDays(Location facility, Collection<Product> products, LocalDate startDate,
+                                         int days) {
+        List<String> productIds = products*.id?.unique()
+        String query = """
+            ${defineDailyBalance(productIds, days)}
             SELECT product_id, SUM(CASE WHEN balance <= 0 THEN days_held ELSE 0 END) AS stockout_days
-            FROM end_of_day
+            FROM daily_balance
             GROUP BY product_id
-        """, [stockout_days: StandardBasicTypes.INTEGER])
+        """
+        List<Map> rows = executeDailyBalanceQuery(query, facility, productIds, startDate, days,
+                [stockout_days: StandardBasicTypes.INTEGER])
         return rows.collectEntries { Map row -> [row.product_id, row.stockout_days] }
     }
 
     /**
-     * Runs a query on the stock of each product at the end of each day of a period that had transactions (see
-     * endOfDaySql). The select follows the CTEs, so it can add more of its own (starting with a comma).
+     * Same as getStockoutDays, for a single product. It has its own name rather than overloading getStockoutDays, so
+     * that a null products argument still means all products rather than being an ambiguous call.
      *
-     * @param scalars The columns that the select returns, other than product_id, and their types.
+     * @return the number of days that the product was out of stock, or 0 if it has no transactions at the facility
      */
-    private List<Map> queryEndOfDay(Location facility, Collection<Product> products, Date startDate, int days,
-                                    String select, Map<String, Type> scalars) {
+    Integer getStockoutDaysForProduct(Location facility, Product product, LocalDate startDate, int days) {
+        return getStockoutDays(facility, [product], startDate, days)[product.id] ?: 0
+    }
+
+    /**
+     * Executes a query that starts with defineDailyBalance, binding the parameters that it takes.
+     *
+     * @param query The query, starting with defineDailyBalance(productIds, days). It must return product_id.
+     * @param scalars The other columns that the query returns, and their types.
+     * @return a map for each row, or nothing if the facility has no inventory or the period is empty
+     */
+    private List<Map> executeDailyBalanceQuery(String query, Location facility, List<String> productIds,
+                                               LocalDate startDate, int days, Map<String, Type> scalars) {
         if (!facility?.inventory || !startDate || days <= 0) {
             return []
         }
 
-        Date start = new Date(startDate.time).clearTime()
-        Date end = start + days
-        List<String> productIds = products*.id?.unique()
+        // Midnight in the server's timezone, which is how transaction dates are stored
+        Date start = JavaUtilDateParser.asDate(startDate)
+        Date end = JavaUtilDateParser.asDate(startDate.plusDays(days))
 
-        String query = withOptimizerSwitch("""
-            ${endOfDaySql(productIds, days)}
-            ${select}
-        """)
-
-        SQLQuery sqlQuery = sessionFactory.currentSession.createSQLQuery(query)
+        SQLQuery sqlQuery = sessionFactory.currentSession.createSQLQuery(withOptimizerSwitch(query))
         sqlQuery.addSynchronizedEntityClass(Transaction)
                 .addSynchronizedEntityClass(TransactionEntry)
                 .addSynchronizedEntityClass(InventoryItem)
@@ -1022,11 +1044,12 @@ class ProductAvailabilityService {
     }
 
     /**
-     * CTEs that end with end_of_day: the quantity on hand of each product (summed over every inventory item and bin)
-     * at the end of each day of a period that had transactions (day_index, counting from 0), and the number of days
-     * that it held for (days_held), until the next day with transactions or the end of the period. The stock doesn't
-     * change on the days in between. Takes the :inventoryId, :at and :start (both the start of the period), :end and
-     * (if productIds are given) :productIds parameters.
+     * Defines daily_balance for the query that follows, as a WITH clause to put at the start of it: the quantity on
+     * hand of each product (summed over every inventory item and bin) at the end of each day of a period that had
+     * transactions (day_index, counting from 0), and the number of days that it held for (days_held), until the next
+     * day with transactions or the end of the period. The stock doesn't change on the days in between. Run the query
+     * with executeDailyBalanceQuery, which binds the :inventoryId, :at and :start (both the start of the period), :end
+     * and (if productIds are given) :productIds parameters.
      *
      * Rather than calculating the stock on each day, it calculates the stock at the start of the period (the same as
      * getQuantityOnHandAtDate), then replays the transactions in the period with window functions. It follows the same
@@ -1040,7 +1063,7 @@ class ProductAvailabilityService {
      * Only products with transactions at the facility before the end of the period have rows. A product whose first
      * transaction is during the period has no rows before that day.
      */
-    private static String endOfDaySql(List<String> productIds, int days) {
+    private static String defineDailyBalance(List<String> productIds, int days) {
         return """
             WITH opening AS (
                 -- The stock of each inventory item at the start of the period, including items that have none
@@ -1057,16 +1080,16 @@ class ProductAvailabilityService {
                 UNION ALL
                 -- The net quantity of each transaction in the period per inventory item (summed over bins)
                 SELECT ii.product_id, te.inventory_item_id, tt.transaction_code,
-                       CONCAT(${SORT_KEY},
+                       CONCAT(${TRANSACTION_SORT_KEY},
                               CASE WHEN tt.transaction_code IN ('PRODUCT_INVENTORY', 'INVENTORY') THEN '0' ELSE '1' END,
                               t.id) AS event_key,
                        TIMESTAMPDIFF(DAY, :start, t.transaction_date) AS day_index,
                        SUM(CASE tt.transaction_code WHEN 'DEBIT' THEN -te.quantity ELSE te.quantity END) AS quantity
-                ${entriesJoin(productIds)}
+                ${fromTransactionEntries(productIds)}
                 WHERE t.inventory_id = :inventoryId
                 AND t.transaction_date >= :start
                 AND t.transaction_date < :end
-                ${productFilter(productIds)}
+                ${productIds ? 'AND ii.product_id IN (:productIds)' : ''}
                 GROUP BY ii.product_id, te.inventory_item_id, tt.transaction_code, t.id, t.transaction_date,
                          t.date_created
             ),
@@ -1109,7 +1132,7 @@ class ProductAvailabilityService {
                        ROW_NUMBER() OVER (PARTITION BY product_id, day_index ORDER BY event_key DESC) AS last_of_day
                 FROM product_events p
             ),
-            end_of_day AS (
+            daily_balance AS (
                 -- The stock at the end of each day with transactions, and the number of days until the next one
                 SELECT product_id, day_index, balance,
                        -- MariaDB's LEAD has no default argument
@@ -1121,16 +1144,6 @@ class ProductAvailabilityService {
         """
     }
 
-
-    // A sortable key that orders transactions the same way as Transaction.compareTo. Fixed width (40 chars) so that
-    // we can append the transaction id and use MAX() to find the most recent baseline transaction.
-    //
-    // Transactions can tie on the key: dates are stored to the second, and a baseline and its adjustment are often
-    // created together with the same transaction date. On a tie the baseline comes first, so credits and debits that
-    // tie with it are counted. If two baselines tie, the one with the highest id wins.
-    private static final String SORT_KEY = """CONCAT(DATE_FORMAT(t.transaction_date, '%Y%m%d%H%i%s%f'),
-                                                     DATE_FORMAT(t.date_created, '%Y%m%d%H%i%s%f'))"""
-
     /**
      * The FROM clause that joins transaction entries to their transactions, inventory items and transaction types.
      *
@@ -1139,7 +1152,7 @@ class ProductAvailabilityService {
      * facility, which takes as long for one product as for the whole facility (~4s at a large facility, vs 0.2s).
      * For many products that's the better plan: starting from the products got slower than it past ~1000 of them.
      */
-    private static String entriesJoin(List<String> productIds) {
+    private static String fromTransactionEntries(List<String> productIds) {
         return (productIds && productIds.size() <= PRODUCT_FIRST_JOIN_LIMIT) ? """
             FROM inventory_item ii
             STRAIGHT_JOIN transaction_entry te ON te.inventory_item_id = ii.id
@@ -1153,10 +1166,6 @@ class ProductAvailabilityService {
         """
     }
 
-    private static String productFilter(List<String> productIds) {
-        return productIds ? "AND ii.product_id IN (:productIds)" : ""
-    }
-
     /**
      * The query behind getQuantityOnHandAtDate (see its rules), with the :inventoryId, :at and (if productIds are
      * given) :productIds parameters. Returns inventory_item_id, bin_location_id and quantity_on_hand, including the
@@ -1165,10 +1174,10 @@ class ProductAvailabilityService {
     private static String quantityOnHandAtDateSql(List<String> productIds) {
         // The transaction entries (of the given products) that happened at the facility before the given date
         String entriesBeforeDate = """
-            ${entriesJoin(productIds)}
+            ${fromTransactionEntries(productIds)}
             WHERE t.inventory_id = :inventoryId
             AND t.transaction_date < :at
-            ${productFilter(productIds)}
+            ${productIds ? 'AND ii.product_id IN (:productIds)' : ''}
         """
 
         return """
@@ -1177,17 +1186,17 @@ class ProductAvailabilityService {
                    SUM(CASE e.transaction_code WHEN 'DEBIT' THEN -e.quantity ELSE e.quantity END) AS quantity_on_hand
             FROM (
                 SELECT te.inventory_item_id, te.bin_location_id, te.quantity, ii.product_id,
-                       t.id AS transaction_id, tt.transaction_code, ${SORT_KEY} AS sort_key
+                       t.id AS transaction_id, tt.transaction_code, ${TRANSACTION_SORT_KEY} AS sort_key
                 ${entriesBeforeDate}
             ) e
             LEFT JOIN (
-                SELECT ii.product_id, MAX(CONCAT(${SORT_KEY}, t.id)) AS baseline
+                SELECT ii.product_id, MAX(CONCAT(${TRANSACTION_SORT_KEY}, t.id)) AS baseline
                 ${entriesBeforeDate}
                 AND tt.transaction_code = 'PRODUCT_INVENTORY'
                 GROUP BY ii.product_id
             ) product_baseline ON product_baseline.product_id = e.product_id
             LEFT JOIN (
-                SELECT te.inventory_item_id, MAX(CONCAT(${SORT_KEY}, t.id)) AS baseline
+                SELECT te.inventory_item_id, MAX(CONCAT(${TRANSACTION_SORT_KEY}, t.id)) AS baseline
                 ${entriesBeforeDate}
                 AND tt.transaction_code = 'INVENTORY'
                 GROUP BY te.inventory_item_id

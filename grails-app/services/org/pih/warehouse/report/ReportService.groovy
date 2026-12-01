@@ -77,6 +77,7 @@ import org.xhtmlrenderer.pdf.ITextRenderer
 import util.InventoryUtil
 
 import java.text.NumberFormat
+import java.time.LocalDate
 
 @Transactional
 class ReportService implements ApplicationContextAware {
@@ -585,9 +586,9 @@ class ReportService implements ApplicationContextAware {
      *   was out of stock at the location (quantity on hand of zero or less at the end of the day).
      */
     def getStockoutData(Location location, Product product, int days) {
-        Date today = new Date().clearTime()
-        Integer stockoutDays = productAvailabilityService.getStockoutDays(location, [product], today - days, days)[product.id]
-        return [[stockoutDays: stockoutDays ?: 0]]
+        LocalDate startDate = LocalDate.now().minusDays(days)
+        Integer stockoutDays = productAvailabilityService.getStockoutDaysForProduct(location, product, startDate, days)
+        return [[stockoutDays: stockoutDays]]
     }
 
     void createStockoutFact() {
