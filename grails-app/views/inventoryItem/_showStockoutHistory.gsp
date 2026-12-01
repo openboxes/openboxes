@@ -172,18 +172,18 @@
                     <td>
                         <g:if test="${episode.startTransaction}">
                             <g:link controller="inventory" action="showTransaction" id="${episode.startTransaction.id}">
-                                ${episode.startTransaction.number ?: episode.startTransaction.type}
+                                ${episode.startTransaction.number ?: episode.startTransaction.id}
                             </g:link>
-                            ${episode.startTransaction.type} (${episode.startTransaction.quantityChange})
+                            ${format.metadata(obj: episode.startTransaction.transactionType)} (${episode.startTransaction.quantityChange})
                         </g:if>
                         <g:else>–</g:else>
                     </td>
                     <td>
                         <g:if test="${episode.endTransaction}">
                             <g:link controller="inventory" action="showTransaction" id="${episode.endTransaction.id}">
-                                ${episode.endTransaction.number ?: episode.endTransaction.type}
+                                ${episode.endTransaction.number ?: episode.endTransaction.id}
                             </g:link>
-                            ${episode.endTransaction.type} (+${episode.endTransaction.quantityChange})
+                            ${format.metadata(obj: episode.endTransaction.transactionType)} (+${episode.endTransaction.quantityChange})
                         </g:if>
                         <g:else>–</g:else>
                     </td>

@@ -645,7 +645,7 @@ class ReportService implements ApplicationContextAware {
             transaction ? [
                     id: transaction.id,
                     number: transaction.transactionNumber,
-                    type: transaction.transactionType?.name,
+                    transactionType: transaction.transactionType,
                     date: transaction.transactionDate,
                     quantityChange: event.quantityChange,
                     balance: event.balance,

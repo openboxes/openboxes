@@ -1669,7 +1669,8 @@ class JsonController {
         if (stockoutData.neverInStock) {
             stockoutData.outOfStockSinceLabel = g.message(code: "forecasting.outOfStockSince.never.label")
         } else if (outOfStockSince) {
-            String date = g.formatDate(date: JavaUtilDateParser.asDate(outOfStockSince))
+            String date = g.formatDate(date: JavaUtilDateParser.asDate(outOfStockSince),
+                    format: Constants.DEFAULT_DATE_FORMAT)
             long daysOutOfStock = ChronoUnit.DAYS.between(outOfStockSince, LocalDate.now())
             stockoutData.outOfStockSinceLabel = g.message(code: "forecasting.outOfStockSince.value.label",
                     args: [date, daysOutOfStock])
