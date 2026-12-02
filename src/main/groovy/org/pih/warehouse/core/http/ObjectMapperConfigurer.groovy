@@ -21,8 +21,12 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import grails.artefact.DomainClass
 import grails.gorm.Entity
 import org.grails.datastore.gorm.GormEntity
+import org.hibernate.Hibernate
+import org.hibernate.proxy.HibernateProxy
 import org.springframework.stereotype.Component
 
+import org.pih.warehouse.core.Party
+import org.pih.warehouse.core.Person
 import org.pih.warehouse.core.mapper.MapperComponentResolver
 import org.pih.warehouse.core.serialization.Serializable
 import org.pih.warehouse.core.serialization.SerializationMapper
@@ -197,6 +201,11 @@ class ObjectMapperConfigurer {
         private Map applyCustomMapping(Object value) {
             if (value == null) {
                 return null
+            }
+
+            // A lazy Person/Party association is a Hibernate proxy of Person/Party even when the row is a User/Organization
+            if (value instanceof HibernateProxy && (value instanceof Person || value instanceof Party)) {
+                value = Hibernate.unproxy(value)
             }
 
             // Gracefully handle proxy objects (ex: Spock test mocks) that may not accurately return their class type.
