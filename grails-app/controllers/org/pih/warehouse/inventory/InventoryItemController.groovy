@@ -17,11 +17,9 @@ import grails.plugins.csv.CSVWriter
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Person
 import org.pih.warehouse.core.User
-import org.pih.warehouse.order.OrderItem
-import org.pih.warehouse.order.OrderItemStatusCode
 import org.pih.warehouse.product.Product
 import org.pih.warehouse.product.ProductException
-import org.pih.warehouse.requisition.RequisitionItem
+import org.pih.warehouse.requisition.Requisition
 import org.pih.warehouse.shipping.Container
 import org.pih.warehouse.shipping.Shipment
 import org.pih.warehouse.shipping.ShipmentItem
@@ -37,14 +35,13 @@ class InventoryItemController {
     def dataService
     def inventoryService
     def shipmentService
-    def requisitionService
-    def orderService
     def forecastingService
     def userService
     def productAvailabilityService
     GrailsApplication grailsApplication
     InventoryItemDataService inventoryItemDataService
     StockHistoryAssembler stockHistoryAssembler
+    StockCardService stockCardService
 
     def index() {
         redirect(controller: "inventory", action: "browse")
@@ -209,63 +206,16 @@ class InventoryItemController {
 
 
     def showPendingInbound() {
-
         Product product = Product.get(params.id)
         Location location = Location.get(session?.warehouse?.id)
-        def itemsMap = [:]
-        def shipmentItems, orderItems = []
-
-        shipmentItems = shipmentService.getPendingInboundShipmentItems(location, product)
-        shipmentItems.sort { it.shipment.currentStatus }.groupBy { it.shipment }.collect { k, v ->
-            itemsMap.put(k, [
-                    quantityRemaining: v.quantityRemaining.sum(),
-                    quantityPurchased: 0,
-                    shipDate: k.expectedShippingDate,
-                    type: 'Stock Movement'
-            ]
-            )
-        }
-        orderItems = orderService.getPendingInboundOrderItems(location, product)
-        orderItems.findAll {orderItem -> orderItem.orderItemStatusCode != OrderItemStatusCode.CANCELED}.collect {
-            def existingItem = itemsMap.find {k, v -> k instanceof OrderItem && k.actualReadyDate == it.actualReadyDate && k.order == it.order}
-            if (!existingItem) {
-                itemsMap.put(it, [
-                        quantityRemaining: 0,
-                        quantityPurchased: (it.quantityRemaining * it.quantityPerUom).toInteger(),
-                        shipDate         : it.actualReadyDate,
-                        type             : 'Purchase Order',
-                ]
-                )
-            } else {
-                itemsMap[existingItem.getKey()].quantityPurchased += (it.quantityRemaining * it.quantityPerUom).toInteger()
-            }
-        }
-
-
-        log.info "itemsMap: " + itemsMap
-
+        Map<Object, Map<String, Object>> itemsMap = stockCardService.getPendingInboundItems(location, product)
         render(template: "showPendingInboundStock", model: [product: product, itemsMap: itemsMap])
     }
 
     def showPendingOutbound() {
         Product product = Product.get(params.id)
         Location location = Location.get(session?.warehouse?.id)
-        def itemsMap = [:]
-        def requisitionItems
-
-        requisitionItems = requisitionService.getPendingRequisitionItems(location, product)
-        requisitionItems.groupBy { it.requisition }.collect { k, v ->
-            itemsMap.put(k, [
-                    picklistItemsByLot: k?.picklist?.getPicklistItemsByLot(product),
-                    quantityRequested: v.quantity.sum(),
-                    quantityRequired: v.sum() { RequisitionItem requisitionItem -> requisitionItem.calculateQuantityRequired() },
-                    quantityPicked: v.sum() { RequisitionItem requisitionItem -> requisitionItem.calculateQuantityPicked() },
-            ]
-            )
-        }
-
-        log.info "itemsMap: " + itemsMap
-
+        Map<Requisition, Map<String, Object>> itemsMap = stockCardService.getPendingOutboundItems(location, product)
         render(template: "showPendingOutboundStock", model: [product: product, itemsMap: itemsMap])
     }
 

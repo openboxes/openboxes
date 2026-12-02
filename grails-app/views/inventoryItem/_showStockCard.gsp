@@ -54,6 +54,10 @@
 		vertical-align: middle;
 	}
 
+	#transactionLogTabs .tab-badge::before {
+		z-index: 1;
+	}
+
 	.more-button {
 		background: none;
 		border: none;
@@ -64,6 +68,8 @@
 	}
 </style>
 
+<%-- Styles for the count badges on the Pending Inbound / Pending Outbound tabs --%>
+<asset:stylesheet src="badge.css"/>
 <g:if test="${commandInstance?.inventoryLevel?.status == InventoryStatus.SUPPORTED }">
     <div id="transactionLogTabs" class="tabs" data-moreBtn="${g.message(code: 'default.more.label', default: 'More')}">
 		<ul class="-primary">
@@ -74,8 +80,10 @@
             <li><a href="${request.contextPath}/inventoryItem/showCurrentStockAllLocations/${commandInstance?.product?.id}"><warehouse:message code="locations.all.label" default="All Locations"/></a></li>
 			<li><a href="${request.contextPath}/inventoryItem/showSuppliers/${commandInstance?.product?.id}"><warehouse:message code="product.productSuppliers.label" default="Product Sources"/></a></li>
 			<li><a href="${request.contextPath}/inventoryItem/showAssociatedProducts/${commandInstance?.product?.id}"><warehouse:message code="productAssociations.label" default="Product Associations"/></a></li>
-			<li><a href="${request.contextPath}/inventoryItem/showPendingInbound/${commandInstance?.product?.id}"><warehouse:message code="stockCard.pendingInbound.label" default="Pending Inbound"/></a></li>
-			<li><a id="showPendingOutboundTabLink" href="${request.contextPath}/inventoryItem/showPendingOutbound/${commandInstance?.product?.id}"><warehouse:message code="stockCard.pendingOutbound.label" default="Pending Outbound"/></a></li>
+			<g:set var="pendingInboundCount" value="${commandInstance?.pendingShipmentCounts?.inbound ?: 0}" />
+			<g:set var="pendingOutboundCount" value="${commandInstance?.pendingShipmentCounts?.outbound ?: 0}" />
+			<li data-count="${pendingInboundCount < 1000 ? pendingInboundCount : '999+'}" class="${pendingInboundCount > 0 ? 'tab-badge' : ''}"><a href="${request.contextPath}/inventoryItem/showPendingInbound/${commandInstance?.product?.id}"><warehouse:message code="stockCard.pendingInbound.label" default="Pending Inbound"/></a></li>
+			<li data-count="${pendingOutboundCount < 1000 ? pendingOutboundCount : '999+'}" class="${pendingOutboundCount > 0 ? 'tab-badge' : ''}"><a id="showPendingOutboundTabLink" href="${request.contextPath}/inventoryItem/showPendingOutbound/${commandInstance?.product?.id}"><warehouse:message code="stockCard.pendingOutbound.label" default="Pending Outbound"/></a></li>
             <li><a href="${request.contextPath}/inventoryItem/showDemand/${commandInstance?.product?.id}"><warehouse:message code="forecasting.demand.label" default="Demand"/></a></li>
             <li><a href="${request.contextPath}/inventoryItem/showDocuments/${commandInstance?.product?.id}"><warehouse:message code="document.documents.label" default="Documents"/></a></li>
 		</ul>

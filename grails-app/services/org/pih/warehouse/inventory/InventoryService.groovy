@@ -61,6 +61,10 @@ class InventoryService implements ApplicationContextAware {
     @Lazy
     TransactionEntryDataService transactionEntryDataService
 
+    @Autowired
+    @Lazy
+    StockCardService stockCardService
+
     RecordStockProductInventoryTransactionService recordStockProductInventoryTransactionService
     ProductAvailabilityService productAvailabilityService
     ConfigService configService
@@ -1259,6 +1263,8 @@ class InventoryService implements ApplicationContextAware {
         cmd.availableItems = getAvailableItems(cmd.transactionEntryList, quantityAvailableInventoryItemMap)
 
         cmd.totalQuantityAvailableToPromise = getQuantityAvailableToPromise(cmd.product, cmd.warehouse)
+
+        cmd.pendingShipmentCounts = stockCardService.getPendingShipmentCounts(cmd.warehouse, cmd.product)
 
         return cmd
     }
