@@ -195,6 +195,44 @@ class ReplenishmentPutawayIntegrationSpec extends ObafTaskIntegrationSpec {
         onHand(s.dc, s.product) == [BIN: 15, ALT: 23, STAGE: 2]
     }
 
+    void 'putaway credit used by a completed list is not credited to a newer one'() {
+        given: 'A (2) and then B (2) staged from the same lane into the same bin'
+        PickSite s = pickSite('RP-USED')
+        ReplenOrder a = replenOrder(s, [2])
+        pickAndStage(s, a)
+        Thread.sleep(1100) // staging times have a precision of a second
+        ReplenOrder b = replenOrder(s, [2])
+        pickAndStage(s, b)
+
+        when: 'a putaway of 2 into the bin, created after both were staged, completes A'
+        Map po = putawayOrderOf(s.dc, s.product, s.lotId, [[2, s.staging, s.alt]])
+        Map done = putawayPatch(po.itemIds[0], [action: 'complete', destination: s.alt, isDirectPutaway: true])
+        tx { replenishmentTaskService.completeStagedOrders(Location.get(s.dc)) }
+
+        then: 'that putaway stays with A: B still has its 2 to put away'
+        done.error == null
+        orderStatus(a.orderId) == 'COMPLETED'
+        orderStatus(b.orderId) == 'APPROVED'
+        stagedForPutaway(s) == [[to: 'ALT', quantity: 2]]
+        onHand(s.dc, s.product) == [BIN: 16, ALT: 22, STAGE: 2]
+
+        when: 'the orders are looked at again, with A gone from the open tasks'
+        tx { replenishmentTaskService.completeStagedOrders(Location.get(s.dc)) }
+
+        then:
+        orderStatus(b.orderId) == 'APPROVED'
+        stagedForPutaway(s) == [[to: 'ALT', quantity: 2]]
+    }
+
+    /** What the lanes of the depot still have to put away, per destination bin */
+    List<Map> stagedForPutaway(PickSite s) {
+        return tx {
+            replenishmentTaskService.getStagedForPutaway(Location.get(s.dc)).collect {
+                [to: prefixOf((it.destinationLocation as Location).name), quantity: it.quantity as Integer]
+            }
+        } as List<Map>
+    }
+
     void 'lane stock no staged task accounts for is a candidate without a destination'() {
         given:
         PickSite s = pickSite('RP-LOOSE')

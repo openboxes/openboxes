@@ -36,6 +36,7 @@ import org.pih.warehouse.order.Order
 import org.pih.warehouse.order.OrderItem
 import org.pih.warehouse.order.OrderItemStatusCode
 import org.pih.warehouse.order.OrderStatus
+import org.pih.warehouse.order.OrderTypeCode
 import org.pih.warehouse.picking.StagingLocationNotFoundException
 import org.pih.warehouse.picklist.Picklist
 import org.pih.warehouse.picklist.PicklistItem
@@ -244,19 +245,42 @@ class ReplenishmentTaskService {
     /**
      * What each staged task still has to put away. A task cannot record that it was put away, so completed putaway
      * lines (also those of a putaway order still in progress on mobile) from its lane into its destination bin, for its
-     * lot, are taken off its picked quantity. Tasks sharing a lane, lot and bin share those lines, oldest staged first.
+     * lot, are taken off what was picked, oldest staged first.
      *
-     * Only lines created since the oldest of those tasks was staged count: a putaway line of lane stock is created once
-     * that stock is staged (as a candidate, by the putaway job, or as the split of such a line), so an earlier line put
-     * away earlier stock, even when it completes later. The creation time is the line's own and never changes, unlike
-     * the putaway order's completion date (set when its last split line completes) or the line's last update.
+     * The lines are shared among every staged pick of replenishment lists for that lane, lot and bin, also those of
+     * lists already completed: a completed list is out of the replenishment_task view, but the putaway that completed it
+     * is still a completed line, which must stay credited to it and not to a newer list.
+     *
+     * A line only covers picks staged before it was created: a putaway line of lane stock is created once that stock is
+     * staged (as a candidate, by the putaway job, or as the split of such a line), so it put away stock staged by then,
+     * even when it completes later. The creation time is the line's own and never changes, unlike the putaway order's
+     * completion date (set when its last split line completes) or the line's last update.
      */
     private Map<ReplenishmentTask, BigDecimal> getOutstandingQuantities(List<ReplenishmentTask> stagedTasks) {
         Map<ReplenishmentTask, BigDecimal> outstanding = [:]
         if (!stagedTasks) {
             return outstanding
         }
+        List<String> lanes = stagedTasks*.stagingLocation*.id.unique()
 
+        // [id, lane, lot, destination, quantity picked, date staged] of every staged pick of replenishment lists
+        List<Object[]> stagedPicks = PicklistItem.executeQuery("""
+            select pli.id, pli.stagingLocation.id, pli.inventoryItem.id, oi.destinationBinLocation.id,
+                   pli.quantityPicked, pli.dateStaged
+            from PicklistItem pli join pli.orderItem oi join oi.order o
+            where pli.status = :staged
+              and pli.quantityPicked > 0
+              and pli.stagingLocation.id in (:lanes)
+              and o.orderType.code = :transferOrder
+              and o.orderNumber like :replenishmentNumberPattern
+              and o.status <> :canceled
+        """, [staged                    : PickTaskStatus.STAGED.name(),
+              lanes                     : lanes,
+              transferOrder             : OrderTypeCode.TRANSFER_ORDER.name(),
+              replenishmentNumberPattern: replenishmentNumberPattern,
+              canceled                  : OrderStatus.CANCELED]) as List<Object[]>
+
+        // [lane, lot, destination, quantity, date created] of the completed putaway lines out of the lanes
         List<Object[]> putawayLines = OrderItem.executeQuery("""
             select oi.originBinLocation.id, oi.inventoryItem.id, oi.destinationBinLocation.id, oi.quantity,
                    oi.dateCreated
@@ -266,23 +290,52 @@ class ReplenishmentTaskService {
               and oi.originBinLocation.id in (:lanes)
         """, [putawayOrder : Constants.PUTAWAY_ORDER,
               itemCompleted: OrderItemStatusCode.COMPLETED,
-              lanes        : stagedTasks*.stagingLocation*.id.unique()]) as List<Object[]>
-        Map<String, List<Object[]>> putawayLinesByKey = putawayLines.groupBy { "${it[0]}:${it[1]}:${it[2]}".toString() }
+              lanes        : lanes]) as List<Object[]>
 
-        stagedTasks.groupBy { stagedKey(it) }.each { String key, List<ReplenishmentTask> tasks ->
-            List<ReplenishmentTask> oldestFirst = tasks.sort(false) { it.dateStaged }
-            Date since = oldestFirst.first().dateStaged
-            BigDecimal putAway = (putawayLinesByKey[key] ?: []).findAll { Object[] line ->
-                !since || !line[4] || (line[4] as Date) >= since
-            }.sum { (it[3] ?: 0) as BigDecimal } as BigDecimal ?: 0
-            oldestFirst.each { ReplenishmentTask task ->
-                BigDecimal picked = task.quantityPicked ?: 0
-                BigDecimal covered = [putAway, picked].min()
-                putAway -= covered
-                outstanding[task] = picked - covered
-            }
+        Map<String, BigDecimal> coveredByPick = coverPicks(stagedPicks, putawayLines)
+        stagedTasks.each { ReplenishmentTask task ->
+            BigDecimal picked = task.quantityPicked ?: 0
+            outstanding[task] = picked - [coveredByPick[task.id] ?: 0, picked].min()
         }
         return outstanding
+    }
+
+    /**
+     * How much of each staged pick (by id) the putaway lines covered, per lane, lot and bin: each line, oldest created
+     * first, covers the oldest picks staged before it was created that still have something to put away.
+     */
+    private static Map<String, BigDecimal> coverPicks(List<Object[]> stagedPicks, List<Object[]> putawayLines) {
+        Map<String, BigDecimal> covered = [:]
+        Map<String, List<Object[]>> picksByKey = stagedPicks.groupBy { "${it[1]}:${it[2]}:${it[3]}".toString() }
+        Map<String, List<Object[]>> linesByKey = putawayLines.groupBy { "${it[0]}:${it[1]}:${it[2]}".toString() }
+
+        picksByKey.each { String key, List<Object[]> picks ->
+            List<Object[]> oldestFirst = picks.sort(false) { Object[] a, Object[] b ->
+                (a[5] as Date) <=> (b[5] as Date) ?: (a[0] as String) <=> (b[0] as String)
+            }
+            List<Object[]> lines = (linesByKey[key] ?: []).sort(false) { it[4] as Date }
+            lines.each { Object[] line ->
+                BigDecimal left = (line[3] ?: 0) as BigDecimal
+                Date created = line[4] as Date
+                for (Object[] pick : oldestFirst) {
+                    if (left <= 0) {
+                        break
+                    }
+                    Date staged = pick[5] as Date
+                    if (created && staged && staged > created) {
+                        break // picks are oldest first: none of the rest was staged before this line
+                    }
+                    String id = pick[0] as String
+                    BigDecimal need = ((pick[4] ?: 0) as BigDecimal) - (covered[id] ?: 0)
+                    BigDecimal take = [need, left].min()
+                    if (take > 0) {
+                        covered[id] = (covered[id] ?: 0) + take
+                        left -= take
+                    }
+                }
+            }
+        }
+        return covered
     }
 
     private static String stagedKey(ReplenishmentTask task) {
