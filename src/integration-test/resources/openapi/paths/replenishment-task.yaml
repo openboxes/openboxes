@@ -109,13 +109,13 @@
         $ref: ../components/responses.yaml#/Error
 /api/facilities/{facility}/replenishments:
   get:
-    operationId: replenishmentTaskApi_lists
-    summary: replenishmentTaskApi.lists
+    operationId: replenishmentTaskApi_list
+    summary: replenishmentTaskApi.list
     tags:
     - Replenishment Task
     x-doc-status: stub
     x-openboxes-controller: replenishmentTaskApi
-    x-openboxes-action: lists
+    x-openboxes-action: list
     x-openboxes-source: explicit
     parameters:
     - name: facility

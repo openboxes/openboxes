@@ -14,7 +14,7 @@ class ReplenishmentUrlMappings {
     static mappings = {
         "/api/facilities/$facility/replenishments" {
             controller = "replenishmentTaskApi"
-            action = [GET: "lists"]
+            action = [GET: "list"]
         }
 
         "/api/facilities/$facility/replenishment-tasks" {

@@ -659,6 +659,7 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
                 // methods missing from the replenishment mappings fall through to the default action
                 send(session, 'POST', tasks, [:]),
                 send(session, 'GET', "${tasks}/containers/${s.tote}"),
+                send(session, 'GET', '/api/replenishmentTasks'), // the list action, without a facility
                 send(session, 'PUT', "/api/replenishmentTasks/${taskId}", [:]),
                 send(session, 'DELETE', "/api/replenishmentTasks/${taskId}")
         ]

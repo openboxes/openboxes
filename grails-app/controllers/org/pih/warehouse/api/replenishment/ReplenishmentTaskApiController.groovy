@@ -24,7 +24,7 @@ class ReplenishmentTaskApiController {
 
     static responseFormats = ['json']
     static allowedMethods = [
-            lists : 'GET',
+            list  : 'GET',
             search: 'GET',
             read  : 'GET',
             patch : 'PATCH',
@@ -38,7 +38,7 @@ class ReplenishmentTaskApiController {
      * The replenishment lists of the facility still to pick or stage, optionally limited to the given list statuses
      * (PENDING, PICKING, PICKED).
      */
-    def lists() {
+    def list() {
         Location facility = facilityFor(RoleType.ROLE_BROWSER)
         if (!facility) {
             return

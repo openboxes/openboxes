@@ -161,3 +161,12 @@
 - {kind: method-fallthrough, path: '/api/facilities/{facility}/putaway-tasks/{id}', methods: [POST], target: putawayTaskApi/index, reason: *fallthrough}
 - {kind: method-fallthrough, path: '/api/facilities/{facility}/putaway-tasks/{id}/alternate-destinations', methods: [POST, PUT, PATCH, DELETE], target: putawayTaskApi/index, reason: *fallthrough}
 - {kind: method-fallthrough, path: '/api/facilities/{facility}/putaway-tasks/{id}/status', methods: [GET, POST, PUT, DELETE], target: putawayTaskApi/index, reason: *fallthrough}
+
+# OBAF ReplenishmentTaskApiController: the dynamic "/api/${resource}s" GET mapping reaches its list action.
+- kind: excluded
+  path: /api/replenishmentTasks
+  method: GET
+  target: replenishmentTaskApi/list
+  reason: >-
+    The replenishment lists of a facility are GET /api/facilities/{facility}/replenishments (documented); without the
+    facility in the path, the action answers 404. Not documented.
