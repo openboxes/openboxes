@@ -150,6 +150,14 @@ class PickTask {
                 dateCreated     : dateCreated,
                 lastUpdated     : lastUpdated,
                 hasStockIssue   : hasStockIssue,
+                comments        : requisition?.comments?.sort(false) { it.dateCreated }?.collect {
+                    [id: it.id, comment: it.comment, dateCreated: it.dateCreated, sender: it.sender?.name]
+                } ?: [],
+                handlingInstructions: handlingInstructionCodes(),
         ]
+    }
+
+    private List<String> handlingInstructionCodes() {
+        return requisition?.holdUntilComplete ? ["HOLD_UNTIL_COMPLETE"] : []
     }
 }

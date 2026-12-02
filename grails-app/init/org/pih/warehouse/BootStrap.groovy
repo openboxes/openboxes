@@ -508,7 +508,11 @@ class BootStrap {
                 allocationSourceStrategy: requisition.allocationSourceStrategy?.name(),
                 autoIssuanceRequested: requisition.autoIssuanceRequested,
                 negativeAllocationAllowed: requisition.negativeAllocationAllowed,
-                deliveryTypeCode: requisition.deliveryTypeCode?.name()
+                holdUntilComplete: requisition.holdUntilComplete,
+                deliveryTypeCode: requisition.deliveryTypeCode?.name(),
+                comments: requisition.comments?.collect {
+                    [id: it.id, comment: it.comment, sender: it.sender?.id]
+                } ?: []
             ]
         }
 
