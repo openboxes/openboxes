@@ -243,8 +243,13 @@ class ReplenishmentTaskService {
 
     /**
      * What each staged task still has to put away. A task cannot record that it was put away, so completed putaway
-     * lines (also those of a putaway order still in progress on mobile) from its lane into its destination bin, for its lot, done since it was staged, are taken off its picked
-     * quantity. Tasks sharing a lane, lot and bin share those lines, oldest staged first.
+     * lines (also those of a putaway order still in progress on mobile) from its lane into its destination bin, for its
+     * lot, are taken off its picked quantity. Tasks sharing a lane, lot and bin share those lines, oldest staged first.
+     *
+     * Only lines created since the oldest of those tasks was staged count: a putaway line of lane stock is created once
+     * that stock is staged (as a candidate, by the putaway job, or as the split of such a line), so an earlier line put
+     * away earlier stock, even when it completes later. The creation time is the line's own and never changes, unlike
+     * the putaway order's completion date (set when its last split line completes) or the line's last update.
      */
     private Map<ReplenishmentTask, BigDecimal> getOutstandingQuantities(List<ReplenishmentTask> stagedTasks) {
         Map<ReplenishmentTask, BigDecimal> outstanding = [:]
@@ -254,7 +259,7 @@ class ReplenishmentTaskService {
 
         List<Object[]> putawayLines = OrderItem.executeQuery("""
             select oi.originBinLocation.id, oi.inventoryItem.id, oi.destinationBinLocation.id, oi.quantity,
-                   coalesce(o.dateCompleted, oi.lastUpdated)
+                   oi.dateCreated
             from OrderItem oi join oi.order o
             where o.orderType.code = :putawayOrder
               and oi.orderItemStatusCode = :itemCompleted

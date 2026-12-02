@@ -163,6 +163,38 @@ class ReplenishmentPutawayIntegrationSpec extends ObafTaskIntegrationSpec {
                                 [from: 'STAGE', to: 'ALT2', quantity: 4, preferredBin: null]]
     }
 
+    void 'a putaway line of earlier stock is not credited to stock staged later, even when its order completes later'() {
+        given: 'A (3) is staged and partly put away: the putaway splits into 2 done and 1 still to do'
+        PickSite s = pickSite('RP-SPLIT')
+        ReplenOrder a = replenOrder(s, [3])
+        pickAndStage(s, a)
+        Map po = putawayOrderOf(s.dc, s.product, s.lotId, [[3, s.staging, s.alt]])
+        Map part = putawayPatch(po.itemIds[0], [action: 'partialComplete', quantity: 2, destination: s.alt,
+                                                 reasonCode: 'PUTAWAY_DISCREPANCY', isDirectPutaway: true])
+        assert part.error == null
+
+        and: 'B (2) into the same bin is staged afterwards'
+        Thread.sleep(1100) // staging times have a precision of a second
+        ReplenOrder b = replenOrder(s, [2])
+        pickAndStage(s, b)
+
+        when: 'the rest of A is put away, which completes the putaway order'
+        Map rest = putawayPatch(part.result as String, [action: 'complete', destination: s.alt, isDirectPutaway: true])
+        tx { replenishmentTaskService.completeStagedOrders(Location.get(s.dc)) }
+
+        then: 'A is done; none of that putaway counts for B, whose 2 are still offered from the lane'
+        rest.error == null
+        orderStatus(po.orderId) == 'COMPLETED'
+        orderStatus(a.orderId) == 'COMPLETED'
+        orderStatus(b.orderId) == 'APPROVED'
+        tx {
+            replenishmentTaskService.getStagedForPutaway(Location.get(s.dc)).collect {
+                [to: prefixOf((it.destinationLocation as Location).name), quantity: it.quantity as Integer]
+            }
+        } == [[to: 'ALT', quantity: 2]]
+        onHand(s.dc, s.product) == [BIN: 15, ALT: 23, STAGE: 2]
+    }
+
     void 'lane stock no staged task accounts for is a candidate without a destination'() {
         given:
         PickSite s = pickSite('RP-LOOSE')
