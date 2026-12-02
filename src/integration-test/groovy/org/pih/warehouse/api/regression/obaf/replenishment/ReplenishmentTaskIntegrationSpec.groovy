@@ -676,7 +676,9 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
             alt.supportedActivities = ((alt.supportedActivities ?: []) as Set<String>) + ActivityCode.DISPLAY_STOCK.id
             alt.save(flush: true, failOnError: true)
         }
-        Thread.sleep(1100) // record stock refuses a second count of the product in the same second as the site's
+        // record stock refuses a count in a second that already has a transaction of the product: the site's count, and
+        // its adjustment dated a second after it
+        Thread.sleep(2100)
         stock(s.dc, s.product, [[s.bin, 20, s.lot, SOON], [s.alt, 20, s.lot, SOON], [reserve, 10, s.lot, SOON]])
         ReplenOrder o = replenOrder(s, [5], disp)
         replenPatch(o.taskIds[0], [action: 'start'])
