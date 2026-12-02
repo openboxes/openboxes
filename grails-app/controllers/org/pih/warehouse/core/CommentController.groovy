@@ -9,8 +9,13 @@
  **/
 package org.pih.warehouse.core
 
-class CommentController {
+import grails.rest.RestfulController
+
+class CommentController extends RestfulController<Comment> {
 
     static scaffold = Comment
 
+    CommentController() {
+        super(Comment, true)
+    }
 }

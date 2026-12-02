@@ -9,7 +9,13 @@
  **/
 package org.pih.warehouse.core
 
-class EventController {
+import grails.rest.RestfulController
+
+class EventController extends RestfulController<Event> {
 
     static scaffold = Event
+
+    EventController() {
+        super(Event, true)
+    }
 }

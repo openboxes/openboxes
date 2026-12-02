@@ -9,8 +9,13 @@
  **/
 package org.pih.warehouse.product
 
-class ProductPackageController {
+import grails.rest.RestfulController
+
+class ProductPackageController extends RestfulController<ProductPackage> {
 
     static scaffold = ProductPackage
 
+    ProductPackageController() {
+        super(ProductPackage, true)
+    }
 }

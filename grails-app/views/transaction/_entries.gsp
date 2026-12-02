@@ -31,7 +31,7 @@
                     <tr class="${status%2?'odd':'even' } ${selected?'selected':''}">
                         <g:if test="${isSuperuser}">
                             <td>
-                                <g:link controller="transactionEntry" action="edit" id="${transactionEntry?.id}">
+                                <g:link controller="inventory" action="editTransaction" id="${transactionInstance?.id}">
                                     <img src="${resource(dir:'images/icons/silk',file:'pencil.png')}" style="vertical-align: middle"/>
                                 </g:link>
                             </td>

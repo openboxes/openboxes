@@ -9,9 +9,13 @@
  **/
 package org.pih.warehouse.shipping
 
+import grails.rest.RestfulController
 
-class ReferenceNumberController {
+class ReferenceNumberController extends RestfulController<ReferenceNumber> {
 
     static scaffold = ReferenceNumber
 
+    ReferenceNumberController() {
+        super(ReferenceNumber, true)
+    }
 }

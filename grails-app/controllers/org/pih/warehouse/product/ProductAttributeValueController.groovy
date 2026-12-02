@@ -9,14 +9,19 @@
  **/
 package org.pih.warehouse.product
 
+import grails.rest.RestfulController
 import org.pih.warehouse.core.EntityTypeCode
 
 
-class ProductAttributeValueController {
+class ProductAttributeValueController extends RestfulController<ProductAttribute> {
 
     static scaffold = ProductAttribute
     def dataService
     def documentService
+
+    ProductAttributeValueController() {
+        super(ProductAttribute, true)
+    }
 
     def exportProductAttribute() {
         def entityTypeCode = params.entityTypeCode ? params.entityTypeCode as EntityTypeCode : null

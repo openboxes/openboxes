@@ -12,10 +12,10 @@ package org.pih.warehouse.shipping
 import au.com.bytecode.opencsv.CSVWriter
 import com.google.zxing.BarcodeFormat
 import grails.gorm.transactions.Transactional
+import grails.rest.RestfulController
 import grails.validation.ValidationException
 import groovy.sql.Sql
 import org.apache.commons.lang.text.StrSubstitutor
-import org.pih.warehouse.api.StockMovementDirection
 
 import org.pih.warehouse.core.Comment
 import org.pih.warehouse.core.Document
@@ -35,7 +35,7 @@ import org.pih.warehouse.receiving.Receipt
 import org.pih.warehouse.receiving.ReceiptItem
 
 @Transactional
-class ShipmentController {
+class ShipmentController extends RestfulController<Shipment> {
 
     static scaffold = Shipment
     def shipmentService
@@ -46,6 +46,10 @@ class ShipmentController {
     def sessionFactory
     DocumentService documentService
     ShipmentEventManager shipmentEventManager
+
+    ShipmentController() {
+        super(Shipment, true)
+    }
 
     def redirect() {
         redirect(controller: "shipment", action: "showDetails", id: params.id)
@@ -102,127 +106,6 @@ class ShipmentController {
 
     def index() {
         redirect(action: "list", params: params)
-    }
-
-    def create() {
-        boolean isInbound = params.type?.toUpperCase() == "INCOMING"
-        StockMovementDirection direction = isInbound ? StockMovementDirection.INBOUND : StockMovementDirection.OUTBOUND
-        redirect(
-                controller: "stockMovement",
-                action: isInbound ? "createInbound" : "createOutbound",
-                params: [direction: direction]
-        )
-    }
-
-    def save() {
-        def shipmentInstance = new Shipment(params)
-
-        if (shipmentInstance.save(flush: true)) {
-
-            // Try to add the initial event
-            def eventType = EventType.get(params.eventType.id)
-            if (eventType) {
-                def shipmentEvent = new Event(eventType: eventType, eventLocation: session.warehouse, eventDate: new Date())
-                shipmentEventManager.createEvent(shipmentInstance, shipmentEvent)
-                shipmentInstance.save(flush: true)
-            }
-            flash.message = "${warehouse.message(code: 'default.created.message', args: [warehouse.message(code: 'shipment.label', default: 'Shipment'), shipmentInstance.id])}"
-            redirect(action: "showDetails", id: shipmentInstance.id)
-        } else {
-            render(view: "create", model: [shipmentInstance: shipmentInstance,
-                                           warehouses      : Location.list(), eventTypes: EventType.list()])
-        }
-    }
-
-    def update() {
-
-        def shipmentInstance = Shipment.get(params.id)
-        if (shipmentInstance) {
-            if (params.version) {
-                def version = params.version.toLong()
-                if (shipmentInstance.version > version) {
-                    shipmentInstance.errors.rejectValue("version", "default.optimistic.locking.failure", [warehouse.message(code: 'shipment.label', default: 'Shipment')] as Object[], "Another user has updated this Shipment while you were editing")
-                    render(view: "editDetails", model: [shipmentInstance: shipmentInstance])
-                    return
-                }
-            }
-
-            // Bind request parameters
-            shipmentInstance.properties = params
-
-            // -- Processing shipment method  -------------------------
-            log.info "autocomplete shipment method: " + params
-            // Create a new shipment method if one does not exist
-            def shipmentMethod = shipmentInstance.shipmentMethod
-            if (!shipmentMethod) {
-                shipmentMethod = new ShipmentMethod()
-            }
-
-            // If there's an ID but no name, it means we want to remove the shipper and shipper service
-            if (!params.shipperService.name) {
-                shipmentMethod.shipper = null
-                shipmentMethod.shipperService = null
-            }
-            // Otherwise we set the selected accordingly
-            else if (params.shipperService.id && params.shipperService.name) {
-                def shipperService = ShipperService.get(params.shipperService.id)
-                if (shipperService) {
-                    shipmentMethod.shipperService = shipperService
-                    shipmentMethod.shipper = shipperService.shipper
-                }
-            }
-            // We work with and save the shipmentMethod instance in order to avoid a transient object exception
-            // that occurs when setting the destination above and saving the shipment method within the shipment
-            shipmentInstance.shipmentMethod = shipmentMethod
-            shipmentInstance.shipmentMethod.save(flush: true)
-
-            // -- Processing destination  -------------------------
-            // Reset the destination to null
-            if (!params.safeDestination.name) {
-                shipmentInstance.destination = null
-            }
-            // Assign a destination if one was selected
-            else if (params.safeDestination.id && params.safeDestination.name) {
-                def destination = Location.get(params.safeDestination.id)
-                if (destination && params.safeDestination.name == destination.name) // if it exists
-                    shipmentInstance.destination = destination
-            }
-
-            // -- Processing carrier  -------------------------
-            // This is necessary because Grails seems to be binding things incorrectly.  If we just let
-            // Grails do the binding by itself, it tries to change the ID of the 'carrier' that is already
-            // associated with the shipment, rather than changing the 'carrier' object associated with
-            // the shipment.
-
-            // Reset the carrier
-            if (!params.safeCarrier.name) {
-                shipmentInstance.carrier = null
-            }
-            // else if the person is found and different from the current one, then we use that person
-            else if (params.safeCarrier.id && params.safeCarrier.name) {
-                def safeCarrier = Person.get(params.safeCarrier.id)
-                if (safeCarrier && safeCarrier?.name != shipmentInstance?.carrier?.name)
-                    shipmentInstance.carrier = safeCarrier
-            }
-            // else if only the name is provided, we need to create a new person
-            else {
-                def safeCarrier = convertStringToPerson(params.safeCarrier.name)
-                if (safeCarrier) {
-                    safeCarrier.save(flush: true)
-                    shipmentInstance.carrier = safeCarrier
-                }
-            }
-
-            if (!shipmentInstance.hasErrors() && shipmentInstance.save(flush: true)) {
-                flash.message = "${warehouse.message(code: 'default.updated.message', args: [warehouse.message(code: 'shipment.label', default: 'Shipment'), shipmentInstance.id])}"
-                redirect(action: "showDetails", id: shipmentInstance.id)
-            } else {
-                render(view: "editDetails", model: [shipmentInstance: shipmentInstance])
-            }
-        } else {
-            flash.message = "${warehouse.message(code: 'default.not.found.message', args: [warehouse.message(code: 'shipment.label', default: 'Shipment'), params.id])}"
-            redirect(action: "list")
-        }
     }
 
     def showDetails() {
@@ -1081,26 +964,6 @@ class ShipmentController {
             redirect(action: "showDetails", params: ['id': shipmentInstance.id])
         }
     }
-
-    Person convertStringToPerson(String name) {
-        def person = new Person()
-        if (name) {
-            def nameArray = name.split(" ")
-            nameArray.each {
-                if (it.contains("@")) {
-                    person.email = it
-                } else if (!person.firstName) {
-                    person.firstName = it
-                } else if (!person.lastName) {
-                    person.lastName = it
-                } else {
-                    person.lastName += " " + it
-                }
-            }
-        }
-        return person
-    }
-
 
     def addToShipment() {
 
