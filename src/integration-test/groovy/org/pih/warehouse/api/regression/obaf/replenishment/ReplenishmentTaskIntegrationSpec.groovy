@@ -554,44 +554,43 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
 
     // ------------------------------------------------------------------ web completion
 
-    void 'completing on the web moves what mobile picked from where it is now, and only the rest from the bins'() {
-        given: 'staged in full, shorted to 2 with a reason (in the tote), shorted to zero, and not started'
-        PickSite s = pickSite('RT-WC')
-        ReplenOrder o = replenOrder(s, [3, 5, 4, 2])
-        String staged = o.taskIds[0], shorted = o.taskIds[1], zero = o.taskIds[2]
-        [staged, zero].each { replenPatch(it, [action: 'start']) }
-        replenPatch(staged, [action: 'pick', replenishmentContainerId: s.tote])
-        replenPatch(zero, [action: 'short-pick', replenishmentContainerId: null, quantityPicked: 0, reasonCode: 'DAMAGED'])
+    void 'completing on the web is refused while a list is worked on mobile: a pick in progress, in a container or staged'() {
+        given: 'three lists: one started, one picked into the tote, one picked and staged'
+        PickSite s = pickSite('RT-WR')
+        ReplenOrder started = replenOrder(s, [2])
+        ReplenOrder picked = replenOrder(s, [3])
+        ReplenOrder staged = replenOrder(s, [4])
+        [started, picked, staged].each { replenPatch(it.taskIds[0], [action: 'start']) }
+        replenPatch(staged.taskIds[0], [action: 'pick', replenishmentContainerId: s.tote])
         assert drop(s.tote, s.staging) == null
-        replenPatch(shorted, [action: 'start'])
-        replenPatch(shorted, [action: 'short-pick', replenishmentContainerId: s.tote, quantityPicked: 2, reasonCode: 'DAMAGED'])
-
-        expect:
-        onHand(s.dc, s.product) == [BIN: 15, ALT: 20, TOTE: 2, STAGE: 3]
+        replenPatch(picked.taskIds[0], [action: 'pick', replenishmentContainerId: s.tote])
+        Map before = onHand(s.dc, s.product)
 
         when:
-        Throwable e = complete(o)
+        List<Throwable> refusals = [started, picked, staged].collect { complete(it) }
 
-        then: 'the destination gets 3 + 2 + 0 + 2; the bin gives only the 2 of the task not started'
-        e == null
-        onHand(s.dc, s.product) == [BIN: 13, ALT: 27]
-        orderStatus(o) == OrderStatus.COMPLETED
+        then: 'their picks reach the bins through putaway, so nothing moves here'
+        refusals.every { it instanceof IllegalStateException && it.message.contains('through putaway') }
+        onHand(s.dc, s.product) == before
+        [started, picked, staged].every { orderStatus(it) == OrderStatus.APPROVED }
     }
 
-    void 'completing on the web is refused while a pick is in progress on mobile, and nothing moves'() {
-        given:
-        PickSite s = pickSite('RT-WP')
-        ReplenOrder o = replenOrder(s, [3])
-        replenPatch(o.taskIds[0], [action: 'start'])
+    void 'completing on the web moves a list not worked on mobile from its bins, and nothing for a pick shorted to zero'() {
+        given: 'one task untouched, one shorted to zero (its 4 held in lost and found)'
+        PickSite s = pickSite('RT-WC')
+        ReplenOrder o = replenOrder(s, [3, 4])
+        replenPatch(o.taskIds[1], [action: 'short-pick', replenishmentContainerId: null, quantityPicked: 0, reasonCode: 'DAMAGED'])
+
+        expect:
+        onHand(s.dc, s.product) == [BIN: 16, ALT: 20, LNF: 4]
 
         when:
         Throwable e = complete(o)
 
         then:
-        e instanceof IllegalStateException
-        e.message.contains('being picked on the mobile app')
-        onHand(s.dc, s.product) == [BIN: 20, ALT: 20]
-        orderStatus(o) == OrderStatus.APPROVED
+        e == null
+        onHand(s.dc, s.product) == [BIN: 13, ALT: 23, LNF: 4]
+        orderStatus(o) == OrderStatus.COMPLETED
     }
 
     /** Completes the replenishment as the web wizard does (status COMPLETED) */
@@ -775,6 +774,23 @@ class ReplenishmentTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         drop(s.tote, s.staging).message.contains('is empty')
         tx { PicklistItem.get(transferTaskId).status } == 'PICKED'
         tx { PicklistItem.get(transferTaskId).quantityPicked } == 4
+    }
+
+    void 'putaway reads staged picks of replenishment lists only, not of a stock transfer into a bin'() {
+        given: 'a stock transfer whose pick looks staged in the lane'
+        PickSite s = pickSite('RT-STP')
+        ReplenOrder transfer = replenOrder(s, [4], s.alt, 'ST-')
+        tx {
+            PicklistItem item = PicklistItem.get(transfer.taskIds[0])
+            item.status = 'STAGED'
+            item.stagingLocation = Location.get(s.staging)
+            item.quantityPicked = 4
+            item.dateStaged = new Date()
+            item.save(flush: true, failOnError: true)
+        }
+
+        expect:
+        tx { replenishmentTaskService.getStagedForPutaway(Location.get(s.dc)) } == []
     }
 
     void 'the configured replenishment number prefix decides which lists are replenishments'() {

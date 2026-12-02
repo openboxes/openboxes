@@ -185,7 +185,8 @@ class ReplenishmentTaskService {
         // The putaway that just completed may not be flushed yet (mobile saves its line without flushing), and the
         // putaway lines are read with a query
         OrderItem.withSession { it.flush() }
-        List<ReplenishmentTask> tasks = ReplenishmentTask.findAllByFacility(facility)
+        // Replenishment lists only: ordinary stock transfers are in the view too (see the class documentation)
+        List<ReplenishmentTask> tasks = ReplenishmentTask.findAllByFacilityAndOrderNumberLike(facility, replenishmentNumberPattern)
         Map<ReplenishmentTask, BigDecimal> outstanding = getOutstandingQuantities(
                 tasks.findAll { it.status == PickTaskStatus.STAGED && it.stagingLocation && (it.quantityPicked ?: 0) > 0 })
 
@@ -232,6 +233,7 @@ class ReplenishmentTaskService {
     private List<ReplenishmentTask> findStagedTasks(Location facility) {
         return ReplenishmentTask.createCriteria().list {
             eq("facility", facility)
+            like("orderNumber", replenishmentNumberPattern)
             eq("status", PickTaskStatus.STAGED)
             gt("quantityPicked", BigDecimal.ZERO)
             isNotNull("stagingLocation")
