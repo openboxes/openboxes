@@ -1,5 +1,6 @@
 package org.pih.warehouse.api.regression.obaf.replenishment
 
+import grails.validation.ValidationException
 import org.pih.warehouse.api.Putaway
 import org.pih.warehouse.api.PutawayItem
 import org.pih.warehouse.api.PutawayStatus
@@ -222,6 +223,100 @@ class ReplenishmentPutawayIntegrationSpec extends ObafTaskIntegrationSpec {
         then:
         orderStatus(b.orderId) == 'APPROVED'
         stagedForPutaway(s) == [[to: 'ALT', quantity: 2]]
+    }
+
+    void 'a replenishment putaway into another bin is refused before any stock moves'() {
+        given:
+        PickSite s = pickSite('RP-OTHER')
+        String alt2 = bin(s.dc, 'ALT2')
+        ReplenOrder a = replenOrder(s, [3])
+        pickAndStage(s, a)
+        Map po = putawayOrderOf(s.dc, s.product, s.lotId, [[3, s.staging, s.alt]])
+
+        when:
+        Map completed = putawayPatch(po.itemIds[0], [action: 'complete', destination: alt2, isDirectPutaway: true])
+        Map partly = putawayPatch(po.itemIds[0], [action: 'partialComplete', quantity: 1, destination: alt2,
+                                                   reasonCode: 'PUTAWAY_DISCREPANCY', isDirectPutaway: true])
+
+        then: 'the stock stays in the lane, for the bin it was picked for'
+        [completed, partly].every { it.error instanceof ValidationException && it.error.message.contains('must be put away into') }
+        putawayTask(po.itemIds[0]).status == 'PENDING'
+        orderStatus(a.orderId) == 'APPROVED'
+        onHand(s.dc, s.product) == [BIN: 17, ALT: 20, STAGE: 3]
+    }
+
+    void 'a replenishment putaway reported as a discrepancy finishes the replenishment'() {
+        given:
+        PickSite s = pickSite('RP-LNF')
+        ReplenOrder a = replenOrder(s, [3])
+        pickAndStage(s, a)
+        Map po = putawayOrderOf(s.dc, s.product, s.lotId, [[3, s.staging, s.alt]])
+
+        when: 'cancel remaining: the stock goes to lost and found'
+        Map r = putawayPatch(po.itemIds[0], [action: 'complete', destination: s.alt, isCancelRemaining: true,
+                                              reasonCode: 'PUTAWAY_DISCREPANCY', isDirectPutaway: true])
+
+        then: 'nothing is left in the lane for the list, so it completes'
+        r.error == null
+        onHand(s.dc, s.product) == [BIN: 17, ALT: 20, LNF: 3]
+        orderStatus(a.orderId) == 'COMPLETED'
+        stagedForPutaway(s) == []
+    }
+
+    void 'a web putaway of replenishment stock into another bin is refused'() {
+        given:
+        PickSite s = pickSite('RP-WEB')
+        String alt2 = bin(s.dc, 'ALT2')
+        ReplenOrder a = replenOrder(s, [3])
+        pickAndStage(s, a)
+
+        when:
+        Throwable e = completePutawayInto(s, s.alt, alt2, 3)
+
+        then:
+        e instanceof ValidationException
+        e.message.contains('must be put away into')
+        orderStatus(a.orderId) == 'APPROVED'
+        onHand(s.dc, s.product) == [BIN: 17, ALT: 20, STAGE: 3]
+    }
+
+    void 'lane stock no replenishment accounts for can be put away anywhere'() {
+        given: 'a replenishment lane (a list is waiting to be picked) holding stock nobody staged'
+        PickSite s = pickSite('RP-ANY')
+        String alt2 = bin(s.dc, 'ALT2')
+        replenOrder(s, [3])
+        Thread.sleep(2100) // record stock refuses a count in a second that already has a transaction of the product
+        stock(s.dc, s.product, [[s.staging, 2, s.lot, SOON]])
+        Map po = putawayOrderOf(s.dc, s.product, s.lotId, [[2, s.staging, alt2]])
+
+        when:
+        Map r = putawayPatch(po.itemIds[0], [action: 'complete', destination: alt2, isDirectPutaway: true])
+
+        then:
+        r.error == null
+        onHand(s.dc, s.product).ALT2 == 2
+    }
+
+    /** A web putaway of the lane candidate offered into {@code offeredBin}, sent into {@code intoBin} instead */
+    Throwable completePutawayInto(PickSite s, String offeredBin, String intoBin, int quantity) {
+        try {
+            tx {
+                Location depot = Location.get(s.dc)
+                PutawayItem item = putawayService.getPutawayCandidates(depot).find {
+                    it.product?.id == s.product && it.putawayLocation?.id == offeredBin
+                }
+                item.quantity = quantity
+                item.putawayLocation = Location.get(intoBin)
+                item.putawayStatus = PutawayStatus.COMPLETED
+                Putaway putaway = new Putaway(origin: depot, destination: depot, putawayDate: new Date(),
+                        putawayStatus: PutawayStatus.COMPLETED, orderedBy: Person.get('1'), putawayAssignee: Person.get('1'))
+                putaway.putawayItems.add(item)
+                putawayService.completePutaway(putaway)
+            }
+            return null
+        } catch (Throwable t) {
+            return t
+        }
     }
 
     /** What the lanes of the depot still have to put away, per destination bin */

@@ -25,6 +25,7 @@ import org.pih.warehouse.core.Person
 import org.pih.warehouse.core.RoleType
 import org.pih.warehouse.core.User
 import org.pih.warehouse.core.UserService
+import org.pih.warehouse.inventory.InventoryItem
 import org.pih.warehouse.inventory.InventoryService
 import org.pih.warehouse.inventory.ProductAvailabilityService
 import org.pih.warehouse.inventory.RefreshProductAvailabilityEvent
@@ -179,6 +180,27 @@ class ReplenishmentTaskService {
     }
 
     /**
+     * Refuses to put staged replenishment stock anywhere but the bin it was picked for: a putaway into another bin
+     * would not count for its list, which would then stay open with nothing left in the lane to finish it (and keep
+     * its bin out of automatic replenishment). The lost and found location stays allowed: a discrepancy reported at
+     * putaway counts for the list (see {@link #getOutstandingQuantities}). Stock of the lane that no staged task
+     * accounts for, or stock that is not in a replenishment lane, can go anywhere.
+     */
+    @Transactional(readOnly = true)
+    void validatePutawayDestination(Location facility, Location from, InventoryItem lot, Location destination) {
+        if (!facility || !from || !lot || !destination || destination.supports(ActivityCode.LOST_AND_FOUND)) {
+            return
+        }
+        List<Location> plannedBins = getStagedForPutaway(facility).findAll { Map staged ->
+            (staged.stagingLocation as Location)?.id == from.id && (staged.inventoryItem as InventoryItem)?.id == lot.id
+        }.collect { it.destinationLocation as Location }.unique { it?.id }
+        if (plannedBins && !plannedBins.any { it?.id == destination.id }) {
+            throw invalidRequest("Stock staged for replenishment in ${from.name} must be put away into " +
+                    "${plannedBins*.name.join(' or ')} (or reported as a discrepancy), not ${destination.name}")
+        }
+    }
+
+    /**
      * Completes the replenishment orders of the facility whose tasks are all staged and whose staged stock is all
      * put away. Called after a putaway out of a bin replenishment lane.
      */
@@ -255,6 +277,10 @@ class ReplenishmentTaskService {
      * staged (as a candidate, by the putaway job, or as the split of such a line), so it put away stock staged by then,
      * even when it completes later. The creation time is the line's own and never changes, unlike the putaway order's
      * completion date (set when its last split line completes) or the line's last update.
+     *
+     * A line into the lost and found location (a discrepancy reported at putaway, e.g. cancel remaining) took the stock
+     * out of the lane as well: once the lines into the bins are counted, it covers what is left of the lane's picks of
+     * that lot, whatever their bin. Other bins are refused for staged stock (see {@link #validatePutawayDestination}).
      */
     private Map<ReplenishmentTask, BigDecimal> getOutstandingQuantities(List<ReplenishmentTask> stagedTasks) {
         Map<ReplenishmentTask, BigDecimal> outstanding = [:]
@@ -292,7 +318,9 @@ class ReplenishmentTaskService {
               itemCompleted: OrderItemStatusCode.COMPLETED,
               lanes        : lanes]) as List<Object[]>
 
-        Map<String, BigDecimal> coveredByPick = coverPicks(stagedPicks, putawayLines)
+        Set<String> lostAndFoundIds = Location.getAll(putawayLines.collect { it[2] as String }.unique().findAll { it })
+                .findAll { it?.supports(ActivityCode.LOST_AND_FOUND) }*.id as Set<String>
+        Map<String, BigDecimal> coveredByPick = coverPicks(stagedPicks, putawayLines, lostAndFoundIds)
         stagedTasks.each { ReplenishmentTask task ->
             BigDecimal picked = task.quantityPicked ?: 0
             outstanding[task] = picked - [coveredByPick[task.id] ?: 0, picked].min()
@@ -301,41 +329,54 @@ class ReplenishmentTaskService {
     }
 
     /**
-     * How much of each staged pick (by id) the putaway lines covered, per lane, lot and bin: each line, oldest created
-     * first, covers the oldest picks staged before it was created that still have something to put away.
+     * How much of each staged pick (by id) the putaway lines covered. Each line into a bin covers, oldest created first,
+     * the oldest picks of its lane, lot and bin staged before it was created that still have something to put away.
+     * Then each line into the lost and found location covers, the same way, what is left of the picks of its lane and
+     * lot, whatever their bin.
      */
-    private static Map<String, BigDecimal> coverPicks(List<Object[]> stagedPicks, List<Object[]> putawayLines) {
+    private static Map<String, BigDecimal> coverPicks(List<Object[]> stagedPicks, List<Object[]> putawayLines,
+                                                      Set<String> lostAndFoundIds) {
         Map<String, BigDecimal> covered = [:]
-        Map<String, List<Object[]>> picksByKey = stagedPicks.groupBy { "${it[1]}:${it[2]}:${it[3]}".toString() }
-        Map<String, List<Object[]>> linesByKey = putawayLines.groupBy { "${it[0]}:${it[1]}:${it[2]}".toString() }
+        Comparator<Object[]> oldestStagedFirst = { Object[] a, Object[] b ->
+            (a[5] as Date) <=> (b[5] as Date) ?: (a[0] as String) <=> (b[0] as String)
+        } as Comparator<Object[]>
+        List<Object[]> intoBins = putawayLines.findAll { !(it[2] in lostAndFoundIds) }
+        List<Object[]> intoLostAndFound = putawayLines.findAll { it[2] in lostAndFoundIds }
 
-        picksByKey.each { String key, List<Object[]> picks ->
-            List<Object[]> oldestFirst = picks.sort(false) { Object[] a, Object[] b ->
-                (a[5] as Date) <=> (b[5] as Date) ?: (a[0] as String) <=> (b[0] as String)
-            }
-            List<Object[]> lines = (linesByKey[key] ?: []).sort(false) { it[4] as Date }
-            lines.each { Object[] line ->
-                BigDecimal left = (line[3] ?: 0) as BigDecimal
-                Date created = line[4] as Date
-                for (Object[] pick : oldestFirst) {
-                    if (left <= 0) {
-                        break
-                    }
-                    Date staged = pick[5] as Date
-                    if (created && staged && staged > created) {
-                        break // picks are oldest first: none of the rest was staged before this line
-                    }
-                    String id = pick[0] as String
-                    BigDecimal need = ((pick[4] ?: 0) as BigDecimal) - (covered[id] ?: 0)
-                    BigDecimal take = [need, left].min()
-                    if (take > 0) {
-                        covered[id] = (covered[id] ?: 0) + take
-                        left -= take
-                    }
+        Map<String, List<Object[]>> binLines = intoBins.groupBy { "${it[0]}:${it[1]}:${it[2]}".toString() }
+        stagedPicks.groupBy { "${it[1]}:${it[2]}:${it[3]}".toString() }.each { String key, List<Object[]> picks ->
+            cover(picks.sort(false, oldestStagedFirst), binLines[key] ?: [], covered)
+        }
+
+        Map<String, List<Object[]>> lostAndFoundLines = intoLostAndFound.groupBy { "${it[0]}:${it[1]}".toString() }
+        stagedPicks.groupBy { "${it[1]}:${it[2]}".toString() }.each { String laneAndLot, List<Object[]> picks ->
+            cover(picks.sort(false, oldestStagedFirst), lostAndFoundLines[laneAndLot] ?: [], covered)
+        }
+        return covered
+    }
+
+    /** Lets the lines, oldest created first, cover the picks (oldest staged first) staged before each line was created */
+    private static void cover(List<Object[]> oldestFirst, List<Object[]> lines, Map<String, BigDecimal> covered) {
+        lines.sort(false) { it[4] as Date }.each { Object[] line ->
+            BigDecimal left = (line[3] ?: 0) as BigDecimal
+            Date created = line[4] as Date
+            for (Object[] pick : oldestFirst) {
+                if (left <= 0) {
+                    break
+                }
+                Date staged = pick[5] as Date
+                if (created && staged && staged > created) {
+                    break // picks are oldest first: none of the rest was staged before this line
+                }
+                String id = pick[0] as String
+                BigDecimal need = ((pick[4] ?: 0) as BigDecimal) - (covered[id] ?: 0)
+                BigDecimal take = [need, left].min()
+                if (take > 0) {
+                    covered[id] = (covered[id] ?: 0) + take
+                    left -= take
                 }
             }
         }
-        return covered
     }
 
     private static String stagedKey(ReplenishmentTask task) {

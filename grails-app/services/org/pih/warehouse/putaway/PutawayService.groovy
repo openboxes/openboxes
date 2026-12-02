@@ -487,8 +487,25 @@ class PutawayService implements EventPublisher  {
     }
 
 
+    // Staged replenishment stock goes into the bin it was picked for (or to lost and found), split parts included;
+    // see ReplenishmentTaskService.validatePutawayDestination
+    private void validateReplenishmentDestinations(Putaway putaway) {
+        putaway.putawayItems.each { PutawayItem putawayItem ->
+            Location from = putawayItem.currentLocation
+            if (!from?.supports(ActivityCode.BIN_REPLENISHMENT)) {
+                return
+            }
+            List<PutawayItem> parts = putawayItem.splitItems ?: [putawayItem]
+            parts.each { PutawayItem part ->
+                getReplenishmentTaskService().validatePutawayDestination(
+                        putaway.origin ?: putawayItem.currentFacility, from, putawayItem.inventoryItem, part.putawayLocation)
+            }
+        }
+    }
+
     Order completePutaway(Putaway putaway) {
         validatePutaway(putaway)
+        validateReplenishmentDestinations(putaway)
 
         // Save the putaway as a transfer order
         Order order = savePutaway(putaway)

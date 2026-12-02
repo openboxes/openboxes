@@ -467,6 +467,9 @@ class PutawayTaskService {
         if (task.hasErrors() || !task.validate()) {
             throw new ValidationException("Validation errors occurred during complete action", task.errors)
         }
+        if (!isCancelRemaining) {
+            validateReplenishmentDestination(task, destination)
+        }
 
         task.destination = destination
 
@@ -515,6 +518,7 @@ class PutawayTaskService {
 
         Location alternativeDestination = Location.get(destinationId)
         validateInFacility(alternativeDestination, task)
+        validateReplenishmentDestination(task, alternativeDestination)
         if (!alternativeDestination) {
             def discrepancyLocation = findDiscrepancyLocation(task)
             if (!discrepancyLocation) {
@@ -567,6 +571,16 @@ class PutawayTaskService {
     }
 
     // Stock put away out of a bin replenishment staging lane may finish a replenishment order
+    // Staged replenishment stock goes into the bin it was picked for (or to lost and found), see
+    // ReplenishmentTaskService.validatePutawayDestination
+    private void validateReplenishmentDestination(PutawayTask task, Location destination) {
+        Location origin = Location.get(task.location?.id)
+        if (destination && origin?.supports(ActivityCode.BIN_REPLENISHMENT)) {
+            grailsApplication.mainContext.getBean(ReplenishmentTaskService).validatePutawayDestination(
+                    Location.get(task.facility.id), origin, task.inventoryItem, destination)
+        }
+    }
+
     private void completeStagedReplenishment(PutawayTask task) {
         Location origin = Location.get(task.location?.id)
         if (origin?.supports(ActivityCode.BIN_REPLENISHMENT)) {
