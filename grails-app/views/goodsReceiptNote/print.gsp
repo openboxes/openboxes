@@ -100,12 +100,8 @@
     </span>
     <div class="print-actions">
         <label class="orientation-picker" for="select-orientation">
-            ${g.message(code: 'goodsReceiptNote.orientation.label')}
-            <g:select id="select-orientation"
-                      name="orientation"
-                      from="${['portrait', 'landscape']}"
-                      optionValue="${{ g.message(code: "goodsReceiptNote.orientation.${it}.label") }}"
-                      value="${params.orientation}"/>
+            ${g.message(code: 'print.orientation.label')}
+            <g:selectPrintOrientation/>
         </label>
         <div class="button-group">
             <a href="" id="print-button" onclick="window.print()" class="button">
