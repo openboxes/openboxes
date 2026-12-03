@@ -16,10 +16,13 @@ import org.pih.warehouse.core.Constants
 import org.pih.warehouse.core.User
 import org.pih.warehouse.inventory.InventoryLevel
 import org.pih.warehouse.core.Location
+import org.pih.warehouse.inventory.ProductAvailabilityService
 import org.pih.warehouse.order.Order
 import org.pih.warehouse.order.OrderIdentifierService
+import org.pih.warehouse.order.OrderService
 import org.pih.warehouse.order.OrderStatus
 import org.pih.warehouse.order.OrderType
+import org.pih.warehouse.putaway.PutawayService
 
 /**
  * Should not extend BaseDomainApiController since stocklist is not a valid domain.
@@ -27,9 +30,9 @@ import org.pih.warehouse.order.OrderType
 class PutawayApiController {
 
     OrderIdentifierService orderIdentifierService
-    def productAvailabilityService
-    def putawayService
-    def orderService
+    ProductAvailabilityService productAvailabilityService
+    PutawayService putawayService
+    OrderService orderService
     PdfRenderingService pdfRenderingService
 
     def list() {
@@ -83,6 +86,8 @@ class PutawayApiController {
             order = putawayService.completePutaway(putaway)
             putaway = Putaway.createFromOrder(order)
         } else {
+            // A putaway of staged replenishment stock into another bin could never be completed: refuse it now
+            putawayService.validateReplenishmentDestinations(putaway)
             order = putawayService.savePutaway(putaway)
             putaway = Putaway.createFromOrder(order)
             putaway.sortBy = jsonObject.sortBy
@@ -130,6 +135,8 @@ class PutawayApiController {
         if (putaway?.putawayStatus?.equals(PutawayStatus.COMPLETED)) {
             order = putawayService.completePutaway(putaway)
         } else {
+            // A putaway of staged replenishment stock into another bin could never be completed: refuse it now
+            putawayService.validateReplenishmentDestinations(putaway)
             order = putawayService.savePutaway(putaway)
         }
         redirect(action: "read", id: order.id)

@@ -1,14 +1,23 @@
 package org.pih.warehouse.api.regression.obaf.replenishment
 
 import grails.validation.ValidationException
+import groovy.json.JsonOutput
+import io.restassured.RestAssured
+import io.restassured.http.ContentType
+import io.restassured.http.Cookie
+import io.restassured.response.Response
+import io.restassured.specification.RequestSpecification
 import org.pih.warehouse.api.Putaway
 import org.pih.warehouse.api.PutawayItem
 import org.pih.warehouse.api.PutawayStatus
 import org.pih.warehouse.api.regression.obaf.support.ObafTaskIntegrationSpec
+import org.pih.warehouse.api.regression.support.RegressionRoleFixtures
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Person
+import org.pih.warehouse.core.RoleType
 import org.pih.warehouse.inventory.InventoryLevel
 import org.pih.warehouse.order.Order
+import org.pih.warehouse.order.OrderItem
 import org.pih.warehouse.order.OrderStatus
 import org.pih.warehouse.product.Product
 
@@ -346,6 +355,64 @@ class ReplenishmentPutawayIntegrationSpec extends ObafTaskIntegrationSpec {
         done.error == null
         orderStatus(b.orderId) == 'COMPLETED'
         stagedForPutaway(s) == []
+    }
+
+    void 'a putaway of replenishment stock into another bin is refused when it is created, not only on completion'() {
+        given: 'A staged for ALT; a worker signed in at the depot, on the mobile putaway candidates screen'
+        PickSite s = pickSite('RP-CREATE')
+        String alt2 = bin(s.dc, 'ALT2')
+        ReplenOrder a = replenOrder(s, [3])
+        pickAndStage(s, a)
+        String username = "test-rp-create-${uid().toLowerCase()}"
+        RegressionRoleFixtures.ensureUser(username, [], [(s.dc): [RoleType.ROLE_ASSISTANT]])
+        Cookie session = login(username, s.dc)
+        Closure<Map> putawayInto = { String bin ->
+            [putawayNumber: '', putawayStatus: 'PENDING', origin: s.dc, destination: s.dc,
+             putawayItems : [[putawayStatus  : 'PENDING', product: s.product, inventoryItem: s.lotId, putawayFacility: s.dc,
+                              currentLocation: s.staging, putawayLocation: bin, quantity: 3]]]
+        }
+
+        when:
+        Response intoOther = send(session, 'POST', '/api/putaways', putawayInto(alt2))
+        Response intoPlanned = send(session, 'POST', '/api/putaways', putawayInto(s.alt))
+
+        then: 'the putaway into another bin is not created, the one into the planned bin is'
+        intoOther.statusCode == 400
+        intoOther.body().asString().contains('must be put away into')
+        intoPlanned.statusCode == 200
+        tx {
+            OrderItem.findAllByOriginBinLocation(Location.get(s.staging))*.destinationBinLocation*.id
+        } == [s.alt]
+    }
+
+    /** Signs in through POST /api/login at the location, and returns the session cookie. */
+    private Cookie login(String username, String locationId) {
+        Map body = [username: username, password: RegressionRoleFixtures.PASSWORD, location: locationId]
+        Response r = request(null).body(JsonOutput.toJson(body)).post('/api/login')
+        assert r.statusCode == 200: "login as ${username} failed: ${r.statusCode}"
+        return r.getDetailedCookie('JSESSIONID')
+    }
+
+    private Response send(Cookie session, String method, String path, Map body = null) {
+        RequestSpecification spec = request(session)
+        if (body != null) {
+            spec.body(JsonOutput.toJson(body))
+        }
+        return spec.request(method, path)
+    }
+
+    private RequestSpecification request(Cookie session) {
+        RequestSpecification spec = RestAssured.given()
+                .port(serverPort)
+                .basePath('/openboxes')
+                .redirects().follow(false)
+                .accept(ContentType.JSON)
+                .contentType(ContentType.JSON)
+                .header('X-Requested-With', 'XMLHttpRequest')
+        if (session) {
+            spec.cookie(session)
+        }
+        return spec
     }
 
     /** What the lanes of the depot still have to put away, per destination bin */

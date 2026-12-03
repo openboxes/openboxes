@@ -487,12 +487,15 @@ class PutawayService implements EventPublisher  {
     }
 
 
-    // Staged replenishment stock goes into the bin it was picked for (or to lost and found), split parts included;
-    // see ReplenishmentTaskService.validatePutawayDestination
-    private void validateReplenishmentDestinations(Putaway putaway) {
+    /**
+     * Refuses a putaway of staged replenishment stock into any bin but the one it was staged for (or lost and found),
+     * split parts included; see ReplenishmentTaskService.validatePutawayDestination. Checked on completion, and when a
+     * putaway is created or changed through the API, as one into another bin could never be completed.
+     */
+    void validateReplenishmentDestinations(Putaway putaway) {
         putaway.putawayItems.each { PutawayItem putawayItem ->
             Location from = putawayItem.currentLocation
-            if (!from?.supports(ActivityCode.BIN_REPLENISHMENT)) {
+            if (!from?.supports(ActivityCode.BIN_REPLENISHMENT) || putawayItem.putawayStatus == PutawayStatus.CANCELED) {
                 return
             }
             List<PutawayItem> parts = putawayItem.splitItems ?: [putawayItem]
