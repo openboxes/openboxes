@@ -1,5 +1,7 @@
 package org.pih.warehouse
 
+import grails.core.GrailsControllerClass
+import grails.util.GrailsClassUtils
 import org.pih.warehouse.core.RoleType
 
 /**
@@ -35,6 +37,9 @@ class RoleInterceptor {
     ]
 
     def static changeControllers = ['createProductFromTemplate']
+
+    // Scaffolded controllers expose a generic edit form that is not covered by changeActions
+    def static scaffoldManagerActions = ['edit']
 
     def static managerActions = [
         'inventory'           : ['createOutboundTransfer'],
@@ -150,7 +155,7 @@ class RoleInterceptor {
         // Authorized users
         def isNotAuthenticated = !userService.isUserInRole(session.user, RoleType.ROLE_AUTHENTICATED)
         def isNotBrowser = !userService.canUserBrowse(session.user) && !needRequestorOrManager(controllerName, actionName)
-        def isNotManager = needManager(controllerName, actionName) && (needRequestorOrManager(controllerName, actionName) ? !userService.isUserManager(session.user) && !userService.isUserRequestor(session.user) : !userService.isUserManager(session.user))
+        def isNotManager = needManager(controllerName, actionName, isScaffolded(controllerName)) && (needRequestorOrManager(controllerName, actionName) ? !userService.isUserManager(session.user) && !userService.isUserRequestor(session.user) : !userService.isUserManager(session.user))
         def isNotAdmin = needAdmin(controllerName, actionName) && !userService.isUserAdmin(session.user)
         def isNotSuperuser = needSuperuser(controllerName, actionName) && !userService.isSuperuser(session.user)
         def hasNoRoleInvoice = needInvoice(controllerName, actionName) && !userService.hasRoleInvoice(session.user)
@@ -179,14 +184,23 @@ class RoleInterceptor {
         }
     }
 
-    static Boolean needManager(controllerName, actionName) {
+    static Boolean needManager(controllerName, actionName, boolean isScaffolded = false) {
         def isChangeAction = changeActions.any {
             actionName?.startsWith(it)
         }
         def isWorkflow = controllerName?.contains("Workflow")
         def isChangeController = changeControllers?.contains(controllerName)
         def isManagerAction = managerActions[controllerName]?.contains(actionName)
-        return isChangeAction || isWorkflow || isChangeController || isManagerAction
+        def isScaffoldManagerAction = isScaffolded && scaffoldManagerActions.contains(actionName)
+        return isChangeAction || isWorkflow || isChangeController || isManagerAction || isScaffoldManagerAction
+    }
+
+    private boolean isScaffolded(String controllerName) {
+        if (!controllerName) {
+            return false
+        }
+        GrailsControllerClass controllerClass = grailsApplication.getArtefactByLogicalPropertyName("Controller", controllerName) as GrailsControllerClass
+        return controllerClass && GrailsClassUtils.getStaticPropertyValue(controllerClass.clazz, "scaffold") != null
     }
 
     static Boolean needInvoice(controllerName, actionName) {

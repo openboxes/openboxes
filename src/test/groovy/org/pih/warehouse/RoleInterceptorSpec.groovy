@@ -154,4 +154,16 @@ class RoleInterceptorSpec extends Specification {
         'createProductFromTemplate' | 'manager' || 'requires'
         'createProductFromTemplate' | 'invoice' || 'does not require'
     }
+
+    void "#controller.#action on a scaffolded controller #requires 'manager' access or above"() {
+        expect:
+        assert RoleInterceptor.needManager(controller, action, isScaffolded) == (requires == 'requires')
+
+        where:
+        controller | action  | isScaffolded || requires
+        'role'     | 'edit'  | true         || 'requires'
+        'role'     | 'index' | true         || 'does not require'
+        'role'     | 'show'  | true         || 'does not require'
+        'location' | 'edit'  | false        || 'does not require'
+    }
 }

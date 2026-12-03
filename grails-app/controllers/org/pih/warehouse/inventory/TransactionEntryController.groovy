@@ -10,11 +10,16 @@
 package org.pih.warehouse.inventory
 
 import grails.gorm.transactions.Transactional
+import grails.rest.RestfulController
 
 @Transactional
-class TransactionEntryController {
+class TransactionEntryController extends RestfulController<TransactionEntry> {
 
     static scaffold = TransactionEntry
+
+    TransactionEntryController() {
+        super(TransactionEntry, true)
+    }
 
     def delete() {
         def transactionEntryInstance = TransactionEntry.get(params.id)

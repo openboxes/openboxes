@@ -9,6 +9,12 @@
  **/
 package org.pih.warehouse.receiving
 
-class ReceiptController {
+import grails.rest.RestfulController
+
+class ReceiptController extends RestfulController<Receipt> {
     static scaffold = Receipt
+
+    ReceiptController() {
+        super(Receipt, true)
+    }
 }

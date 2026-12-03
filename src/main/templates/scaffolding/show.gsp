@@ -15,16 +15,18 @@
             <div id="show-${propertyName}" class="box" role="main">
                 <h2><g:message code="default.show.label" args="[entityName]" /></h2>
                 <f:display bean="${propertyName}" />
-                <div class="buttons border-top">
-                    <g:form resource="\${this.${propertyName}}" method="DELETE">
-                        <g:link class="button" action="edit" resource="\${this.${propertyName}}">
-                            <g:message code="default.button.edit.label" default="Edit" />
-                        </g:link>
-                        <input class="button" type="submit"
-                               value="\${message(code: 'default.button.delete.label', default: 'Delete')}"
-                               onclick="return confirm('\${message(code: 'default.button.delete.confirm.message', default: 'Are you sure?')}');" />
-                    </g:form>
-                </div>
+                <scaffold:ifEditable>
+                    <div class="buttons border-top">
+                        <g:form resource="\${this.${propertyName}}" method="DELETE">
+                            <g:link class="button" action="edit" resource="\${this.${propertyName}}">
+                                <g:message code="default.button.edit.label" default="Edit" />
+                            </g:link>
+                            <input class="button" type="submit"
+                                   value="\${message(code: 'default.button.delete.label', default: 'Delete')}"
+                                   onclick="return confirm('\${message(code: 'default.button.delete.confirm.message', default: 'Are you sure?')}');" />
+                        </g:form>
+                    </div>
+                </scaffold:ifEditable>
             </div>
         </div>
     </body>
