@@ -37,6 +37,11 @@ import org.pih.warehouse.product.Product
 import org.pih.warehouse.product.ProductAvailability
 import org.pih.warehouse.product.ProductCatalog
 import org.pih.warehouse.product.ProductException
+import org.pih.warehouse.order.OrderItem
+import org.pih.warehouse.order.OrderItemStatusCode
+import org.pih.warehouse.requisition.Requisition
+import org.pih.warehouse.requisition.RequisitionItem
+import org.pih.warehouse.requisition.RequisitionService
 import org.pih.warehouse.shipping.Shipment
 import org.pih.warehouse.shipping.ShipmentItem
 import org.springframework.beans.factory.annotation.Autowired
@@ -63,7 +68,7 @@ class InventoryService implements ApplicationContextAware {
 
     @Autowired
     @Lazy
-    StockCardService stockCardService
+    RequisitionService requisitionService
 
     RecordStockProductInventoryTransactionService recordStockProductInventoryTransactionService
     ProductAvailabilityService productAvailabilityService
@@ -1264,9 +1269,66 @@ class InventoryService implements ApplicationContextAware {
 
         cmd.totalQuantityAvailableToPromise = getQuantityAvailableToPromise(cmd.product, cmd.warehouse)
 
-        cmd.pendingShipmentCounts = stockCardService.getPendingShipmentCounts(cmd.warehouse, cmd.product)
-
         return cmd
+    }
+
+    /**
+     * Counts the pending inbound and outbound shipments of the product at the location,
+     * for the notification badges on the stock card's "Pending Inbound" / "Pending Outbound" tabs.
+     */
+    PendingShipmentCounts getPendingShipmentCounts(Location location, Product product) {
+        return new PendingShipmentCounts(
+                inbound: getPendingInboundItems(location, product).size(),
+                outbound: getPendingOutboundItems(location, product).size(),
+        )
+    }
+
+    // Pending inbound = items from shipments not yet received + items from purchase orders not yet fulfilled
+    Map<Object, Map<String, Object>> getPendingInboundItems(Location location, Product product) {
+        Map<Object, Map<String, Object>> itemsMap = [:]
+
+        List<ShipmentItem> shipmentItems = shipmentService.getPendingInboundShipmentItems(location, product)
+        shipmentItems.sort { it.shipment.currentStatus }.groupBy { it.shipment }.each { shipment, items ->
+            itemsMap.put(shipment, [
+                    quantityRemaining: items.sum { ShipmentItem item -> item.getQuantityRemaining() },
+                    quantityPurchased: 0,
+                    shipDate         : shipment.expectedShippingDate,
+                    type             : 'Stock Movement',
+            ])
+        }
+
+        List<OrderItem> orderItems = orderService.getPendingInboundOrderItems(location, product)
+        orderItems.findAll { it.orderItemStatusCode != OrderItemStatusCode.CANCELED }.each { OrderItem orderItem ->
+            Integer quantityPurchased = (orderItem.quantityRemaining * orderItem.quantityPerUom).toInteger()
+            Map.Entry existingItem = itemsMap.find { k, v ->
+                k instanceof OrderItem && k.actualReadyDate == orderItem.actualReadyDate && k.order == orderItem.order
+            }
+            if (existingItem) {
+                itemsMap[existingItem.key].quantityPurchased += quantityPurchased
+                return
+            }
+            itemsMap.put(orderItem, [
+                    quantityRemaining: 0,
+                    quantityPurchased: quantityPurchased,
+                    shipDate         : orderItem.actualReadyDate,
+                    type             : 'Purchase Order',
+            ])
+        }
+
+        return itemsMap
+    }
+
+    // Pending outbound = items from requisitions from this location not yet issued, canceled or rejected
+    Map<Requisition, Map<String, Object>> getPendingOutboundItems(Location location, Product product) {
+        List<RequisitionItem> requisitionItems = requisitionService.getPendingRequisitionItems(location, product)
+        return requisitionItems.groupBy { it.requisition }.collectEntries { Requisition requisition, List<RequisitionItem> items ->
+            [(requisition): [
+                    picklistItemsByLot: requisition?.picklist?.getPicklistItemsByLot(product),
+                    quantityRequested : items.sum { RequisitionItem item -> item.getQuantity() },
+                    quantityRequired  : items.sum { RequisitionItem item -> item.calculateQuantityRequired() },
+                    quantityPicked    : items.sum { RequisitionItem item -> item.calculateQuantityPicked() },
+            ]]
+        } as Map<Requisition, Map<String, Object>>
     }
 
     List<AvailableItem> getAvailableItems(List<TransactionEntry> entries, def quantityAvailableInventoryItemMap) {

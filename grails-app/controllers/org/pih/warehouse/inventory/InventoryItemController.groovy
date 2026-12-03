@@ -41,7 +41,6 @@ class InventoryItemController {
     GrailsApplication grailsApplication
     InventoryItemDataService inventoryItemDataService
     StockHistoryAssembler stockHistoryAssembler
-    StockCardService stockCardService
 
     def index() {
         redirect(controller: "inventory", action: "browse")
@@ -68,6 +67,7 @@ class InventoryItemController {
 
             // now populate the rest of the commmand object
             inventoryService.getStockCardCommand(cmd, params)
+            cmd.pendingShipmentCounts = inventoryService.getPendingShipmentCounts(cmd.warehouse, cmd.product)
             [commandInstance: cmd]
         } catch (ProductException e) {
             flash.message = e.message
@@ -208,14 +208,14 @@ class InventoryItemController {
     def showPendingInbound() {
         Product product = Product.get(params.id)
         Location location = Location.get(session?.warehouse?.id)
-        Map<Object, Map<String, Object>> itemsMap = stockCardService.getPendingInboundItems(location, product)
+        Map<Object, Map<String, Object>> itemsMap = inventoryService.getPendingInboundItems(location, product)
         render(template: "showPendingInboundStock", model: [product: product, itemsMap: itemsMap])
     }
 
     def showPendingOutbound() {
         Product product = Product.get(params.id)
         Location location = Location.get(session?.warehouse?.id)
-        Map<Requisition, Map<String, Object>> itemsMap = stockCardService.getPendingOutboundItems(location, product)
+        Map<Requisition, Map<String, Object>> itemsMap = inventoryService.getPendingOutboundItems(location, product)
         render(template: "showPendingOutboundStock", model: [product: product, itemsMap: itemsMap])
     }
 

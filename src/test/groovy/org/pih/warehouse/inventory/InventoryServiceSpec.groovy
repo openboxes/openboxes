@@ -19,8 +19,9 @@ import org.pih.warehouse.requisition.RequisitionService
 import org.pih.warehouse.shipping.Shipment
 import org.pih.warehouse.shipping.ShipmentItem
 import org.pih.warehouse.shipping.ShipmentService
+import org.springframework.context.ApplicationContext
 
-class StockCardServiceSpec extends Specification implements ServiceUnitTest<StockCardService>, DataTest {
+class InventoryServiceSpec extends Specification implements ServiceUnitTest<InventoryService>, DataTest {
 
     @Shared
     Shipment shipment1 = shipment('s1')
@@ -58,8 +59,10 @@ class StockCardServiceSpec extends Specification implements ServiceUnitTest<Stoc
     }
 
     void setup() {
-        service.shipmentService = shipmentService
-        service.orderService = orderService
+        service.applicationContext = Stub(ApplicationContext) {
+            getBean('shipmentService') >> shipmentService
+            getBean('orderService') >> orderService
+        }
         service.requisitionService = requisitionService
     }
 
