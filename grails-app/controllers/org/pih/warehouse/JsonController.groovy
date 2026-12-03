@@ -31,6 +31,7 @@ import org.pih.warehouse.core.Person
 import org.pih.warehouse.core.Tag
 import org.pih.warehouse.core.User
 import org.pih.warehouse.core.ValidationCode
+import org.pih.warehouse.core.date.JavaUtilDateParser
 import org.pih.warehouse.importer.CSVUtils
 import org.pih.warehouse.inventory.InventoryItem
 import org.pih.warehouse.inventory.InventoryStatus
@@ -60,6 +61,8 @@ import org.pih.warehouse.LocalizationUtil
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 @Transactional
 class JsonController {
@@ -1661,8 +1664,18 @@ class JsonController {
         int days = params.int("days")?:30
         Product product = Product.get(params.product.id)
         Location location = Location.get(params.location.id)
-        def stockoutData = reportService.getStockoutData(location, product, days)
-        render stockoutData[0] as JSON
+        Map stockoutData = reportService.getStockoutData(location, product, days)[0]
+        LocalDate outOfStockSince = stockoutData.outOfStockSince
+        if (stockoutData.neverInStock) {
+            stockoutData.outOfStockSinceLabel = g.message(code: "forecasting.outOfStockSince.never.label")
+        } else if (outOfStockSince) {
+            String date = g.formatDate(date: JavaUtilDateParser.asDate(outOfStockSince),
+                    format: Constants.DEFAULT_DATE_FORMAT)
+            long daysOutOfStock = ChronoUnit.DAYS.between(outOfStockSince, LocalDate.now())
+            stockoutData.outOfStockSinceLabel = g.message(code: "forecasting.outOfStockSince.value.label",
+                    args: [date, daysOutOfStock])
+        }
+        render stockoutData as JSON
     }
 
     def productChanged() {
