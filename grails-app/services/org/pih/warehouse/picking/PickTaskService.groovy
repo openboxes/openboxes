@@ -322,14 +322,27 @@ class PickTaskService {
         return locationService.findOrCreateEmployeeLocation(task.facility, pickedBy)
     }
 
+    // A task records a single outbound container, so the rest of a partly picked task has to follow its first part
+    private static void validateSameContainerAsInitialPick(PicklistItem picklistItem, Location outboundContainer) {
+        Location initialContainer = picklistItem?.outboundContainer
+        if (!picklistItem?.quantityPicked || !initialContainer || initialContainer.id == outboundContainer?.id) {
+            return
+        }
+        String initialContainerLabel = initialContainer.supports(ActivityCode.EMPLOYEE_LOCATION) ?
+                initialContainer.name : (initialContainer.locationNumber ?: initialContainer.name)
+        throw new IllegalArgumentException("This item was already partly picked into ${initialContainerLabel}. " +
+                "Pick the rest into the same container.")
+    }
+
     void pick(PickTask task, String outboundContainerId, String pickedById) {
         Person pickedBy = Person.get(pickedById)
         Location outboundContainer = resolveOutboundContainer(task, outboundContainerId, pickedBy)
+        PicklistItem existingPickItem = PicklistItem.get(task.id)
+        validateSameContainerAsInitialPick(existingPickItem, outboundContainer)
 
         transferToContainer(task, outboundContainer, task.quantityRequired.toInteger())
         executeStateTransition(task, PickTaskStatus.PICKED)
 
-        PicklistItem existingPickItem = PicklistItem.get(task.id)
         existingPickItem.pickedBy = pickedBy
         existingPickItem.datePicked = new Date()
         existingPickItem.outboundContainer = outboundContainer
@@ -355,6 +368,7 @@ class PickTaskService {
 
         if (quantityPicked > 0) {
             Location outboundContainer = resolveOutboundContainer(task, outboundContainerId, Person.get(pickedById))
+            validateSameContainerAsInitialPick(existingPickItem, outboundContainer)
             picklistService.updatePicklistItem(existingPickItem.id, task.product?.id, quantityPicked.toBigDecimal(), pickedById, reasonCode)
             transferToContainer(task, outboundContainer, quantityPicked)
             existingPickItem.outboundContainer = outboundContainer
