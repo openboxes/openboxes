@@ -24,11 +24,9 @@ class InventoryTransactionSummaryApiController {
         }
 
         // If we specify a format=csv we want to download everything
-        if (params.format == 'csv') {
-            command.max = -1
-        }
+        boolean paginate = params.format != 'csv'
 
-        PaginatedList<InventoryTransactionsSummary> inventoryTransactions = inventoryTransactionSummaryService.getInventoryTransactionsSummary(command)
+        PaginatedList<InventoryTransactionsSummary> inventoryTransactions = inventoryTransactionSummaryService.getInventoryTransactionsSummary(command, paginate)
 
         if (params.format == 'csv') {
             String text = dataService.generateCsv(inventoryTransactionsSummaryFormatter.toCsv(inventoryTransactions))

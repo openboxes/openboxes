@@ -37,7 +37,7 @@ class InventoryTransactionSummaryService {
         return query
     }
 
-    PaginatedList<InventoryTransactionsSummary> getInventoryTransactionsSummary(CycleCountReportCommand command) {
+    PaginatedList<InventoryTransactionsSummary> getInventoryTransactionsSummary(CycleCountReportCommand command, boolean paginate) {
         String inventoryTransactionsQuery = """
             SELECT
                 transaction.id AS transactionId,
@@ -158,7 +158,7 @@ class InventoryTransactionSummaryService {
             ORDER BY transaction.transaction_date DESC
         """
 
-        List<InventoryTransactionsSummary> inventoryTransactions = buildInventoryTransactionsQuery(inventoryTransactionsQuery, command, true)
+        List<InventoryTransactionsSummary> inventoryTransactions = buildInventoryTransactionsQuery(inventoryTransactionsQuery, command, paginate)
             .list()
             .collect {
                 new InventoryTransactionsSummary(

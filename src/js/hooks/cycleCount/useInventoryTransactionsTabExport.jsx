@@ -26,25 +26,28 @@ const useInventoryTransactionsTabExport = ({
 
   const exportInventoryTransactionsReport = async (filters) => {
     spinner.show();
-    await exportFileFromAPI({
-      url: INVENTORY_TRANSACTIONS_SUMMARY_CSV,
-      params: _.omit({
-        endDate: dateWithoutTimeZone({
-          date: filters.endDate,
+    try {
+      await exportFileFromAPI({
+        url: INVENTORY_TRANSACTIONS_SUMMARY_CSV,
+        params: _.omit({
+          endDate: dateWithoutTimeZone({
+            date: filters.endDate,
+          }),
+          startDate: dateWithoutTimeZone({
+            date: filters.startDate,
+          }),
+          products: filters.products?.map?.((product) => product.id),
+          facility: currentLocationId,
+        }, (val) => {
+          if (typeof val === 'boolean') {
+            return !val;
+          }
+          return _.isEmpty(val);
         }),
-        startDate: dateWithoutTimeZone({
-          date: filters.startDate,
-        }),
-        products: filters.products?.map?.((product) => product.id),
-        facility: currentLocationId,
-      }, (val) => {
-        if (typeof val === 'boolean') {
-          return !val;
-        }
-        return _.isEmpty(val);
-      }),
-      afterExporting: spinner.hide,
-    });
+      });
+    } finally {
+      spinner.hide();
+    }
   };
 
   const actions = [
