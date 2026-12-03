@@ -8,6 +8,8 @@ import org.pih.warehouse.api.regression.obaf.support.ObafTaskIntegrationSpec
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Person
 import org.pih.warehouse.inventory.InventoryLevel
+import org.pih.warehouse.order.Order
+import org.pih.warehouse.order.OrderStatus
 import org.pih.warehouse.product.Product
 
 /**
@@ -317,6 +319,33 @@ class ReplenishmentPutawayIntegrationSpec extends ObafTaskIntegrationSpec {
         } catch (Throwable t) {
             return t
         }
+    }
+
+    void 'a list completed without its putaway lines does not take the putaway of a newer list'() {
+        given: 'A (3) staged, then completed without any putaway (as earlier code or the web wizard could)'
+        PickSite s = pickSite('RP-NOLINES')
+        ReplenOrder a = replenOrder(s, [3])
+        pickAndStage(s, a)
+        tx {
+            Order order = Order.get(a.orderId)
+            order.status = OrderStatus.COMPLETED
+            order.dateCompleted = new Date()
+            order.save(flush: true, failOnError: true)
+        }
+        Thread.sleep(1100) // staging and creation times have a precision of a second
+
+        and: 'B (3) into the same bin staged afterwards'
+        ReplenOrder b = replenOrder(s, [3])
+        pickAndStage(s, b)
+
+        when: 'a putaway of 3 into the bin is completed'
+        Map po = putawayOrderOf(s.dc, s.product, s.lotId, [[3, s.staging, s.alt]])
+        Map done = putawayPatch(po.itemIds[0], [action: 'complete', destination: s.alt, isDirectPutaway: true])
+
+        then: 'the putaway is for B: A completed before it existed, so B completes'
+        done.error == null
+        orderStatus(b.orderId) == 'COMPLETED'
+        stagedForPutaway(s) == []
     }
 
     /** What the lanes of the depot still have to put away, per destination bin */

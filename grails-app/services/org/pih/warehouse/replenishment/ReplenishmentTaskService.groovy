@@ -271,7 +271,9 @@ class ReplenishmentTaskService {
      *
      * The lines are shared among every staged pick of replenishment lists for that lane, lot and bin, also those of
      * lists already completed: a completed list is out of the replenishment_task view, but the putaway that completed it
-     * is still a completed line, which must stay credited to it and not to a newer list.
+     * is still a completed line, which must stay credited to it and not to a newer list. A completed list only takes
+     * lines created before it completed, as no later line can have been its putaway: a list completed without all its
+     * putaway lines (on the web, or by earlier versions) must not take the putaway of newer lists.
      *
      * A line only covers picks staged before it was created: a putaway line of lane stock is created once that stock is
      * staged (as a candidate, by the putaway job, or as the split of such a line), so it put away stock staged by then,
@@ -289,10 +291,11 @@ class ReplenishmentTaskService {
         }
         List<String> lanes = stagedTasks*.stagingLocation*.id.unique()
 
-        // [id, lane, lot, destination, quantity picked, date staged] of every staged pick of replenishment lists
+        // [id, lane, lot, destination, quantity picked, date staged, order status, date completed, last updated] of
+        // every staged pick of replenishment lists
         List<Object[]> stagedPicks = PicklistItem.executeQuery("""
             select pli.id, pli.stagingLocation.id, pli.inventoryItem.id, oi.destinationBinLocation.id,
-                   pli.quantityPicked, pli.dateStaged
+                   pli.quantityPicked, pli.dateStaged, o.status, o.dateCompleted, o.lastUpdated
             from PicklistItem pli join pli.orderItem oi join oi.order o
             where pli.status = :staged
               and pli.quantityPicked > 0
@@ -330,7 +333,8 @@ class ReplenishmentTaskService {
 
     /**
      * How much of each staged pick (by id) the putaway lines covered. Each line into a bin covers, oldest created first,
-     * the oldest picks of its lane, lot and bin staged before it was created that still have something to put away.
+     * the oldest picks of its lane, lot and bin staged before it was created (and, for a completed list, completed after
+     * it was created) that still have something to put away.
      * Then each line into the lost and found location covers, the same way, what is left of the picks of its lane and
      * lot, whatever their bin.
      */
@@ -355,7 +359,10 @@ class ReplenishmentTaskService {
         return covered
     }
 
-    /** Lets the lines, oldest created first, cover the picks (oldest staged first) staged before each line was created */
+    /**
+     * Lets the lines, oldest created first, cover the picks (oldest staged first) staged before each line was created,
+     * leaving out picks of lists completed before it was created.
+     */
     private static void cover(List<Object[]> oldestFirst, List<Object[]> lines, Map<String, BigDecimal> covered) {
         lines.sort(false) { it[4] as Date }.each { Object[] line ->
             BigDecimal left = (line[3] ?: 0) as BigDecimal
@@ -368,6 +375,10 @@ class ReplenishmentTaskService {
                 if (created && staged && staged > created) {
                     break // picks are oldest first: none of the rest was staged before this line
                 }
+                Date completed = listCompletedAt(pick)
+                if (created && completed && completed < created) {
+                    continue // its list was completed before this line existed
+                }
                 String id = pick[0] as String
                 BigDecimal need = ((pick[4] ?: 0) as BigDecimal) - (covered[id] ?: 0)
                 BigDecimal take = [need, left].min()
@@ -377,6 +388,11 @@ class ReplenishmentTaskService {
                 }
             }
         }
+    }
+
+    /** When the list of a staged pick was completed; null while it is open */
+    private static Date listCompletedAt(Object[] pick) {
+        return pick[6] == OrderStatus.COMPLETED ? ((pick[7] ?: pick[8]) as Date) : null
     }
 
     private static String stagedKey(ReplenishmentTask task) {
