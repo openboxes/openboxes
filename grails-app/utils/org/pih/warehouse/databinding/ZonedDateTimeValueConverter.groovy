@@ -3,7 +3,6 @@ package org.pih.warehouse.databinding
 import java.time.ZonedDateTime
 import org.apache.commons.lang.StringUtils
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.stereotype.Component
 
 import org.pih.warehouse.core.date.ZonedDateTimeParser
 
@@ -12,7 +11,6 @@ import org.pih.warehouse.core.date.ZonedDateTimeParser
  * support databinding a datetime String to an Instant (only timestamps) so we need to add support ourselves.
  * https://github.com/grails/grails-core/issues/11811
  */
-@Component
 class ZonedDateTimeValueConverter extends StringValueConverter<ZonedDateTime> {
 
     @Autowired

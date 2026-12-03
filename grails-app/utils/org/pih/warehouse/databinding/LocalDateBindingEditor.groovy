@@ -1,9 +1,7 @@
 package org.pih.warehouse.databinding
 
 import java.time.LocalDate
-import org.springframework.stereotype.Component
 
-@Component
 class LocalDateBindingEditor extends CustomDateBindingEditor<LocalDate> {
 
     @Override
