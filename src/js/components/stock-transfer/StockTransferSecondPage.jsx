@@ -21,6 +21,7 @@ import Filter from 'utils/Filter';
 import Select from 'utils/Select';
 import Translate, { translateWithDefaultMessage } from 'utils/Translate';
 import { formatDate } from 'utils/translation-utils';
+import ArrowNavigationWrapper from 'wrappers/ArrowNavigationWrapper';
 
 import 'react-table/react-table.css';
 
@@ -229,7 +230,11 @@ class StockTransferSecondPage extends Component {
             duration="250"
             hideDelay="50"
           >
-            <div className={disabled && props.original.status !== StockTransferStatus.CANCELED ? 'has-error' : ''}>
+            <div
+              data-arrow-navigation="true"
+              data-column-id={props.column.id}
+              className={disabled && props.original.status !== StockTransferStatus.CANCELED ? 'has-error' : ''}
+            >
               <input
                 type="number"
                 className="form-control form-control-xs"
@@ -596,18 +601,20 @@ class StockTransferSecondPage extends Component {
         {
           this.state.stockTransfer.stockTransferItems
             ? (
-              <SelectTreeTable
-                data={this.state.stockTransfer.stockTransferItems}
-                columns={columns}
-                ref={(r) => { this.selectTable = r; }}
-                className="-striped -highlight"
-                {...extraProps}
-                defaultPageSize={Number.MAX_SAFE_INTEGER}
-                minRows={0}
-                showPaginationBottom={false}
-                filterable
-                defaultFilterMethod={this.filterMethod}
-              />
+              <ArrowNavigationWrapper verticalOnly>
+                <SelectTreeTable
+                  data={this.state.stockTransfer.stockTransferItems}
+                  columns={columns}
+                  ref={(r) => { this.selectTable = r; }}
+                  className="-striped -highlight"
+                  {...extraProps}
+                  defaultPageSize={Number.MAX_SAFE_INTEGER}
+                  minRows={0}
+                  showPaginationBottom={false}
+                  filterable
+                  defaultFilterMethod={this.filterMethod}
+                />
+              </ArrowNavigationWrapper>
             )
             : null
         }
