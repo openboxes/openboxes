@@ -1,6 +1,7 @@
 package org.pih.warehouse.exporter
 
 import groovy.transform.CompileStatic
+import org.apache.poi.ss.formula.eval.BoolEval
 import org.apache.poi.ss.usermodel.Sheet
 
 /**
@@ -192,7 +193,7 @@ class ExcelColumnWidths {
         for (String word : line.split(' ')) {
             double wordWidth = measureText(word)
 
-            // The word is too long to fit on one line, so it starts a new line and is broken across multiple.
+            // The whole word is longer than one line, so it starts a new line and is broken across multiple.
             // Excel can only break between characters, so we fill each line one character at a time to determine
             // where the breaks are.
             if (wordWidth > width) {
@@ -202,23 +203,25 @@ class ExcelColumnWidths {
                 currentLineWidth = 0d
                 for (int i = 0; i < word.length(); i++) {
                     double charWidth = measureChar(word.charAt(i))
+
+                    // This char doesn't fit on the current line, so it starts a new one.
                     if (currentLineWidth > 0d && currentLineWidth + charWidth > width) {
                         lines++
-                        currentLineWidth = charWidth
-                    } else {
-                        currentLineWidth += charWidth
+                        currentLineWidth = 0d
                     }
+
+                    currentLineWidth += charWidth
                 }
                 continue
             }
 
-            double widthWithWord = currentLineWidth > 0d ? currentLineWidth + SPACE_WIDTH + wordWidth : wordWidth
-            if (widthWithWord > width) {
+            // The word doesn't fit on the current line, so it starts a new one.
+            if (currentLineWidth > 0d && currentLineWidth + SPACE_WIDTH + wordWidth > width) {
                 lines++
-                currentLineWidth = wordWidth
-                continue
+                currentLineWidth = 0d
             }
-            currentLineWidth = widthWithWord
+
+            currentLineWidth += currentLineWidth > 0d ? SPACE_WIDTH + wordWidth : wordWidth
         }
         return lines
     }
@@ -230,7 +233,7 @@ class ExcelColumnWidths {
             case String:
                 return measureText(excelCellValue as String)
             case Boolean:
-                return measureText((excelCellValue as Boolean) ? "TRUE" : "FALSE")
+                return measureText(BoolEval.valueOf(excelCellValue as Boolean).stringValue)
             case Number:
                 return measureText(toGeneralNumberFormat(excelCellValue as Number))
             default:
