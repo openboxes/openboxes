@@ -2,7 +2,6 @@ package org.pih.warehouse.databinding
 
 import java.time.LocalDate
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.stereotype.Component
 
 import org.pih.warehouse.core.date.LocalDateParser
 
@@ -11,7 +10,6 @@ import org.pih.warehouse.core.date.LocalDateParser
  * support databinding a datetime String to a LocalDate so we need to add support ourselves.
  * https://github.com/grails/grails-core/issues/11811
  */
-@Component
 class LocalDateValueConverter extends StringValueConverter<LocalDate> {
 
     @Autowired

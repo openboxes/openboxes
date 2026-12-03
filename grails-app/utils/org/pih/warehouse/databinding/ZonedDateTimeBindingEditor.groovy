@@ -2,12 +2,10 @@ package org.pih.warehouse.databinding
 
 import java.time.ZonedDateTime
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.stereotype.Component
 
 import org.pih.warehouse.core.date.ZonedDateTimeParser
 import org.pih.warehouse.core.session.SessionManager
 
-@Component
 class ZonedDateTimeBindingEditor extends CustomDateBindingEditor<ZonedDateTime> {
 
     @Autowired
