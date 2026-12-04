@@ -17,6 +17,7 @@ import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Person
 import org.pih.warehouse.inventory.InventoryItem
 import org.pih.warehouse.product.Product
+import org.pih.warehouse.requisition.FulfillmentPolicy
 import org.pih.warehouse.requisition.Requisition
 import org.pih.warehouse.requisition.RequisitionItem
 import org.pih.warehouse.requisition.RequisitionStatus
@@ -150,14 +151,15 @@ class PickTask {
                 dateCreated     : dateCreated,
                 lastUpdated     : lastUpdated,
                 hasStockIssue   : hasStockIssue,
-                comments        : requisition?.comments?.sort(false) { it.dateCreated }?.collect {
-                    [id: it.id, comment: it.comment, dateCreated: it.dateCreated, sender: it.sender?.name]
-                } ?: [],
-                handlingInstructions: handlingInstructionCodes(),
+                comments        : requisition?.comments?.toSorted { it.dateCreated } ?: [],
+                fulfillmentPolicy: requisition?.fulfillmentPolicy?.name(),
+                handlingRequirements: [
+                        holdUntilComplete  : requisition?.fulfillmentPolicy == FulfillmentPolicy.WHEN_REQUISITION_COMPLETE,
+                        coldChain          : product?.coldChain ?: false,
+                        controlledSubstance: product?.controlledSubstance ?: false,
+                        hazardousMaterial  : product?.hazardousMaterial ?: false,
+                        reconditioned      : product?.reconditioned ?: false,
+                ],
         ]
-    }
-
-    private List<String> handlingInstructionCodes() {
-        return requisition?.holdUntilComplete ? ["HOLD_UNTIL_COMPLETE"] : []
     }
 }

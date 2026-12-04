@@ -185,7 +185,7 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
 
     Boolean negativeAllocationAllowed = Boolean.FALSE
 
-    Boolean holdUntilComplete
+    FulfillmentPolicy fulfillmentPolicy
 
     AllocationSourceStrategy allocationSourceStrategy
 
@@ -293,7 +293,7 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
         allocationSourceStrategy(nullable: true)
         autoIssuanceRequested(nullable: true)
         negativeAllocationAllowed(nullable: true)
-        holdUntilComplete(nullable: true)
+        fulfillmentPolicy(nullable: true)
     }
 
     Comment getRecentComment() {
@@ -658,7 +658,7 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
                 allocationSourceStrategy      : allocationSourceStrategy?.name(),
                 autoIssuanceRequested     : autoIssuanceRequested,
                 negativeAllocationAllowed: negativeAllocationAllowed,
-                holdUntilComplete: holdUntilComplete,
+                fulfillmentPolicy: fulfillmentPolicy?.name(),
                 deliveryTypeCode: deliveryTypeCode?.name(),
         ]
     }

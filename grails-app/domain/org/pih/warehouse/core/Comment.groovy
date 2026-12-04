@@ -45,6 +45,15 @@ class Comment implements Comparable, Serializable {
 
     String toString() { return "$comment" }
 
+    Map toJson() {
+        [
+                id         : id,
+                comment    : comment,
+                dateCreated: dateCreated,
+                sender     : sender?.name,
+        ]
+    }
+
     int compareTo(obj) {
         return obj.lastUpdated <=> lastUpdated
     }
