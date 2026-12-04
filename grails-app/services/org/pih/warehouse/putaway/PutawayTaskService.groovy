@@ -66,8 +66,12 @@ class PutawayTaskService {
         Date createdAfter = params.createdAfter ? Date.parse("MM/dd/yyyy", params.createdAfter) : null
         Date createdBefore = params.createdBefore ? Date.parse("MM/dd/yyyy", params.createdBefore) : null
 
+        // Without an explicit sort (e.g. the mobile app) tasks follow the walk path of their destinations
+        boolean sortByWalkPath = !params.sort
+        Map listParams = sortByWalkPath ? [max: max, offset: offset] : [max: max, offset: offset, sort: sort, order: sortOrder]
+
         // Search for putaway tasks based on user-provided search parameters
-        List<PutawayTask> tasks = PutawayTask.createCriteria().list(max: max, offset: offset, sort: sort, order: sortOrder) {
+        List<PutawayTask> tasks = PutawayTask.createCriteria().list(listParams) {
             if (statuses) {
                 'in'('status', statuses)
             }
@@ -106,6 +110,14 @@ class PutawayTaskService {
             }
             if (createdBefore) {
                 le('dateCreated', createdBefore)
+            }
+            if (sortByWalkPath) {
+                Closure walkPathOrder = Location.orderByWalkPath('destination')
+                walkPathOrder.delegate = delegate
+                walkPathOrder.resolveStrategy = Closure.DELEGATE_FIRST
+                walkPathOrder()
+                order('dateCreated', 'asc')
+                order('id', 'asc')
             }
         }
 
@@ -740,7 +752,7 @@ class PutawayTaskService {
             // We're cross-docking so we want to find similar locations in the same cross-docking zone
             if (task?.destination?.supports(ActivityCode.CROSS_DOCKING)) {
                 if (task.destination.zone) {
-                    return Location.findAllByParentLocationAndZone(task.facility, task.destination.zone)
+                    return Location.findAllByParentLocationAndZone(task.facility, task.destination.zone).sort(false, Location.WALK_PATH_ORDER)
                 }
                 else {
                     // TODO return the locations that share the same DeliveryTypeCode as the destination
@@ -748,8 +760,12 @@ class PutawayTaskService {
                 }
             }
         }
-        // return preferred putaway locations
-        return InventoryLevel.getPutawayLocations(task.facility, task.product)
+        // return preferred putaway locations, the preferred bin (if any) staying first
+        List<Location> putawayLocations = InventoryLevel.getPutawayLocations(task.facility, task.product)
+        if (InventoryLevel.findPreferredBinLocation(task.facility, task.product)) {
+            return [putawayLocations.head()] + putawayLocations.tail().sort(false, Location.WALK_PATH_ORDER)
+        }
+        return putawayLocations.sort(false, Location.WALK_PATH_ORDER)
     }
 
     void sendDiscrepancyNotification(PutawayTask task) {
