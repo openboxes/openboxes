@@ -12,6 +12,7 @@ package org.pih.warehouse.replenishment
 import grails.core.GrailsApplication
 import grails.gorm.transactions.Transactional
 import org.pih.warehouse.api.AvailableItem
+import org.pih.warehouse.api.PickTaskStatus
 import org.pih.warehouse.api.Replenishment
 import org.pih.warehouse.api.ReplenishmentItem
 import org.pih.warehouse.api.ReplenishmentPickPageItem
@@ -28,6 +29,7 @@ import org.pih.warehouse.inventory.InventoryService
 import org.pih.warehouse.inventory.ProductAndBinKey
 import org.pih.warehouse.inventory.ProductAvailabilityService
 import org.pih.warehouse.inventory.Requirement
+import org.pih.warehouse.inventory.Transaction
 import org.pih.warehouse.inventory.TransferStockCommand
 import org.pih.warehouse.order.Order
 import org.pih.warehouse.order.OrderIdentifierService
@@ -358,25 +360,64 @@ class ReplenishmentService {
         return orderItem
     }
 
+    /**
+     * Completes the replenishment: moves each pick into its destination bin. A pick not worked on the mobile app moves
+     * its full quantity from its bin. A pick worked on the mobile app (PICKED or STAGED) moves what was picked, from
+     * where it is now: the replenishment container or the staging location when the facility tracks internal transactions
+     * (picking and staging moved it there), otherwise its bin. A pick shorted to zero moves nothing. Refused while a
+     * pick is in progress on the mobile app.
+     */
     Order completeReplenishment(Replenishment replenishment) {
+        Order existing = replenishment.id ? Order.get(replenishment.id) : null
+        PicklistItem inProgress = existing?.picklist?.picklistItems?.find { it.status == PickTaskStatus.PICKING.name() }
+        if (inProgress) {
+            throw new IllegalStateException("Replenishment ${existing.orderNumber} cannot be completed while it is " +
+                    "being picked on the mobile app: finish or short pick its open picks first")
+        }
 
         // Save the replenishment as an order
         Order order = createOrUpdateOrderFromReplenishment(replenishment)
+        boolean tracksInternalTransactions = order?.origin?.supports(ActivityCode.TRACK_INTERNAL_TRANSACTIONS) ?: false
 
         order?.picklist?.picklistItems?.each { PicklistItem picklistItem ->
+            Integer quantity = quantityToComplete(picklistItem)
+            if (!quantity) {
+                return
+            }
             TransferStockCommand command = new TransferStockCommand()
             command.location = order?.origin
-            command.binLocation = picklistItem?.binLocation // origin
+            command.binLocation = locationToCompleteFrom(picklistItem, tracksInternalTransactions) // origin
             command.inventoryItem = picklistItem?.inventoryItem
-            command.quantity = picklistItem?.quantity
+            command.quantity = quantity
             command.otherLocation = order?.origin
             command.otherBinLocation = picklistItem?.orderItem?.destinationBinLocation // destination
             command.order = order
             command.transferOut = Boolean.TRUE
-            inventoryService.transferStock(command)
+            Transaction transaction = inventoryService.transferStock(command)
+            if (transaction?.hasErrors()) {
+                String errorMessage = transaction.errors.allErrors.collect { it.defaultMessage ?: it.code }.join('; ')
+                throw new grails.validation.ValidationException("Unable to complete replenishment " +
+                        "${order.orderNumber}: ${errorMessage}", transaction.errors)
+            }
         }
 
         return order
+    }
+
+    private static boolean isPickedOnMobile(PicklistItem picklistItem) {
+        return picklistItem.status in [PickTaskStatus.PICKED.name(), PickTaskStatus.STAGED.name()]
+    }
+
+    private static Integer quantityToComplete(PicklistItem picklistItem) {
+        return (isPickedOnMobile(picklistItem) ? picklistItem.quantityPicked : picklistItem.quantity) ?: 0
+    }
+
+    private static Location locationToCompleteFrom(PicklistItem picklistItem, boolean tracksInternalTransactions) {
+        if (!tracksInternalTransactions || !isPickedOnMobile(picklistItem)) {
+            return picklistItem.binLocation
+        }
+        return picklistItem.status == PickTaskStatus.STAGED.name() ?
+                picklistItem.stagingLocation : picklistItem.outboundContainer
     }
 
     void validateRequirement(Replenishment replenishment) {
