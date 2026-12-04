@@ -246,6 +246,15 @@ class SelectTagLib {
         out << g.select(attrs)
     }
 
+    def selectPrintOrientation = { attrs, body ->
+        attrs.id = attrs.id ?: "select-orientation"
+        attrs.name = attrs.name ?: "orientation"
+        attrs.from = ["portrait", "landscape"]
+        attrs.optionValue = { g.message(code: "print.orientation.${it}.label") }
+        attrs.value = attrs.value ?: params.orientation
+        out << g.select(attrs)
+    }
+
     //@Cacheable("selectTagCache")
     def selectTag = { attrs, body ->
         def tags = Tag.list(sort: "tag").collect {

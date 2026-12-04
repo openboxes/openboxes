@@ -18,6 +18,7 @@ class GoodsReceiptNoteController {
     GoodsReceiptNoteService goodsReceiptNoteService
 
     def print() {
+        params.orientation = params.orientation ?: 'portrait'
         [goodsReceiptNote: goodsReceiptNoteService.buildGoodsReceiptNote(params.id as String)]
     }
 

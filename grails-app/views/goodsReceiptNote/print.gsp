@@ -57,6 +57,37 @@
         .goods-receipt-note-split-item td {
             color: #888;
         }
+
+        .print-actions {
+            float: right;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .orientation-picker {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font: 11px/normal sans-serif;
+            color: #555;
+        }
+
+        #select-orientation {
+            padding: 0.4em 0.6em;
+            border: 1px solid #d4d4d4;
+            border-radius: 0.2em;
+            font: 11px/normal sans-serif;
+            color: #333;
+            background-color: #f4f4f4;
+            cursor: pointer;
+        }
+
+        #select-orientation:hover,
+        #select-orientation:focus {
+            border-color: #3072b3;
+            outline: none;
+        }
     </style>
 
 </head>
@@ -67,8 +98,11 @@
     <span class="title" data-testid="document-title">
         ${warehouse.message(code:'goodsReceiptNote.label')}
     </span>
-    <div style="float: right;">
-
+    <div class="print-actions">
+        <label class="orientation-picker" for="select-orientation">
+            ${g.message(code: 'print.orientation.label')}
+            <g:selectPrintOrientation/>
+        </label>
         <div class="button-group">
             <a href="" id="print-button" onclick="window.print()" class="button">
                 ${warehouse.message(code: "default.button.print.label", default:"Print")}
