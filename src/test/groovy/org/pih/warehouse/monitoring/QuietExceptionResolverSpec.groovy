@@ -61,18 +61,17 @@ class QuietExceptionResolverSpec extends Specification {
         ]
     }
 
-    void 'exception wrapping a quiet exception is logged once at INFO without a stack trace'() {
+    void 'exception wrapping a quiet exception is still logged at ERROR with its stack trace on both loggers'() {
         given:
-        Exception exception = new RuntimeException('wrapper', new ObjectNotFoundException('123', 'Product'))
+        Exception exception = new IllegalStateException('wrapper', new ObjectNotFoundException('123', 'Product'))
 
         when:
         resolve(exception)
 
         then:
-        errorEvents().isEmpty()
-        infoEvents().size() == 1
-        infoEvents()[0].throwableProxy == null
-        infoEvents()[0].formattedMessage.contains('ObjectNotFoundException')
+        infoEvents().isEmpty()
+        errorEvents()*.loggerName.toSet() == EXCEPTION_LOGGERS.toSet()
+        errorEvents().every { it.throwableProxy != null }
     }
 
     void 'unmapped exception is still logged at ERROR with its stack trace on both loggers'() {
@@ -99,8 +98,10 @@ class QuietExceptionResolverSpec extends Specification {
         'an unmapped exception'                | new IllegalStateException('boom')                                          | false
         'an unmapped exception with a cause'   | new IllegalStateException('boom', new IllegalArgumentException('why'))     | false
         'a quiet exception'                    | new AuthenticationException('Bad credentials')                             | true
-        'a wrapped quiet exception'            | new RuntimeException('wrapper', new ObjectNotFoundException('1', 'User'))  | true
-        'a doubly wrapped quiet exception'     | new RuntimeException(new RuntimeException(new AuthenticationException())) | true
+        'a quiet exception with a quiet cause' | new AuthenticationException('outer', new AuthenticationException('inner')) | true
+        'a wrapped quiet exception'            | new RuntimeException('wrapper', new ObjectNotFoundException('1', 'User'))  | false
+        'a doubly wrapped quiet exception'     | new RuntimeException(new RuntimeException(new AuthenticationException())) | false
+        'a quiet exception with another cause' | new AuthenticationException('outer', new IllegalStateException('inner'))   | false
     }
 
     /**

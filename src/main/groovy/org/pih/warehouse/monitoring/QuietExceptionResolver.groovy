@@ -34,18 +34,21 @@ class QuietExceptionResolver extends GrailsExceptionResolver {
     ].asImmutable()
 
     /**
-     * Whether the exception, or its root cause, is one that UrlMappings turns into a 4xx response. We check the
-     * root cause as well because Grails often wraps the original exception before the resolver sees it, and
-     * GrailsExceptionResolver.matchStatusCode checks both too.
+     * Whether both the exception and its root cause are ones that UrlMappings turns into a 4xx response.
+     * GrailsExceptionResolver.findWrappedException already unwraps Grails' own wrappers (InvokerInvocationException,
+     * GrailsMVCException) before we get here. Any other wrapper around a quiet exception (for example an
+     * IllegalStateException thrown by our own code) likely points to a real bug, so it keeps the default ERROR log.
      */
     static boolean isQuiet(Throwable e) {
         if (e == null) {
             return false
         }
         Throwable rootCause = getRootCause(e)
-        return QUIET_EXCEPTIONS.any { Class<? extends Throwable> quietType ->
-            quietType.isInstance(e) || quietType.isInstance(rootCause)
-        }
+        return isQuietType(e) && isQuietType(rootCause)
+    }
+
+    private static boolean isQuietType(Throwable e) {
+        return QUIET_EXCEPTIONS.any { Class<? extends Throwable> quietType -> quietType.isInstance(e) }
     }
 
     /**
