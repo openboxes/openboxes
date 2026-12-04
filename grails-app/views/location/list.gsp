@@ -23,7 +23,14 @@
                         <img src="${resource(dir: 'images/icons/silk', file: 'add.png')}" />&nbsp;
                         <warehouse:message code="default.create.label"
                          args="[warehouse.message(code: 'location.label').toLowerCase()]"/></g:link>
-                    <g:link controller="batch" action="downloadExcel" params="[type:'Location']" class="button">
+                    %{--
+                        OBPIH-8147: We opt to filter out receiving locations since there are so many of them
+                        that we surpassed the max number of rows that a .xls file can support. It is worth
+                        noting that this obscures the behaviour because it means we're not returning ALL
+                        locations. However, we eventually want to redo this page to support xlsx files and
+                        user input filters, so this is designed to be a temporary solution.
+                     --}%
+                    <g:link controller="batch" action="downloadExcel" params="[type: 'Location', filter: 'excludeReceivingLocations']" class="button">
                         <img src="${resource(dir: 'images/icons/silk', file: 'page_excel.png')}" />&nbsp;
                         <warehouse:message code="default.export.label" args="[g.message(code:'locations.label')]"/>
                     </g:link>
