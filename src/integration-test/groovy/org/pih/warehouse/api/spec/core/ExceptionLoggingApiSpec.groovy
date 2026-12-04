@@ -50,8 +50,8 @@ class ExceptionLoggingApiSpec extends ApiSpec {
         genericApiWrapper.get404(GenericResource.PRODUCT, INVALID_ID)
 
         then:
-        errorEvents().isEmpty()
-        appender.list.find { it.level == Level.INFO && it.formattedMessage.contains('ObjectNotFoundException') }
+        assert errorEvents().isEmpty()
+        assert appender.list.find { it.level == Level.INFO && it.formattedMessage.contains('ObjectNotFoundException') }
     }
 
     void 'unhandled exception should still be logged as an error with its stack trace'() {
@@ -62,8 +62,8 @@ class ExceptionLoggingApiSpec extends ApiSpec {
                 .statusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR)
 
         then:
-        errorEvents()*.loggerName.toSet() == EXCEPTION_LOGGERS.toSet()
-        errorEvents().every { it.throwableProxy != null }
+        assert errorEvents()*.loggerName.toSet() == EXCEPTION_LOGGERS.toSet()
+        assert errorEvents().every { it.throwableProxy != null }
     }
 
     private List<ILoggingEvent> errorEvents() {

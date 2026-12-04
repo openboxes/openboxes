@@ -45,13 +45,13 @@ class QuietExceptionResolverSpec extends Specification {
         resolve(exception)
 
         then:
-        errorEvents().isEmpty()
-        infoEvents().size() == 1
-        infoEvents()[0].loggerName == GrailsExceptionResolver.name
-        infoEvents()[0].throwableProxy == null
-        infoEvents()[0].formattedMessage.contains(exception.class.simpleName)
-        infoEvents()[0].formattedMessage.contains(exception.message)
-        infoEvents()[0].formattedMessage.contains('[GET] /openboxes/api/products/123')
+        assert errorEvents().isEmpty()
+        assert infoEvents().size() == 1
+        assert infoEvents()[0].loggerName == GrailsExceptionResolver.name
+        assert infoEvents()[0].throwableProxy == null
+        assert infoEvents()[0].formattedMessage.contains(exception.class.simpleName)
+        assert infoEvents()[0].formattedMessage.contains(exception.message)
+        assert infoEvents()[0].formattedMessage.contains('[GET] /openboxes/api/products/123')
 
         where:
         exception << [
@@ -69,9 +69,9 @@ class QuietExceptionResolverSpec extends Specification {
         resolve(exception)
 
         then:
-        infoEvents().isEmpty()
-        errorEvents()*.loggerName.toSet() == EXCEPTION_LOGGERS.toSet()
-        errorEvents().every { it.throwableProxy != null }
+        assert infoEvents().isEmpty()
+        assert errorEvents()*.loggerName.toSet() == EXCEPTION_LOGGERS.toSet()
+        assert errorEvents().every { it.throwableProxy != null }
     }
 
     void 'unmapped exception is still logged at ERROR with its stack trace on both loggers'() {
@@ -82,15 +82,15 @@ class QuietExceptionResolverSpec extends Specification {
         resolve(exception)
 
         then:
-        infoEvents().isEmpty()
-        errorEvents()*.loggerName.toSet() == EXCEPTION_LOGGERS.toSet()
-        errorEvents().every { it.throwableProxy?.className == IllegalStateException.name }
+        assert infoEvents().isEmpty()
+        assert errorEvents()*.loggerName.toSet() == EXCEPTION_LOGGERS.toSet()
+        assert errorEvents().every { it.throwableProxy?.className == IllegalStateException.name }
     }
 
     @Unroll
     void 'isQuiet is #expected for #description'() {
         expect:
-        QuietExceptionResolver.isQuiet(exception) == expected
+        assert QuietExceptionResolver.isQuiet(exception) == expected
 
         where:
         description                            | exception                                                                  | expected
