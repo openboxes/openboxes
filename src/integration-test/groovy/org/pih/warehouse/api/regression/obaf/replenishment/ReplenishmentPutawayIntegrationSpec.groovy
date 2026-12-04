@@ -318,6 +318,7 @@ class ReplenishmentPutawayIntegrationSpec extends ObafTaskIntegrationSpec {
                 }
                 item.quantity = quantity
                 item.putawayLocation = Location.get(intoBin)
+                item.putawayFacility = depot // a candidate without a destination has none, as the web form fills it in
                 item.putawayStatus = PutawayStatus.COMPLETED
                 Putaway putaway = new Putaway(origin: depot, destination: depot, putawayDate: new Date(),
                         putawayStatus: PutawayStatus.COMPLETED, orderedBy: Person.get('1'), putawayAssignee: Person.get('1'))
@@ -437,5 +438,28 @@ class ReplenishmentPutawayIntegrationSpec extends ObafTaskIntegrationSpec {
         onHand(s.dc, s.product).STAGE == 5
         candidates(s) == [[from: 'STAGE', to: null, quantity: 2, preferredBin: null],
                           [from: 'STAGE', to: 'ALT', quantity: 3, preferredBin: null]]
+    }
+
+    void 'lane stock no staged task accounts for can go into any bin, up to that surplus'() {
+        given: '3 staged for ALT, and a count of 5 in the lane (the count leaves the other bins empty): a surplus of 2'
+        PickSite s = pickSite('RP-SURPLUS')
+        ReplenOrder o = replenOrder(s, [3])
+        pickAndStage(s, o)
+        Thread.sleep(2100) // record stock refuses a count in a second that already has a transaction of the product
+        stock(s.dc, s.product, [[s.staging, 5, s.lot, SOON]])
+
+        when: 'more than the surplus is put into another bin, then the surplus, then the staged stock into ALT'
+        Throwable tooMuch = completePutawayInto(s, null, s.bin, 3)
+        Throwable surplus = completePutawayInto(s, null, s.bin, 2)
+        String afterSurplus = orderStatus(o.orderId)
+        completePutaway(s, s.alt, 3)
+
+        then: 'only the surplus goes elsewhere; the list completes with the staged stock in its bin'
+        tooMuch instanceof ValidationException
+        tooMuch.message.contains('only 2 not staged for a bin may go elsewhere')
+        surplus == null
+        afterSurplus == 'APPROVED'
+        orderStatus(o.orderId) == 'COMPLETED'
+        onHand(s.dc, s.product) == [BIN: 2, ALT: 3]
     }
 }

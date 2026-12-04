@@ -489,20 +489,33 @@ class PutawayService implements EventPublisher  {
 
     /**
      * Refuses a putaway of staged replenishment stock into any bin but the one it was staged for (or lost and found),
-     * split parts included; see ReplenishmentTaskService.validatePutawayDestination. Checked on completion, and when a
+     * beyond the lane's surplus, split parts included; see ReplenishmentTaskService.validatePutawayDestination. The
+     * quantities going from one lane and lot into one bin are checked together. Checked on completion, and when a
      * putaway is created or changed through the API, as one into another bin could never be completed.
      */
     void validateReplenishmentDestinations(Putaway putaway) {
+        Map<List<String>, Map> moves = [:]
         putaway.putawayItems.each { PutawayItem putawayItem ->
             Location from = putawayItem.currentLocation
             if (!from?.supports(ActivityCode.BIN_REPLENISHMENT) || putawayItem.putawayStatus == PutawayStatus.CANCELED) {
                 return
             }
             List<PutawayItem> parts = putawayItem.splitItems ?: [putawayItem]
-            parts.each { PutawayItem part ->
-                getReplenishmentTaskService().validatePutawayDestination(
-                        putaway.origin ?: putawayItem.currentFacility, from, putawayItem.inventoryItem, part.putawayLocation)
+            parts.findAll { it.putawayLocation }.each { PutawayItem part ->
+                List<String> key = [from.id, putawayItem.inventoryItem?.id, part.putawayLocation.id]
+                Map move = moves[key] ?: (moves[key] = [
+                        facility   : putaway.origin ?: putawayItem.currentFacility,
+                        from       : from,
+                        lot        : putawayItem.inventoryItem,
+                        destination: part.putawayLocation,
+                        quantity   : 0.0G,
+                ])
+                move.quantity = (move.quantity as BigDecimal) + ((part.quantity ?: 0) as BigDecimal)
             }
+        }
+        moves.values().each { Map move ->
+            getReplenishmentTaskService().validatePutawayDestination(move.facility as Location, move.from as Location,
+                    move.lot as InventoryItem, move.destination as Location, move.quantity as BigDecimal)
         }
     }
 

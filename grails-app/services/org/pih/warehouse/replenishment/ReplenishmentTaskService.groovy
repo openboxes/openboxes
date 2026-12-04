@@ -184,20 +184,36 @@ class ReplenishmentTaskService {
      * would not count for its list, which would then stay open with nothing left in the lane to finish it (and keep
      * its bin out of automatic replenishment). The lost and found location stays allowed: a discrepancy reported at
      * putaway counts for the list (see {@link #getOutstandingQuantities}). Stock of the lane that no staged task
-     * accounts for, or stock that is not in a replenishment lane, can go anywhere.
+     * accounts for (the surplus offered as a candidate without a destination), or stock that is not in a
+     * replenishment lane, can go anywhere, like stock of a receiving bin: a quantity up to that surplus may go into
+     * another bin.
+     *
+     * Several open putaways of the surplus are each checked against all of it; the one completed last is refused if
+     * the others took it.
      */
     @Transactional(readOnly = true)
-    void validatePutawayDestination(Location facility, Location from, InventoryItem lot, Location destination) {
+    void validatePutawayDestination(Location facility, Location from, InventoryItem lot, Location destination,
+                                    BigDecimal quantity) {
         if (!facility || !from || !lot || !destination || destination.supports(ActivityCode.LOST_AND_FOUND)) {
             return
         }
-        List<Location> plannedBins = getStagedForPutaway(facility).findAll { Map staged ->
-            (staged.stagingLocation as Location)?.id == from.id && (staged.inventoryItem as InventoryItem)?.id == lot.id
-        }.collect { it.destinationLocation as Location }.unique { it?.id }
-        if (plannedBins && !plannedBins.any { it?.id == destination.id }) {
-            throw invalidRequest("Stock staged for replenishment in ${from.name} must be put away into " +
-                    "${plannedBins*.name.join(' or ')} (or reported as a discrepancy), not ${destination.name}")
+        List<Map> staged = getStagedForPutaway(facility).findAll { Map entry ->
+            (entry.stagingLocation as Location)?.id == from.id && (entry.inventoryItem as InventoryItem)?.id == lot.id
         }
+        List<Location> plannedBins = staged.collect { it.destinationLocation as Location }.unique { it?.id }
+        if (!plannedBins || plannedBins.any { it?.id == destination.id }) {
+            return
+        }
+        // The same quantity on hand the putaway candidates of the lane are made of
+        BigDecimal onHand = (productAvailabilityService.getQuantityOnHandInBinLocation(lot, from) ?: 0) as BigDecimal
+        BigDecimal surplus = [onHand - (staged.sum { it.quantity as BigDecimal } as BigDecimal), 0.0G].max()
+        if (quantity != null && quantity <= surplus) {
+            return
+        }
+        String surplusNote = surplus > 0 ? "; only ${surplus.stripTrailingZeros().toPlainString()} not staged " +
+                "for a bin may go elsewhere" : ''
+        throw invalidRequest("Stock staged for replenishment in ${from.name} must be put away into " +
+                "${plannedBins*.name.join(' or ')} (or reported as a discrepancy), not ${destination.name}${surplusNote}")
     }
 
     /**
