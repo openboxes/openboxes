@@ -28,6 +28,7 @@ class StockCardCommand extends DefaultNullableCommand {
     InventoryLevel inventoryLevel
     Integer totalQuantity
     Integer totalQuantityAvailableToPromise
+    PendingShipmentCounts pendingShipmentCounts
 
     // Current stock section
     List<InventoryItem> lotNumberList
