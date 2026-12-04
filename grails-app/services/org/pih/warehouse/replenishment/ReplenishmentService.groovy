@@ -257,7 +257,11 @@ class ReplenishmentService {
         return replenishmentNumber
     }
 
-    private static boolean isTargetLocation(Location binLocation, ActivityCode[] targetActivityCodes) {
+    /**
+     * Whether the bin is one that replenishment refills (supports any of the target activity codes), and so is no
+     * source to replenish from.
+     */
+    static boolean isTargetLocation(Location binLocation, ActivityCode[] targetActivityCodes) {
         return binLocation?.supportsAny(targetActivityCodes) ?: false
     }
 
@@ -361,34 +365,31 @@ class ReplenishmentService {
     }
 
     /**
-     * Completes the replenishment: moves each pick into its destination bin. A pick not worked on the mobile app moves
-     * its full quantity from its bin. A pick worked on the mobile app (PICKED or STAGED) moves what was picked, from
-     * where it is now: the replenishment container or the staging location when the facility tracks internal transactions
-     * (picking and staging moved it there), otherwise its bin. A pick shorted to zero moves nothing. Refused while a
-     * pick is in progress on the mobile app.
+     * Completes the replenishment: moves each pick's full quantity from its bin into its destination bin. Picks worked
+     * on the mobile app reach their bins through putaway instead (staging lane -> destination bin), which completes the
+     * list, so completion is refused while a list has a pick in progress, picks in a replenishment container or picks
+     * staged: moving them here as well would move that stock twice. A pick shorted to zero moves nothing.
      */
     Order completeReplenishment(Replenishment replenishment) {
         Order existing = replenishment.id ? Order.get(replenishment.id) : null
-        PicklistItem inProgress = existing?.picklist?.picklistItems?.find { it.status == PickTaskStatus.PICKING.name() }
-        if (inProgress) {
-            throw new IllegalStateException("Replenishment ${existing.orderNumber} cannot be completed while it is " +
-                    "being picked on the mobile app: finish or short pick its open picks first")
+        if (existing?.picklist?.picklistItems?.any { isWorkedOnMobile(it) }) {
+            throw new IllegalStateException("Replenishment ${existing.orderNumber} is being picked on the mobile app: " +
+                    "its picks reach their bins through putaway, which completes it")
         }
 
         // Save the replenishment as an order
         Order order = createOrUpdateOrderFromReplenishment(replenishment)
-        boolean tracksInternalTransactions = order?.origin?.supports(ActivityCode.TRACK_INTERNAL_TRANSACTIONS) ?: false
 
         order?.picklist?.picklistItems?.each { PicklistItem picklistItem ->
-            Integer quantity = quantityToComplete(picklistItem)
-            if (!quantity) {
+            if (picklistItem.status == PickTaskStatus.STAGED.name()) {
+                // Shorted to zero on the mobile app (staged with picks is refused above): nothing to move
                 return
             }
             TransferStockCommand command = new TransferStockCommand()
             command.location = order?.origin
-            command.binLocation = locationToCompleteFrom(picklistItem, tracksInternalTransactions) // origin
+            command.binLocation = picklistItem?.binLocation // origin
             command.inventoryItem = picklistItem?.inventoryItem
-            command.quantity = quantity
+            command.quantity = picklistItem?.quantity
             command.otherLocation = order?.origin
             command.otherBinLocation = picklistItem?.orderItem?.destinationBinLocation // destination
             command.order = order
@@ -404,20 +405,11 @@ class ReplenishmentService {
         return order
     }
 
-    private static boolean isPickedOnMobile(PicklistItem picklistItem) {
-        return picklistItem.status in [PickTaskStatus.PICKED.name(), PickTaskStatus.STAGED.name()]
-    }
-
-    private static Integer quantityToComplete(PicklistItem picklistItem) {
-        return (isPickedOnMobile(picklistItem) ? picklistItem.quantityPicked : picklistItem.quantity) ?: 0
-    }
-
-    private static Location locationToCompleteFrom(PicklistItem picklistItem, boolean tracksInternalTransactions) {
-        if (!tracksInternalTransactions || !isPickedOnMobile(picklistItem)) {
-            return picklistItem.binLocation
-        }
-        return picklistItem.status == PickTaskStatus.STAGED.name() ?
-                picklistItem.stagingLocation : picklistItem.outboundContainer
+    /** In progress on the mobile app, or picked into a replenishment container or staged with something picked */
+    private static boolean isWorkedOnMobile(PicklistItem picklistItem) {
+        return picklistItem.status == PickTaskStatus.PICKING.name() ||
+                (picklistItem.status in [PickTaskStatus.PICKED.name(), PickTaskStatus.STAGED.name()] &&
+                        (picklistItem.quantityPicked ?: 0) > 0)
     }
 
     void validateRequirement(Replenishment replenishment) {
