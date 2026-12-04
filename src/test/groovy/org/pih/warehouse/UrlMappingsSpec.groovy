@@ -16,7 +16,7 @@ import spock.lang.Specification
 class UrlMappingsSpec extends Specification {
 
     // The ErrorsController actions that respond with a 4xx status instead of a 500.
-    static final List<String> FOUR_XX_ERROR_ACTIONS = ['handleNotFound', 'handleValidationErrors', 'handleUnauthorized']
+    static final List<String> _4XX_ERROR_ACTIONS = ['handleNotFound', 'handleValidationErrors', 'handleUnauthorized']
 
     void "every quiet exception is mapped to an ErrorsController action that responds with a 4xx"() {
         given:
@@ -25,7 +25,7 @@ class UrlMappingsSpec extends Specification {
         expect:
         QuietExceptionResolver.QUIET_EXCEPTIONS.each { Class quietType ->
             String action = exceptionActions.find { Class mappedType, String a -> mappedType.isAssignableFrom(quietType) }?.value
-            assert action in FOUR_XX_ERROR_ACTIONS,
+            assert action in _4XX_ERROR_ACTIONS,
                     "${quietType.simpleName} is quiet but UrlMappings maps it to ${action ?: 'no 4xx handler'}"
         }
     }
@@ -33,7 +33,7 @@ class UrlMappingsSpec extends Specification {
     void "every exception mapped to a 4xx ErrorsController action is quiet"() {
         expect:
         exceptionActions().each { Class mappedType, String action ->
-            if (action in FOUR_XX_ERROR_ACTIONS) {
+            if (action in _4XX_ERROR_ACTIONS) {
                 assert mappedType in QuietExceptionResolver.QUIET_EXCEPTIONS,
                         "${mappedType.simpleName} is mapped to ${action} but QuietExceptionResolver still logs it as an error"
             }
