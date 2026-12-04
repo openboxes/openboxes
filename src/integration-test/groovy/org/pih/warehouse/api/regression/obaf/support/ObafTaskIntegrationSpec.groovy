@@ -43,7 +43,10 @@ import org.pih.warehouse.shipping.ShipmentType
  */
 abstract class ObafTaskIntegrationSpec extends ObafIntegrationSpec {
 
-    static final Date SOON = new Date() + 60
+    // A date the database stores exactly (no milliseconds): recording stock of an existing lot again sets its
+    // expiration date, and a value that differs from the stored one updates the lot, which refreshes the product's
+    // availability at every location while the test's transaction holds its rows (a 50 s lock wait per refresh)
+    static final Date SOON = new Date().clearTime() + 60
 
     @Autowired
     PickTaskService pickTaskService

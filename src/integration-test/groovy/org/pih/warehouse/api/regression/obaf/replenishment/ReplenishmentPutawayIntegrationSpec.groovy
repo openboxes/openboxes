@@ -429,8 +429,9 @@ class ReplenishmentPutawayIntegrationSpec extends ObafTaskIntegrationSpec {
         PickSite s = pickSite('RP-LOOSE')
         ReplenOrder o = replenOrder(s, [3])
         pickAndStage(s, o)
-        // 2 more recorded in the lane, which no staged task accounts for
-        stock(s.dc, s.product, [[s.staging, 2, s.lot, SOON]])
+        Thread.sleep(2100) // record stock refuses a count in a second that already has a transaction of the product
+        // A count of 5 in the lane (record stock sets the quantity): 2 more than the staged task accounts for
+        stock(s.dc, s.product, [[s.staging, 5, s.lot, SOON]])
 
         expect:
         onHand(s.dc, s.product).STAGE == 5
