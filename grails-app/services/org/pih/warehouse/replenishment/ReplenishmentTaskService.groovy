@@ -99,6 +99,8 @@ class ReplenishmentTaskService {
             createAlias("location", "l", CriteriaSpecification.LEFT_JOIN)
             order("l.name", "asc")
             order("dateCreated", "asc")
+            // A unique last key keeps the order stable across pages (max/offset): tasks of one bin may share a second
+            order("id", "asc")
         } as List<ReplenishmentTask>
     }
 
