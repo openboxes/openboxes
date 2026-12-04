@@ -57,6 +57,7 @@ import org.pih.warehouse.api.StocklistItem
 import org.pih.warehouse.api.SubstitutionItem
 import org.pih.warehouse.api.SuggestedItem
 import org.pih.warehouse.core.Address
+import org.pih.warehouse.core.Comment
 import org.pih.warehouse.core.Event
 import org.pih.warehouse.core.GlAccount
 import org.pih.warehouse.core.GlAccountType
@@ -508,7 +509,9 @@ class BootStrap {
                 allocationSourceStrategy: requisition.allocationSourceStrategy?.name(),
                 autoIssuanceRequested: requisition.autoIssuanceRequested,
                 negativeAllocationAllowed: requisition.negativeAllocationAllowed,
-                deliveryTypeCode: requisition.deliveryTypeCode?.name()
+                fulfillmentPolicy: requisition.fulfillmentPolicy?.name(),
+                deliveryTypeCode: requisition.deliveryTypeCode?.name(),
+                comments: requisition.comments?.toSorted { it.dateCreated } ?: []
             ]
         }
 
@@ -690,6 +693,10 @@ class BootStrap {
 
         JSON.registerObjectMarshaller(PickTask) { PickTask pickTask ->
             return pickTask.toJson()
+        }
+
+        JSON.registerObjectMarshaller(Comment) { Comment comment ->
+            return comment.toJson()
         }
     }
 
