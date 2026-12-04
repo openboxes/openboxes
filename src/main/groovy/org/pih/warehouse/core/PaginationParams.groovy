@@ -2,6 +2,10 @@ package org.pih.warehouse.core
 
 import grails.validation.Validateable
 
+/**
+ * @deprecated Replaced with {@link org.pih.warehouse.core.dtos.Paginates}
+ */
+@Deprecated
 class PaginationParams implements Validateable {
 
     Integer max

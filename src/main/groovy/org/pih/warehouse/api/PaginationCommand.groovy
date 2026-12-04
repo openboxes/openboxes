@@ -3,6 +3,10 @@ package org.pih.warehouse.api
 import grails.validation.Validateable
 import org.pih.warehouse.core.PaginationParams
 
+/**
+ * @deprecated Replaced with {@link org.pih.warehouse.core.dtos.Paginates}
+ */
+@Deprecated
 class PaginationCommand extends PaginationParams implements Validateable {
 
     private static final int ABSOLUTE_MAX = 100
