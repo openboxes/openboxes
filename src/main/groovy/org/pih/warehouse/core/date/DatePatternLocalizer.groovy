@@ -23,6 +23,9 @@ class DatePatternLocalizer {
      *
      * Different languages use different date patterns so by allowing our pre-determined date display
      * styles to be localized, we provide the capability to cater to the needs of different languages.
+     *
+     * Returns null if the localized pattern is blank. The pattern is not validated here, so callers should fall
+     * back to style.defaultFormatter if it is null or invalid.
      */
     String localizePattern(DateDisplayStyle style, Locale locale=null) {
         if (!style) {
@@ -30,8 +33,6 @@ class DatePatternLocalizer {
         }
 
         String pattern = messageLocalizer.localize(style.label, null, locale)
-
-        // It shouldn't happen, but in case we can't resolve the localized pattern, fall back to the default.
-        return StringUtils.isBlank(pattern) ? style.defaultFormatter : pattern
+        return StringUtils.isBlank(pattern) ? null : pattern
     }
 }

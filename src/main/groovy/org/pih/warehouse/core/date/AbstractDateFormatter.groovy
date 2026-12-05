@@ -104,10 +104,21 @@ abstract class AbstractDateFormatter<T extends TemporalAccessor> extends Formatt
 
     /**
      * Localize a given display style, returning a formatter that wraps the locale-specific pattern to use.
+     *
+     * Falls back to the style's default formatter if the localized pattern is blank or invalid (for example
+     * the placeholders used in localization mode, or a typo in a translation).
      */
     protected DateTimeFormatter getFormatterFromDisplayStyle(DateDisplayStyle displayStyle) {
         String pattern = datePatternLocalizer.localizePattern(displayStyle, locale)
-        return DateTimeFormatter.ofPattern(pattern)
+        if (StringUtils.isBlank(pattern)) {
+            return displayStyle.defaultFormatter
+        }
+
+        try {
+            return DateTimeFormatter.ofPattern(pattern)
+        } catch (IllegalArgumentException ignored) {
+            return displayStyle.defaultFormatter
+        }
     }
 
     /**
