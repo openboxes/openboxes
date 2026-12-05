@@ -2,6 +2,7 @@ package org.pih.warehouse
 
 import grails.test.mixin.Mock
 import grails.test.mixin.TestFor
+import grails.validation.ValidationException
 import grails.web.mapping.UrlMapping
 import org.grails.web.mapping.ResponseCodeUrlMapping
 import org.pih.warehouse.UrlMappings
@@ -18,6 +19,9 @@ class UrlMappingsSpec extends Specification {
     // The ErrorsController actions that respond with a 4xx status instead of a 500.
     static final List<String> _4XX_ERROR_ACTIONS = ['handleNotFound', 'handleValidationErrors', 'handleUnauthorized']
 
+    // Exceptions that respond with a 4xx but stay at ERROR on purpose (see QuietExceptionResolver).
+    static final List<Class> LOGGED_4XX_EXCEPTIONS = [ValidationException]
+
     void "every quiet exception is mapped to an ErrorsController action that responds with a 4xx"() {
         given:
         Map<Class, String> exceptionActions = exceptionActions()
@@ -30,13 +34,24 @@ class UrlMappingsSpec extends Specification {
         }
     }
 
-    void "every exception mapped to a 4xx ErrorsController action is quiet"() {
+    void "every exception mapped to a 4xx ErrorsController action is quiet, except the ones we keep logging"() {
         expect:
         exceptionActions().each { Class mappedType, String action ->
-            if (action in _4XX_ERROR_ACTIONS) {
+            if (action in _4XX_ERROR_ACTIONS && !(mappedType in LOGGED_4XX_EXCEPTIONS)) {
                 assert mappedType in QuietExceptionResolver.QUIET_EXCEPTIONS,
                         "${mappedType.simpleName} is mapped to ${action} but QuietExceptionResolver still logs it as an error"
             }
+        }
+    }
+
+    void "exceptions we keep logging are mapped to a 4xx ErrorsController action but are not quiet"() {
+        given:
+        Map<Class, String> exceptionActions = exceptionActions()
+
+        expect:
+        LOGGED_4XX_EXCEPTIONS.each { Class loggedType ->
+            assert exceptionActions[loggedType] in _4XX_ERROR_ACTIONS
+            assert !(loggedType in QuietExceptionResolver.QUIET_EXCEPTIONS)
         }
     }
 

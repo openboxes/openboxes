@@ -2,7 +2,6 @@ package org.pih.warehouse.monitoring
 
 import javax.servlet.http.HttpServletRequest
 
-import grails.validation.ValidationException
 import org.apache.http.auth.AuthenticationException
 import org.grails.web.errors.GrailsExceptionResolver
 import org.hibernate.ObjectNotFoundException
@@ -17,11 +16,14 @@ import org.hibernate.ObjectNotFoundException
  * validation errors, unauthorized). Before Grails forwards to those actions, GrailsExceptionResolver logs the
  * exception at ERROR twice: once with the full stack trace on the "StackTrace" logger (from inside
  * DefaultStackTraceFilterer.filter) and once on its own logger (from logStackTrace). The Sentry Logback appender
- * turns every ERROR into a Sentry event, so each handled 404 or 400 showed up in Sentry as a crash.
+ * turns every ERROR into a Sentry event, so each handled 404 or 401 showed up in Sentry as a crash.
  *
  * For the quiet exceptions we skip both ERROR logs and write a single INFO line instead, which Sentry only records
  * as a breadcrumb. Every other exception keeps the default behaviour (stack trace at ERROR, reported to Sentry).
  * The response that the client receives is unchanged either way.
+ *
+ * ValidationException (400) is deliberately not quiet: a 400 can mean that the frontend and backend validation
+ * disagree, which is a bug we want to see in Sentry.
  *
  * The quiet exceptions must stay in sync with the "500" mappings in UrlMappings. UrlMappingsSpec checks this.
  */
@@ -29,7 +31,6 @@ class QuietExceptionResolver extends GrailsExceptionResolver {
 
     static final List<Class<? extends Throwable>> QUIET_EXCEPTIONS = [
             ObjectNotFoundException,
-            ValidationException,
             AuthenticationException,
     ].asImmutable()
 

@@ -56,7 +56,6 @@ class QuietExceptionResolverSpec extends Specification {
         where:
         exception << [
                 new ObjectNotFoundException('123', 'Product'),
-                new ValidationException('Product is invalid', new BeanPropertyBindingResult(new Object(), 'product')),
                 new AuthenticationException('Bad credentials'),
         ]
     }
@@ -87,6 +86,24 @@ class QuietExceptionResolverSpec extends Specification {
         assert errorEvents().every { it.throwableProxy?.className == IllegalStateException.name }
     }
 
+    void 'validation exception is logged exactly as the default GrailsExceptionResolver logs it'() {
+        given:
+        GrailsExceptionResolver defaultResolver = new GrailsExceptionResolver()
+        defaultResolver.stackFilterer = new DefaultStackTraceFilterer()
+
+        when:
+        resolve(defaultResolver, validationException())
+        List<List> defaultEvents = summarize(appender.list)
+        appender.list.clear()
+        resolve(resolver, validationException())
+
+        then:
+        assert infoEvents().isEmpty()
+        assert errorEvents()*.loggerName.toSet() == EXCEPTION_LOGGERS.toSet()
+        assert errorEvents().every { it.throwableProxy?.className == ValidationException.name }
+        assert summarize(appender.list) == defaultEvents
+    }
+
     @Unroll
     void 'isQuiet is #expected for #description'() {
         expect:
@@ -102,14 +119,27 @@ class QuietExceptionResolverSpec extends Specification {
         'a wrapped quiet exception'            | new RuntimeException('wrapper', new ObjectNotFoundException('1', 'User'))  | false
         'a doubly wrapped quiet exception'     | new RuntimeException(new RuntimeException(new AuthenticationException())) | false
         'a quiet exception with another cause' | new AuthenticationException('outer', new IllegalStateException('inner'))   | false
+        'a validation exception'               | validationException()                                                      | false
     }
 
     /**
      * Runs the two steps of GrailsExceptionResolver.resolveException that log the exception.
      */
     private void resolve(Exception exception) {
-        resolver.filterStackTrace(exception)
-        resolver.logStackTrace(exception, request)
+        resolve(resolver, exception)
+    }
+
+    private void resolve(GrailsExceptionResolver exceptionResolver, Exception exception) {
+        exceptionResolver.filterStackTrace(exception)
+        exceptionResolver.logStackTrace(exception, request)
+    }
+
+    private static ValidationException validationException() {
+        return new ValidationException('Product is invalid', new BeanPropertyBindingResult(new Object(), 'product'))
+    }
+
+    private static List<List> summarize(List<ILoggingEvent> events) {
+        return events.collect { [it.level, it.loggerName, it.throwableProxy?.className] }
     }
 
     private List<ILoggingEvent> errorEvents() {

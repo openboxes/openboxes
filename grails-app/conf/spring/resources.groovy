@@ -11,8 +11,8 @@ import org.pih.warehouse.monitoring.SentryGrailsTracingFilter
 // https://docs.grails.org/latest/guide/spring.html
 beans = {
 
-    // Replace the default Grails exception resolver (see ControllersGrailsPlugin) so that exceptions we already
-    // handle with a 4xx response aren't logged as errors and reported to Sentry. The mapping config is the same.
+    // Replace the default Grails exception resolver (see ControllersGrailsPlugin) so that the 404 and 401 exceptions we
+    // already handle aren't logged as errors and reported to Sentry. The mapping config is the same.
     exceptionHandler(QuietExceptionResolver) {
         exceptionMappings = ['java.lang.Exception': '/error']
     }
