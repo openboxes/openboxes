@@ -129,6 +129,16 @@ describe('Outbound list auto-refresh switch', () => {
     expect(args.retryOnError).toBe(false);
     expect(args.resumeSignal).toBe(tableData);
     expect(args.isBlocked()).toBe(false);
+
+    const openMenu = document.createElement('button');
+    openMenu.setAttribute('data-context-menu-open', 'true');
+    document.body.appendChild(openMenu);
+    try {
+      expect(args.isBlocked()).toBe(true);
+    } finally {
+      openMenu.remove();
+    }
+    expect(args.isBlocked()).toBe(false);
   });
 
   it('blocks the refresh while a manual fetch is loading', () => {
@@ -187,5 +197,52 @@ describe('Outbound list auto-refresh switch', () => {
 
     expect(screen.getByText('Not updating')).toBeInTheDocument();
     expect(screen.queryByText(/Updated/)).toBeNull();
+  });
+
+  it('says it is paused when the list has not been refreshed for a while', () => {
+    window.localStorage.setItem(STORAGE_KEY, 'true');
+    hookState = { lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: null, isStale: true };
+
+    renderTable();
+
+    expect(screen.getByTestId('auto-refresh-status')).toHaveTextContent(/^Paused$/);
+  });
+
+  it('says paused even before the first refresh', () => {
+    window.localStorage.setItem(STORAGE_KEY, 'true');
+    hookState = { lastUpdated: null, failure: null, isStale: true };
+
+    renderTable();
+
+    expect(screen.getByText('Paused')).toBeInTheDocument();
+  });
+
+  it('prefers not updating over paused', () => {
+    window.localStorage.setItem(STORAGE_KEY, 'true');
+    hookState = { lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: 'other', isStale: true };
+
+    renderTable();
+
+    expect(screen.getByTestId('auto-refresh-status')).toHaveTextContent(/^Not updating$/);
+  });
+
+  it('hides paused while the switch is off', () => {
+    hookState = { lastUpdated: null, failure: null, isStale: true };
+
+    renderTable();
+
+    expect(screen.queryByText('Paused')).toBeNull();
+  });
+
+  it('announces the status in one live region', () => {
+    window.localStorage.setItem(STORAGE_KEY, 'true');
+    hookState = { lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: null, isStale: false };
+
+    renderTable();
+
+    const status = screen.getAllByTestId('auto-refresh-status');
+    expect(status).toHaveLength(1);
+    expect(status[0]).toHaveAttribute('role', 'status');
+    expect(status[0]).toHaveTextContent('Updated 09:10:05 AM');
   });
 });

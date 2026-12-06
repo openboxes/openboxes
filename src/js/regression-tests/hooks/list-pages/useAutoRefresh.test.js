@@ -271,19 +271,133 @@ describe('useAutoRefresh', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('ignores a resumeSignal change while there is no failure', async () => {
+  it('marks the data fresh on a resumeSignal change without restarting the interval or refreshing', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: true });
     const props = { isBlocked: () => false, retryOnError: false };
-    const { rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
+    const { result, rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
     await advance(AUTO_REFRESH_INTERVAL_MS - 1000);
     rerender({
       enabled: true, refresh, resumeSignal: 'b', ...props,
     });
     expect(refresh).not.toHaveBeenCalled();
     expect(resetQuietErrorGuard).not.toHaveBeenCalled();
+    expect(result.current.lastUpdated).toEqual(new Date('2026-01-01T10:00:29Z'));
     // The interval was not restarted, so the tick still lands on schedule.
     await advance(1000);
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('restarts the stale clock when resumeSignal changes', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true, skipped: true });
+    const props = { isBlocked: () => false, retryOnError: false };
+    const { result, rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
+    await advance(AUTO_REFRESH_STALE_AFTER_MS - 1000);
+    act(() => {
+      rerender({
+        enabled: true, refresh, resumeSignal: 'b', ...props,
+      });
+    });
+    await advance(1000);
+    expect(result.current.isStale).toBe(false);
+    await advance(AUTO_REFRESH_STALE_AFTER_MS - 1000);
+    expect(result.current.isStale).toBe(true);
+  });
+
+  it('is no longer stale after the manual fetch that resumes a backed-off timer', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: false, status: 500 });
+    const props = { isBlocked: () => false, retryOnError: false };
+    const { result, rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
+    await advance(AUTO_REFRESH_STALE_AFTER_MS);
+    expect(result.current.isStale).toBe(true);
+    act(() => {
+      rerender({
+        enabled: true, refresh, resumeSignal: 'b', ...props,
+      });
+    });
+    expect(result.current.failure).toBeNull();
+    expect(result.current.isStale).toBe(false);
+    expect(result.current.lastUpdated).toEqual(new Date('2026-01-01T10:01:00Z'));
+  });
+
+  it('ignores a resumeSignal change while disabled', () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    const props = { isBlocked: () => false, retryOnError: false };
+    const { result, rerender } = renderAutoRefresh({ enabled: false, refresh, resumeSignal: 'a' });
+    rerender({
+      enabled: false, refresh, resumeSignal: 'b', ...props,
+    });
+    expect(result.current.lastUpdated).toBeNull();
+  });
+
+  it('forgets the last update time when turned off and on again', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    const props = { isBlocked: () => false, retryOnError: false };
+    const { result, rerender } = renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.lastUpdated).not.toBeNull();
+    rerender({ enabled: false, refresh, ...props });
+    rerender({ enabled: true, refresh, ...props });
+    expect(result.current.lastUpdated).toBeNull();
+  });
+
+  it('asks refresh to drop the response once the hook is disabled', async () => {
+    let resolveRefresh;
+    const refresh = jest.fn().mockImplementation(() => new Promise((resolve) => {
+      resolveRefresh = resolve;
+    }));
+    const props = { isBlocked: () => false, retryOnError: false };
+    const { rerender } = renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    const [{ shouldApply }] = refresh.mock.calls[0];
+    expect(shouldApply()).toBe(true);
+    rerender({ enabled: false, refresh, ...props });
+    expect(shouldApply()).toBe(false);
+    resolveRefresh({ ok: true, skipped: true });
+    await flushPromises();
+  });
+
+  it('asks refresh to drop the response once something blocks it', async () => {
+    let blocked = false;
+    const refresh = jest.fn().mockImplementation(() => new Promise(() => {}));
+    renderAutoRefresh({ refresh, isBlocked: () => blocked });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    const [{ shouldApply }] = refresh.mock.calls[0];
+    expect(shouldApply()).toBe(true);
+    blocked = true;
+    expect(shouldApply()).toBe(false);
+  });
+
+  describe('while the browser is offline', () => {
+    let online;
+
+    beforeEach(() => {
+      online = false;
+      Object.defineProperty(window.navigator, 'onLine', {
+        configurable: true,
+        get: () => online,
+      });
+    });
+
+    afterEach(() => {
+      delete window.navigator.onLine;
+    });
+
+    it('skips the tick without recording a failure and ticks again once online', async () => {
+      const refresh = jest.fn().mockResolvedValue({ ok: false, status: null });
+      const { result } = renderAutoRefresh({ refresh });
+      await advance(AUTO_REFRESH_INTERVAL_MS * 3);
+      expect(refresh).not.toHaveBeenCalled();
+      expect(result.current.failure).toBeNull();
+      online = true;
+      refresh.mockResolvedValue({ ok: true });
+      await advance(AUTO_REFRESH_INTERVAL_MS);
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('refreshes every 30 s and calls the list stale after 60 s', () => {
+    expect(AUTO_REFRESH_INTERVAL_MS).toBe(30000);
+    expect(AUTO_REFRESH_STALE_AFTER_MS).toBe(60000);
   });
 
   it('keeps the interval when refresh and isBlocked change identity on every render', async () => {

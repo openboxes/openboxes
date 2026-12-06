@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react-hooks';
+import { act, renderHook } from '@testing-library/react-hooks';
 import queryString from 'query-string';
 import { useSelector } from 'react-redux';
 
@@ -265,19 +265,24 @@ describe('useTableData', () => {
       expect(apiClient.get.mock.calls[0][1].params).toEqual({ fresh: true });
     });
 
-    it('clamps a vanished page', async () => {
+    it('clamps a vanished page and leaves the rows and freshness to the follow-up fetch', async () => {
       table.state = tableState();
-      apiClient.get.mockResolvedValue({ data: { data: [], totalCount: 15 } });
       const { result } = renderTableData();
+      act(() => { result.current.onFetchHandler(tableState()); });
+      await flushPromises();
+      const before = result.current.tableData;
+      expect(before.data).toEqual([{ id: 'a' }]);
+      onFetchedData.mockClear();
       table.onPageChange.mockClear();
+      apiClient.get.mockResolvedValue({ data: { data: [], totalCount: 15 } });
 
       const outcome = await refresh(result);
 
-      expect(outcome).toEqual({ ok: true });
+      expect(outcome).toEqual({ ok: true, skipped: true });
       expect(table.onPageChange).toHaveBeenCalledTimes(1);
       expect(table.onPageChange).toHaveBeenCalledWith(1);
-      expect(result.current.tableData.data).toEqual([]);
-      expect(result.current.tableData.totalCount).toBe(0);
+      expect(result.current.tableData).toBe(before);
+      expect(onFetchedData).not.toHaveBeenCalled();
     });
 
     it('swaps in empty data when nothing is left', async () => {
@@ -364,6 +369,87 @@ describe('useTableData', () => {
       resolveBackground({ data: { data: [{ id: 'stale' }], totalCount: 25 } });
       await flushPromises();
 
+      expect(await pending).toEqual({ ok: true, skipped: true });
+      expect(result.current.tableData.data).toEqual([]);
+    });
+
+    it('discards a failure when a manual fetch started after it', async () => {
+      table.state = tableState();
+      let rejectBackground;
+      apiClient.get.mockImplementationOnce(() => new Promise((resolve, reject) => {
+        rejectBackground = reject;
+      }));
+      const { result } = renderTableData();
+
+      const pending = result.current.refreshInBackground();
+      apiClient.get.mockResolvedValueOnce({ data: { data: [{ id: 'manual' }], totalCount: 1 } });
+      act(() => { result.current.onFetchHandler(tableState({ page: 0 })); });
+      await flushPromises();
+      rejectBackground({ response: { status: 500 } });
+      await flushPromises();
+
+      expect(await pending).toEqual({ ok: true, skipped: true });
+      expect(result.current.tableData.data).toEqual([{ id: 'manual' }]);
+    });
+
+    it('discards the response when shouldApply says no', async () => {
+      table.state = tableState();
+      const { result } = renderTableData();
+      const before = result.current.tableData;
+      table.onPageChange.mockClear();
+      const shouldApply = jest.fn(() => false);
+
+      const outcome = await result.current.refreshInBackground({ shouldApply });
+      await flushPromises();
+
+      expect(outcome).toEqual({ ok: true, skipped: true });
+      expect(shouldApply).toHaveBeenCalledTimes(1);
+      expect(result.current.tableData).toBe(before);
+      expect(onFetchedData).not.toHaveBeenCalled();
+      expect(table.onPageChange).not.toHaveBeenCalled();
+    });
+
+    it('does not move to another page when shouldApply says no', async () => {
+      table.state = tableState();
+      apiClient.get.mockResolvedValue({ data: { data: [], totalCount: 15 } });
+      const { result } = renderTableData();
+      table.onPageChange.mockClear();
+
+      const outcome = await result.current.refreshInBackground({ shouldApply: () => false });
+      await flushPromises();
+
+      expect(outcome).toEqual({ ok: true, skipped: true });
+      expect(table.onPageChange).not.toHaveBeenCalled();
+    });
+
+    it('applies the response when shouldApply says yes', async () => {
+      table.state = tableState();
+      const { result } = renderTableData();
+
+      const outcome = await result.current.refreshInBackground({ shouldApply: () => true });
+      await flushPromises();
+
+      expect(outcome).toEqual({ ok: true });
+      expect(result.current.tableData.data).toEqual([{ id: 'a' }]);
+    });
+
+    it('discards the response when the location changed after it started', async () => {
+      table.state = tableState();
+      let resolveBackground;
+      apiClient.get.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveBackground = resolve;
+      }));
+      const { result, rerender } = renderTableData();
+      const fetchesBefore = table.fireFetchData.mock.calls.length;
+
+      const pending = result.current.refreshInBackground();
+      session = { currentLocation: { id: 'loc-2', name: 'Other' } };
+      rerender();
+      resolveBackground({ data: { data: [{ id: 'stale' }], totalCount: 25 } });
+      await flushPromises();
+
+      // Same filter params, so only the location change can have invalidated the request
+      expect(table.fireFetchData.mock.calls.length).toBe(fetchesBefore);
       expect(await pending).toEqual({ ok: true, skipped: true });
       expect(result.current.tableData.data).toEqual([]);
     });

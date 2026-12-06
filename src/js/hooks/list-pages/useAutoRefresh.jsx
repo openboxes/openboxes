@@ -4,6 +4,8 @@ import { AUTO_REFRESH_INTERVAL_MS, AUTO_REFRESH_STALE_AFTER_MS } from 'consts/au
 import { resetQuietErrorGuard } from 'utils/apiClient';
 
 const isVisible = () => document.visibilityState !== 'hidden';
+// Every request would fail while offline and back the timer off for good
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 const useAutoRefresh = ({
   enabled,
@@ -39,6 +41,10 @@ const useAutoRefresh = ({
       setFailure(null);
       setIsStale(false);
       return undefined;
+    }
+    if (!wasEnabledRef.current) {
+      // An update time from before the switch was last turned off says nothing about now
+      setLastUpdated(null);
     }
     wasEnabledRef.current = true;
 
@@ -89,7 +95,11 @@ const useAutoRefresh = ({
       inFlight = true;
       let result;
       try {
-        result = await refreshRef.current();
+        // The response is dropped if the hook was turned off or the user started something
+        // while it was in flight
+        result = await refreshRef.current({
+          shouldApply: () => !cancelled && !isBlockedRef.current(),
+        });
       } catch (e) {
         result = { ok: false, status: null };
       }
@@ -119,7 +129,7 @@ const useAutoRefresh = ({
     };
 
     const tick = () => {
-      if (!isVisible() || backedOff || isBlockedRef.current()) {
+      if (!isVisible() || backedOff || isOffline() || isBlockedRef.current()) {
         return;
       }
       run();
@@ -158,6 +168,7 @@ const useAutoRefresh = ({
         backedOff = false;
         startInterval();
       },
+      markFresh,
     };
 
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -179,7 +190,13 @@ const useAutoRefresh = ({
       return;
     }
     previousResumeSignal.current = resumeSignal;
-    if (enabled && failureRef.current && controlRef.current) {
+    if (!enabled || !controlRef.current) {
+      return;
+    }
+    // New data arrived through a foreground fetch
+    setLastUpdated(new Date());
+    controlRef.current.markFresh();
+    if (failureRef.current) {
       failureRef.current = null;
       setFailure(null);
       resetQuietErrorGuard();

@@ -6,33 +6,36 @@ import PropTypes from 'prop-types';
 import Translate from 'utils/Translate';
 
 const AutoRefreshSwitch = ({
-  checked, onChange, lastUpdated, failure,
+  checked, onChange, lastUpdated, failure, paused,
 }) => {
-  const renderStatus = () => {
-    if (!checked) {
-      return null;
-    }
+  const renderStatusText = () => {
     if (failure) {
       return (
-        <span className="ml-2 text-muted" data-testid="auto-refresh-status">
-          <Translate
-            id="react.stockMovement.autoRefresh.notUpdating.label"
-            defaultMessage="Not updating"
-          />
-        </span>
+        <Translate
+          id="react.stockMovement.autoRefresh.notUpdating.label"
+          defaultMessage="Not updating"
+        />
+      );
+    }
+    if (paused) {
+      return (
+        <Translate
+          id="react.stockMovement.autoRefresh.paused.label"
+          defaultMessage="Paused"
+        />
       );
     }
     if (!lastUpdated) {
       return null;
     }
     return (
-      <span className="ml-2 text-muted" data-testid="auto-refresh-status">
+      <>
         <Translate
           id="react.stockMovement.autoRefresh.updated.label"
           defaultMessage="Updated"
         />
         {` ${format(lastUpdated, 'hh:mm:ss a')}`}
-      </span>
+      </>
     );
   };
 
@@ -55,7 +58,11 @@ const AutoRefreshSwitch = ({
           />
         </label>
       </div>
-      {renderStatus()}
+      {checked && (
+        <span className="ml-2 text-muted" role="status" data-testid="auto-refresh-status">
+          {renderStatusText()}
+        </span>
+      )}
     </div>
   );
 };
@@ -65,11 +72,13 @@ AutoRefreshSwitch.propTypes = {
   onChange: PropTypes.func.isRequired,
   lastUpdated: PropTypes.instanceOf(Date),
   failure: PropTypes.string,
+  paused: PropTypes.bool,
 };
 
 AutoRefreshSwitch.defaultProps = {
   lastUpdated: null,
   failure: null,
+  paused: false,
 };
 
 export default AutoRefreshSwitch;

@@ -68,12 +68,13 @@ const StockMovementOutboundTable = ({
   // The timer callback must read the current loading flag, not the one from its own render
   const loadingRef = useRef(loading);
   loadingRef.current = loading;
-  const { lastUpdated, failure } = useAutoRefresh({
+  const { lastUpdated, failure, isStale } = useAutoRefresh({
     enabled: autoRefreshOn,
     refresh: refreshInBackground,
     isBlocked: () => loadingRef.current || isRefreshBlocked(),
     retryOnError: false,
-    // Changes identity only when a fetch succeeds, which restarts a backed-off timer
+    // Changes identity only when a fetch succeeds: marks the list fresh and restarts a
+    // backed-off timer
     resumeSignal: tableData,
   });
   const onAutoRefreshChange = (on) => {
@@ -428,6 +429,7 @@ const StockMovementOutboundTable = ({
             onChange={onAutoRefreshChange}
             lastUpdated={lastUpdated}
             failure={failure}
+            paused={isStale}
           />
           <Button
             isDropdown

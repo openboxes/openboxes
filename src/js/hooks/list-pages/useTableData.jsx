@@ -46,8 +46,8 @@ const useTableData = ({
 
   // Cancel token/signal for background refreshes, kept apart from the foreground one
   const backgroundSourceRef = useRef(CancelToken.source());
-  // Bumped whenever a foreground fetch starts or the filters change, so that a slower
-  // background response can tell it is out of date
+  // Bumped whenever a foreground fetch starts or the filters or location change, so that a
+  // slower background response can tell it is out of date
   const requestSeqRef = useRef(0);
   // Latest inputs, so a refresh fired from a timer never reads a stale closure
   const latestRef = useRef({});
@@ -114,8 +114,9 @@ const useTableData = ({
   }, [filterParams]);
 
   // Re-fetches the page the user is looking at without touching the loading state or showing
-  // errors. Never rejects.
-  const refreshInBackground = useCallback(async () => {
+  // errors. Never rejects. `shouldApply`, when given, is asked once the response is in; returning
+  // false drops it (the user may have started something while the request was in flight).
+  const refreshInBackground = useCallback(async ({ shouldApply } = {}) => {
     const latest = latestRef.current;
     const tableState = tableRef.current?.state;
     if (!tableState || _.isEmpty(latest.filterParams)) {
@@ -134,11 +135,15 @@ const useTableData = ({
       if (seq !== requestSeqRef.current || token.reason) {
         return { ok: true, skipped: true };
       }
+      if (shouldApply && !shouldApply()) {
+        return { ok: true, skipped: true };
+      }
       const pages = Math.ceil(res.data.totalCount / tableState.pageSize);
       if (res.data.totalCount > 0 && tableState.page >= pages) {
-        // The page the user was on no longer exists: let the table fetch the last one
+        // The page the user was on no longer exists: let the table fetch the last one. Nothing
+        // was refreshed yet; that fetch reports its own outcome.
         tableRef.current.onPageChange(pages - 1);
-        return { ok: true };
+        return { ok: true, skipped: true };
       }
       setTableData({
         data: res.data.data,
@@ -151,7 +156,8 @@ const useTableData = ({
       }
       return { ok: true };
     } catch (error) {
-      if (isCancel(error)) {
+      // A failure that something newer has already superseded says nothing about the list
+      if (isCancel(error) || seq !== requestSeqRef.current || token.reason) {
         return { ok: true, skipped: true };
       }
       return { ok: false, status: error?.response?.status ?? null };
@@ -168,6 +174,7 @@ const useTableData = ({
     if (currentLocation?.id) {
       sourceRef.current.cancel('Fetching canceled');
     }
+    requestSeqRef.current += 1;
   }, [currentLocation?.id]);
 
   useEffect(() => () => {
