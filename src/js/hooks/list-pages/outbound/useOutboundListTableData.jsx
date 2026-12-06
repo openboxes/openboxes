@@ -64,6 +64,7 @@ const useOutboundListTableData = (filterParams) => {
     loading,
     tableData,
     onFetchHandler,
+    refreshInBackground,
   } = useTableData({
     filterParams,
     url: STOCK_MOVEMENT_API,
@@ -175,6 +176,7 @@ const useOutboundListTableData = (filterParams) => {
     tableRef,
     loading,
     onFetchHandler,
+    refreshInBackground,
     exportStockMovements,
     exportPendingShipmentItems,
     deleteConfirmAlert,

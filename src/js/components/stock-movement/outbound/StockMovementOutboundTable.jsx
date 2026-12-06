@@ -1,4 +1,6 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, {
+  useCallback, useMemo, useRef, useState,
+} from 'react';
 
 import PropTypes from 'prop-types';
 import { RiCloseFill } from 'react-icons/all';
@@ -20,12 +22,16 @@ import DateCell from 'components/DataTable/DateCell';
 import Button from 'components/form-elements/Button';
 import ShipmentIdentifier from 'components/stock-movement/common/ShipmentIdentifier';
 import RejectRequestModal from 'components/stock-movement/modals/RejectRequestModal';
+import AutoRefreshSwitch from 'components/stock-movement/outbound/AutoRefreshSwitch';
 import ActivityCode from 'consts/activityCode';
 import { STOCK_MOVEMENT_URL, STOCK_TRANSFER_URL } from 'consts/applicationUrls';
 import DateFormat from 'consts/dateFormat';
 import RequisitionStatus from 'consts/requisitionStatus';
 import useOutboundListTableData from 'hooks/list-pages/outbound/useOutboundListTableData';
+import useAutoRefresh from 'hooks/list-pages/useAutoRefresh';
+import { readAutoRefreshPreference, writeAutoRefreshPreference } from 'utils/autoRefreshPreference';
 import ContextMenu from 'utils/ContextMenu';
+import isRefreshBlocked from 'utils/isRefreshBlocked';
 import { getShipmentTypeTooltip } from 'utils/list-utils';
 import { mapShipmentTypes } from 'utils/option-utils';
 import canEditRequest from 'utils/permissionUtils';
@@ -50,6 +56,7 @@ const StockMovementOutboundTable = ({
     tableRef,
     loading,
     onFetchHandler,
+    refreshInBackground,
     exportStockMovements,
     exportPendingShipmentItems,
     deleteConfirmAlert,
@@ -57,6 +64,22 @@ const StockMovementOutboundTable = ({
     rejectRequest,
     rollbackRequest,
   } = useOutboundListTableData(filterParams);
+  const [autoRefreshOn, setAutoRefreshOn] = useState(readAutoRefreshPreference);
+  // The timer callback must read the current loading flag, not the one from its own render
+  const loadingRef = useRef(loading);
+  loadingRef.current = loading;
+  const { lastUpdated, failure } = useAutoRefresh({
+    enabled: autoRefreshOn,
+    refresh: refreshInBackground,
+    isBlocked: () => loadingRef.current || isRefreshBlocked(),
+    retryOnError: false,
+    // Changes identity only when a fetch succeeds, which restarts a backed-off timer
+    resumeSignal: tableData,
+  });
+  const onAutoRefreshChange = (on) => {
+    setAutoRefreshOn(on);
+    writeAutoRefreshPreference(on);
+  };
   const [isOpenRejectionModal, setIsOpenRejectionModal] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const getStatusTooltip = (status) => translate(
@@ -400,6 +423,12 @@ const StockMovementOutboundTable = ({
             }
             <span className="ml-1">{`(${tableData.totalCount})`}</span>
           </div>
+          <AutoRefreshSwitch
+            checked={autoRefreshOn}
+            onChange={onAutoRefreshChange}
+            lastUpdated={lastUpdated}
+            failure={failure}
+          />
           <Button
             isDropdown
             defaultLabel="Export"
