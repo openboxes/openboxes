@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { AUTO_REFRESH_INTERVAL_MS, AUTO_REFRESH_STALE_AFTER_MS } from 'consts/autoRefresh';
+import { resetQuietErrorGuard } from 'utils/apiClient';
+
+const isVisible = () => document.visibilityState !== 'hidden';
+
+const useAutoRefresh = ({
+  enabled,
+  refresh,
+  isBlocked,
+  retryOnError,
+  resumeSignal,
+}) => {
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [failure, setFailure] = useState(null);
+  const [isStale, setIsStale] = useState(false);
+
+  // The caller passes fresh closures on every render; reading them through
+  // refs keeps the interval from being torn down each time.
+  const refreshRef = useRef(refresh);
+  const isBlockedRef = useRef(isBlocked);
+  const retryOnErrorRef = useRef(retryOnError);
+  refreshRef.current = refresh;
+  isBlockedRef.current = isBlocked;
+  retryOnErrorRef.current = retryOnError;
+
+  const failureRef = useRef(null);
+  const controlRef = useRef(null);
+  const wasEnabledRef = useRef(false);
+
+  useEffect(() => {
+    if (!enabled) {
+      if (wasEnabledRef.current) {
+        wasEnabledRef.current = false;
+        resetQuietErrorGuard();
+      }
+      failureRef.current = null;
+      setFailure(null);
+      setIsStale(false);
+      return undefined;
+    }
+    wasEnabledRef.current = true;
+
+    let cancelled = false;
+    let inFlight = false;
+    let backedOff = false;
+    let intervalId = null;
+    let staleTimeoutId = null;
+    let visibleElapsed = 0;
+    let visibleSince = null;
+
+    const stopInterval = () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const scheduleStale = () => {
+      clearTimeout(staleTimeoutId);
+      staleTimeoutId = null;
+      if (visibleSince === null) {
+        return;
+      }
+      const remaining = Math.max(
+        0,
+        AUTO_REFRESH_STALE_AFTER_MS - visibleElapsed - (Date.now() - visibleSince),
+      );
+      staleTimeoutId = setTimeout(() => {
+        if (!cancelled) {
+          setIsStale(true);
+        }
+      }, remaining);
+    };
+
+    // Restarts the stale clock; only time spent visible counts.
+    const markFresh = () => {
+      visibleElapsed = 0;
+      visibleSince = isVisible() ? Date.now() : null;
+      setIsStale(false);
+      scheduleStale();
+    };
+
+    const run = async () => {
+      if (inFlight) {
+        return;
+      }
+      inFlight = true;
+      let result;
+      try {
+        result = await refreshRef.current();
+      } catch (e) {
+        result = { ok: false, status: null };
+      }
+      inFlight = false;
+      if (cancelled || !result) {
+        return;
+      }
+      if (result.ok) {
+        if (result.skipped) {
+          return;
+        }
+        if (failureRef.current) {
+          failureRef.current = null;
+          setFailure(null);
+          resetQuietErrorGuard();
+        }
+        setLastUpdated(new Date());
+        markFresh();
+        return;
+      }
+      failureRef.current = result.status === 401 ? 'auth' : 'other';
+      setFailure(failureRef.current);
+      if (!retryOnErrorRef.current) {
+        backedOff = true;
+        stopInterval();
+      }
+    };
+
+    const tick = () => {
+      if (!isVisible() || backedOff || isBlockedRef.current()) {
+        return;
+      }
+      run();
+    };
+
+    const startInterval = () => {
+      stopInterval();
+      if (isVisible() && !backedOff) {
+        intervalId = setInterval(tick, AUTO_REFRESH_INTERVAL_MS);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (!isVisible()) {
+        if (visibleSince !== null) {
+          visibleElapsed += Date.now() - visibleSince;
+          visibleSince = null;
+        }
+        clearTimeout(staleTimeoutId);
+        staleTimeoutId = null;
+        stopInterval();
+        return;
+      }
+      if (visibleSince === null) {
+        visibleSince = Date.now();
+        scheduleStale();
+      }
+      if (!backedOff) {
+        tick();
+        startInterval();
+      }
+    };
+
+    controlRef.current = {
+      resume: () => {
+        backedOff = false;
+        startInterval();
+      },
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    markFresh();
+    startInterval();
+
+    return () => {
+      cancelled = true;
+      stopInterval();
+      clearTimeout(staleTimeoutId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      controlRef.current = null;
+    };
+  }, [enabled]);
+
+  const previousResumeSignal = useRef(resumeSignal);
+  useEffect(() => {
+    if (previousResumeSignal.current === resumeSignal) {
+      return;
+    }
+    previousResumeSignal.current = resumeSignal;
+    if (enabled && failureRef.current && controlRef.current) {
+      failureRef.current = null;
+      setFailure(null);
+      resetQuietErrorGuard();
+      controlRef.current.resume();
+    }
+  }, [resumeSignal]);
+
+  return { lastUpdated, failure, isStale: enabled && isStale };
+};
+
+export default useAutoRefresh;

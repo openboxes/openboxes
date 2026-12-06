@@ -1,0 +1,353 @@
+import { act, renderHook } from '@testing-library/react-hooks';
+
+import { AUTO_REFRESH_INTERVAL_MS, AUTO_REFRESH_STALE_AFTER_MS } from 'consts/autoRefresh';
+import useAutoRefresh from 'hooks/list-pages/useAutoRefresh';
+import { resetQuietErrorGuard } from 'utils/apiClient';
+
+jest.mock('utils/apiClient', () => ({
+  __esModule: true,
+  default: { get: jest.fn() },
+  resetQuietErrorGuard: jest.fn(),
+}));
+
+let visibility = 'visible';
+let consoleErrorSpy;
+
+const setVisibility = (value) => {
+  visibility = value;
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+};
+
+const flushPromises = async () => {
+  for (let i = 0; i < 10; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    await Promise.resolve();
+  }
+};
+
+// React 16.8 has no async act(), so promise continuations are flushed with the
+// state updates they trigger wrapped in a sync act().
+const advance = async (ms) => {
+  act(() => {
+    jest.advanceTimersByTime(ms);
+  });
+  await flushPromises();
+};
+
+const renderAutoRefresh = (initialProps) => renderHook(
+  (props) => useAutoRefresh(props),
+  {
+    initialProps: {
+      enabled: true,
+      refresh: jest.fn().mockResolvedValue({ ok: true }),
+      isBlocked: () => false,
+      retryOnError: false,
+      ...initialProps,
+    },
+  },
+);
+
+describe('useAutoRefresh', () => {
+  beforeEach(() => {
+    jest.useFakeTimers('modern');
+    jest.setSystemTime(new Date('2026-01-01T10:00:00Z'));
+    visibility = 'visible';
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => visibility,
+    });
+    resetQuietErrorGuard.mockClear();
+    // React 16.8 cannot wrap promise continuations in act(), so the hook's
+    // updates after an awaited refresh trigger this one known warning.
+    const { error } = console;
+    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation((...args) => {
+      if (!String(args[0]).includes('not wrapped in act')) {
+        error(...args);
+      }
+    });
+  });
+
+  afterEach(() => {
+    consoleErrorSpy.mockRestore();
+    jest.useRealTimers();
+    delete document.visibilityState;
+  });
+
+  it('ticks every 30 s when enabled', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    renderAutoRefresh({ refresh });
+    expect(refresh).not.toHaveBeenCalled();
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not tick when disabled', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    renderAutoRefresh({ enabled: false, refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS * 3);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('stops ticking when disabled after being enabled', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    const { rerender } = renderAutoRefresh({ refresh });
+    rerender({
+      enabled: false, refresh, isBlocked: () => false, retryOnError: false,
+    });
+    await advance(AUTO_REFRESH_INTERVAL_MS * 2);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('skips a tick while isBlocked() is true and ticks on the next interval once it is false', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    let blocked = true;
+    renderAutoRefresh({ refresh, isBlocked: () => blocked });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).not.toHaveBeenCalled();
+    blocked = false;
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips a tick while a refresh is in flight', async () => {
+    let resolveRefresh;
+    const refresh = jest.fn().mockImplementation(() => new Promise((resolve) => {
+      resolveRefresh = resolve;
+    }));
+    renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    resolveRefresh({ ok: true });
+    await flushPromises();
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('pauses while hidden and refreshes at once on visible', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    renderAutoRefresh({ refresh });
+    setVisibility('hidden');
+    await advance(AUTO_REFRESH_INTERVAL_MS * 4);
+    expect(refresh).not.toHaveBeenCalled();
+    setVisibility('visible');
+    await flushPromises();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not refresh on visible while blocked', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    renderAutoRefresh({ refresh, isBlocked: () => true });
+    setVisibility('hidden');
+    setVisibility('visible');
+    await flushPromises();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('sets lastUpdated on success', async () => {
+    const { result } = renderAutoRefresh();
+    expect(result.current.lastUpdated).toBeNull();
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.lastUpdated).toEqual(new Date('2026-01-01T10:00:30Z'));
+    expect(result.current.failure).toBeNull();
+  });
+
+  it('leaves lastUpdated and failure alone when the refresh was skipped', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true, skipped: true });
+    const { result } = renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(result.current.lastUpdated).toBeNull();
+    expect(result.current.failure).toBeNull();
+  });
+
+  it('on failure without retryOnError stops ticking and sets failure other', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: false, status: 500 });
+    const { result } = renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.failure).toBe('other');
+    await advance(AUTO_REFRESH_INTERVAL_MS * 3);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets failure auth on a 401', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: false, status: 401 });
+    const { result } = renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.failure).toBe('auth');
+  });
+
+  it('sets failure other on a network error', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: false, status: null });
+    const { result } = renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.failure).toBe('other');
+  });
+
+  it('treats a rejected refresh as a failure and keeps working', async () => {
+    const refresh = jest.fn().mockRejectedValue(new Error('boom'));
+    const { result } = renderAutoRefresh({ refresh, retryOnError: true });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.failure).toBe('other');
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats a throwing refresh as a failure', async () => {
+    const refresh = jest.fn().mockImplementation(() => { throw new Error('boom'); });
+    const { result } = renderAutoRefresh({ refresh, retryOnError: true });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.failure).toBe('other');
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not refresh on visible while backed off after a failure', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: false, status: 500 });
+    renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    setVisibility('hidden');
+    setVisibility('visible');
+    await flushPromises();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('on failure with retryOnError keeps ticking and a later success clears failure and resets the guard', async () => {
+    const refresh = jest.fn()
+      .mockResolvedValueOnce({ ok: false, status: 500 })
+      .mockResolvedValue({ ok: true });
+    const { result } = renderAutoRefresh({ refresh, retryOnError: true });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.failure).toBe('other');
+    expect(resetQuietErrorGuard).not.toHaveBeenCalled();
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(result.current.failure).toBeNull();
+    expect(resetQuietErrorGuard).toHaveBeenCalledTimes(1);
+  });
+
+  it('turning enabled off and on clears failure, resets the guard and ticks again', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: false, status: 500 });
+    const props = { isBlocked: () => false, retryOnError: false };
+    const { result, rerender } = renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.failure).toBe('other');
+    rerender({ enabled: false, refresh, ...props });
+    expect(result.current.failure).toBeNull();
+    rerender({ enabled: true, refresh, ...props });
+    expect(result.current.failure).toBeNull();
+    expect(resetQuietErrorGuard).toHaveBeenCalled();
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not fetch at once when enabled', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    const props = { isBlocked: () => false, retryOnError: false };
+    const { rerender } = renderAutoRefresh({ enabled: false, refresh });
+    rerender({ enabled: true, refresh, ...props });
+    await flushPromises();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('resumes after a failure when resumeSignal changes', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: false, status: 500 });
+    const props = { isBlocked: () => false, retryOnError: false };
+    const { result, rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.failure).toBe('other');
+    rerender({
+      enabled: true, refresh, resumeSignal: 'b', ...props,
+    });
+    expect(result.current.failure).toBeNull();
+    expect(resetQuietErrorGuard).toHaveBeenCalledTimes(1);
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores a resumeSignal change while there is no failure', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    const props = { isBlocked: () => false, retryOnError: false };
+    const { rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
+    await advance(AUTO_REFRESH_INTERVAL_MS - 1000);
+    rerender({
+      enabled: true, refresh, resumeSignal: 'b', ...props,
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(resetQuietErrorGuard).not.toHaveBeenCalled();
+    // The interval was not restarted, so the tick still lands on schedule.
+    await advance(1000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the interval when refresh and isBlocked change identity on every render', async () => {
+    const calls = jest.fn().mockResolvedValue({ ok: true });
+    const { rerender } = renderHook(
+      (n) => useAutoRefresh({
+        enabled: true,
+        refresh: () => calls(n),
+        isBlocked: () => false,
+        retryOnError: false,
+      }),
+      { initialProps: 0 },
+    );
+    await advance(AUTO_REFRESH_INTERVAL_MS - 1000);
+    rerender(1);
+    rerender(2);
+    await advance(1000);
+    expect(calls).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveBeenCalledWith(2);
+  });
+
+  it('does not update state when a refresh resolves after unmount', async () => {
+    consoleErrorSpy.mockClear();
+    let resolveRefresh;
+    const refresh = jest.fn().mockImplementation(() => new Promise((resolve) => {
+      resolveRefresh = resolve;
+    }));
+    const { unmount } = renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    unmount();
+    resolveRefresh({ ok: true });
+    await flushPromises();
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+  });
+
+  it('isStale is true after 60 s with no success while visible and false after a success', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true, skipped: true });
+    const { result } = renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_STALE_AFTER_MS - 1);
+    expect(result.current.isStale).toBe(false);
+    await advance(1);
+    expect(result.current.isStale).toBe(true);
+    refresh.mockResolvedValue({ ok: true });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(result.current.isStale).toBe(false);
+  });
+
+  it('isStale clock pauses while hidden', async () => {
+    const refresh = jest.fn().mockResolvedValue({ ok: true, skipped: true });
+    const { result } = renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_STALE_AFTER_MS - 10000);
+    setVisibility('hidden');
+    await advance(AUTO_REFRESH_STALE_AFTER_MS * 5);
+    expect(result.current.isStale).toBe(false);
+    setVisibility('visible');
+    await advance(9999);
+    expect(result.current.isStale).toBe(false);
+    await advance(1);
+    expect(result.current.isStale).toBe(true);
+  });
+
+  it('isStale is false when disabled', async () => {
+    const { result } = renderAutoRefresh({ enabled: false });
+    await advance(AUTO_REFRESH_STALE_AFTER_MS * 2);
+    expect(result.current.isStale).toBe(false);
+  });
+});
