@@ -48,45 +48,29 @@ describe('isRefreshBlocked', () => {
     expect(isRefreshBlocked()).toBe(true);
   });
 
-  it('is true while focus is in a text field inside the filters', () => {
-    document.body.innerHTML = '<div class="list-page-filters"><input id="search" /></div><button id="other"></button>';
-
-    document.getElementById('search').focus();
-    expect(isRefreshBlocked()).toBe(true);
-
-    document.getElementById('other').focus();
-    expect(isRefreshBlocked()).toBe(false);
-  });
-
-  it('is true while focus is in a textarea, select or editable element inside the filters', () => {
-    document.body.innerHTML = `<div class="list-page-filters">
-      <input id="date" type="date" />
-      <textarea id="notes"></textarea>
-      <select id="status"><option>A</option></select>
-      <div id="editable" contenteditable="true" tabindex="0"></div>
-    </div>`;
-
-    ['date', 'notes', 'status', 'editable'].forEach((id) => {
-      document.getElementById(id).focus();
-      expect(isRefreshBlocked()).toBe(true);
-    });
-  });
-
-  it('is false while focus rests on a button, link or checkbox inside the filters', () => {
+  it('is false while focus is in a field inside the filters', () => {
+    // The filters are not re-rendered by a data swap, and a refresh uses the applied filters
     document.body.innerHTML = `<div class="list-page-filters">
       <input id="search" />
+      <textarea id="notes"></textarea>
+      <select id="status"><option>A</option></select>
+      <div class="filter-select__control"><input id="select-input" type="text" /></div>
       <button id="search-button" type="submit">Search</button>
-      <button id="clear-button" type="button">Clear</button>
-      <a id="link" href="#x">Link</a>
-      <input id="check" type="checkbox" />
-      <input id="input-button" type="button" value="Go" />
     </div>`;
 
-    ['search-button', 'clear-button', 'link', 'check', 'input-button'].forEach((id) => {
+    ['search', 'notes', 'status', 'select-input', 'search-button'].forEach((id) => {
       document.getElementById(id).focus();
       expect(document.activeElement.id).toBe(id);
       expect(isRefreshBlocked()).toBe(false);
     });
+  });
+
+  it('is true while a filter dropdown is open, even with focus in the filters', () => {
+    document.body.innerHTML = `<div class="list-page-filters"><input id="search" /></div>
+      <div id="root"><div class="filter-select__dropdown"></div></div>`;
+
+    document.getElementById('search').focus();
+    expect(isRefreshBlocked()).toBe(true);
   });
 
   describe('pagination', () => {

@@ -53,6 +53,8 @@ const useAutoRefresh = ({
     let backedOff = false;
     let intervalId = null;
     let staleTimeoutId = null;
+    // Set when the stale threshold passed while a refresh was in flight
+    let staleDue = false;
     let visibleElapsed = 0;
     let visibleSince = null;
 
@@ -66,6 +68,7 @@ const useAutoRefresh = ({
     const scheduleStale = () => {
       clearTimeout(staleTimeoutId);
       staleTimeoutId = null;
+      staleDue = false;
       if (visibleSince === null) {
         return;
       }
@@ -74,10 +77,24 @@ const useAutoRefresh = ({
         AUTO_REFRESH_STALE_AFTER_MS - visibleElapsed - (Date.now() - visibleSince),
       );
       staleTimeoutId = setTimeout(() => {
-        if (!cancelled) {
-          setIsStale(true);
+        if (cancelled) {
+          return;
         }
+        // The threshold is two intervals, so it often falls due together with a tick; let the
+        // request decide instead of flashing "Paused" while it runs.
+        if (inFlight) {
+          staleDue = true;
+          return;
+        }
+        setIsStale(true);
       }, remaining);
+    };
+
+    const settleStale = () => {
+      if (staleDue) {
+        staleDue = false;
+        setIsStale(true);
+      }
     };
 
     // Restarts the stale clock; only time spent visible counts.
@@ -104,11 +121,16 @@ const useAutoRefresh = ({
         result = { ok: false, status: null };
       }
       inFlight = false;
-      if (cancelled || !result) {
+      if (cancelled) {
+        return;
+      }
+      if (!result) {
+        settleStale();
         return;
       }
       if (result.ok) {
         if (result.skipped) {
+          settleStale();
           return;
         }
         if (failureRef.current) {
@@ -120,6 +142,7 @@ const useAutoRefresh = ({
         markFresh();
         return;
       }
+      settleStale();
       failureRef.current = result.status === 401 ? 'auth' : 'other';
       setFailure(failureRef.current);
       if (!retryOnErrorRef.current) {

@@ -445,6 +445,74 @@ describe('useAutoRefresh', () => {
     expect(result.current.isStale).toBe(false);
   });
 
+  describe('when the stale timeout fires while a refresh is in flight', () => {
+    let resolvers;
+    let refresh;
+
+    // First success lands 5 s after its tick (at 35 s), so the stale timeout is due at 95 s,
+    // while the request started by the 90 s tick is still out.
+    const reachInFlightStaleTimeout = async (result) => {
+      await advance(AUTO_REFRESH_INTERVAL_MS);
+      await advance(5000);
+      resolvers.shift()({ ok: true });
+      await flushPromises();
+      await advance(AUTO_REFRESH_INTERVAL_MS - 5000);
+      resolvers.shift()({ ok: true, skipped: true });
+      await flushPromises();
+      await advance(AUTO_REFRESH_INTERVAL_MS);
+      expect(refresh).toHaveBeenCalledTimes(3);
+      await advance(5000);
+      expect(result.current.isStale).toBe(false);
+    };
+
+    beforeEach(() => {
+      resolvers = [];
+      refresh = jest.fn().mockImplementation(() => new Promise((resolve) => {
+        resolvers.push(resolve);
+      }));
+    });
+
+    it('never reports stale when that refresh succeeds', async () => {
+      const seen = [];
+      const { result } = renderHook((props) => {
+        const state = useAutoRefresh(props);
+        seen.push(state.isStale);
+        return state;
+      }, {
+        initialProps: {
+          enabled: true, refresh, isBlocked: () => false, retryOnError: false,
+        },
+      });
+
+      await reachInFlightStaleTimeout(result);
+      resolvers.shift()({ ok: true });
+      await flushPromises();
+
+      expect(result.current.isStale).toBe(false);
+      expect(seen).not.toContain(true);
+    });
+
+    it('reports stale once that refresh settles as skipped', async () => {
+      const { result } = renderAutoRefresh({ refresh });
+
+      await reachInFlightStaleTimeout(result);
+      resolvers.shift()({ ok: true, skipped: true });
+      await flushPromises();
+
+      expect(result.current.isStale).toBe(true);
+    });
+
+    it('reports stale once that refresh fails', async () => {
+      const { result } = renderAutoRefresh({ refresh });
+
+      await reachInFlightStaleTimeout(result);
+      resolvers.shift()({ ok: false, status: 500 });
+      await flushPromises();
+
+      expect(result.current.isStale).toBe(true);
+    });
+  });
+
   it('isStale clock pauses while hidden', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: true, skipped: true });
     const { result } = renderAutoRefresh({ refresh });

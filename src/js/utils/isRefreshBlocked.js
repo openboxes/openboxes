@@ -21,16 +21,10 @@ const BLOCKING_SELECTORS = [
   '.table-pagination-select__menu',
 ].join(', ');
 
-// Text-entry controls a data swap could interrupt. Focus resting on a button (Search, Clear)
-// after the user applied a filter must not hold the refresh back.
-const TEXT_ENTRY_SELECTOR = [
-  'input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"])',
-  'textarea',
-  'select',
-  '[contenteditable="true"]',
-].join(', ');
-
-const FILTERS_SELECTOR = '.list-page-filters';
+// Focus inside the filters is deliberately not a blocker: the filter form is not re-rendered
+// by a data swap, and a refresh uses the applied filters, not what is being typed. Blocking
+// on it would latch, because submitting with Enter or choosing a select option leaves focus
+// in the field.
 
 // The page-jump box in TablePagination; a remount would wipe what the user is typing
 const PAGE_JUMP_SELECTOR = '.table-pagination__current-page input';
@@ -40,13 +34,7 @@ const isRefreshBlocked = (root = document) => {
     return true;
   }
   const { activeElement } = root;
-  if (!activeElement || !activeElement.closest) {
-    return false;
-  }
-  if (activeElement.matches(PAGE_JUMP_SELECTOR)) {
-    return true;
-  }
-  return !!activeElement.closest(FILTERS_SELECTOR) && activeElement.matches(TEXT_ENTRY_SELECTOR);
+  return !!(activeElement && activeElement.matches && activeElement.matches(PAGE_JUMP_SELECTOR));
 };
 
 export default isRefreshBlocked;

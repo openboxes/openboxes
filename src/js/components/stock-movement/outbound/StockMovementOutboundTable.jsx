@@ -28,8 +28,6 @@ import { STOCK_MOVEMENT_URL, STOCK_TRANSFER_URL } from 'consts/applicationUrls';
 import DateFormat from 'consts/dateFormat';
 import RequisitionStatus from 'consts/requisitionStatus';
 import useOutboundListTableData from 'hooks/list-pages/outbound/useOutboundListTableData';
-import useAutoRefresh from 'hooks/list-pages/useAutoRefresh';
-import { readAutoRefreshPreference, writeAutoRefreshPreference } from 'utils/autoRefreshPreference';
 import ContextMenu from 'utils/ContextMenu';
 import isRefreshBlocked from 'utils/isRefreshBlocked';
 import { getShipmentTypeTooltip } from 'utils/list-utils';
@@ -64,23 +62,10 @@ const StockMovementOutboundTable = ({
     rejectRequest,
     rollbackRequest,
   } = useOutboundListTableData(filterParams);
-  const [autoRefreshOn, setAutoRefreshOn] = useState(readAutoRefreshPreference);
   // The timer callback must read the current loading flag, not the one from its own render
   const loadingRef = useRef(loading);
   loadingRef.current = loading;
-  const { lastUpdated, failure, isStale } = useAutoRefresh({
-    enabled: autoRefreshOn,
-    refresh: refreshInBackground,
-    isBlocked: () => loadingRef.current || isRefreshBlocked(),
-    retryOnError: false,
-    // Changes identity only when a fetch succeeds: marks the list fresh and restarts a
-    // backed-off timer
-    resumeSignal: tableData,
-  });
-  const onAutoRefreshChange = (on) => {
-    setAutoRefreshOn(on);
-    writeAutoRefreshPreference(on);
-  };
+  const isAutoRefreshBlocked = useCallback(() => loadingRef.current || isRefreshBlocked(), []);
   const [isOpenRejectionModal, setIsOpenRejectionModal] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const getStatusTooltip = (status) => translate(
@@ -425,11 +410,11 @@ const StockMovementOutboundTable = ({
             <span className="ml-1">{`(${tableData.totalCount})`}</span>
           </div>
           <AutoRefreshSwitch
-            checked={autoRefreshOn}
-            onChange={onAutoRefreshChange}
-            lastUpdated={lastUpdated}
-            failure={failure}
-            paused={isStale}
+            refresh={refreshInBackground}
+            isBlocked={isAutoRefreshBlocked}
+            // Changes identity only when a fetch succeeds: marks the list fresh and restarts
+            // a backed-off timer
+            resumeSignal={tableData}
           />
           <Button
             isDropdown

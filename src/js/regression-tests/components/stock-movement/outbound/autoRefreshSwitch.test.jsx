@@ -14,8 +14,22 @@ jest.mock('utils/apiClient', () => require('regression-tests/__mocks__/screenApi
 jest.mock('react-icons/all', () => new Proxy({}, { get: () => () => null }));
 jest.mock('hooks/list-pages/outbound/useOutboundListTableData', () => jest.fn());
 jest.mock('hooks/list-pages/useAutoRefresh', () => jest.fn());
+// Counts table renders; everything else is the real data table
+jest.mock('components/DataTable', () => {
+  const actual = jest.requireActual('components/DataTable');
+  // eslint-disable-next-line global-require
+  const ReactActual = require('react');
+  const renders = jest.fn();
+  const CountingDataTable = ReactActual.forwardRef((props, ref) => {
+    renders();
+    return ReactActual.createElement(actual.default, { ...props, ref });
+  });
+  CountingDataTable.renders = renders;
+  return { __esModule: true, default: CountingDataTable, TableCell: actual.TableCell };
+});
 
 /* eslint-disable import/first,import/order */
+import DataTable from 'components/DataTable';
 import StockMovementOutboundTable from 'components/stock-movement/outbound/StockMovementOutboundTable';
 import useOutboundListTableData from 'hooks/list-pages/outbound/useOutboundListTableData';
 import useAutoRefresh from 'hooks/list-pages/useAutoRefresh';
@@ -38,6 +52,7 @@ describe('Outbound list auto-refresh switch', () => {
   let tableData;
   let refreshInBackground;
   let hookState;
+  let setHookState;
   let loading;
 
   const tableHook = () => ({
@@ -60,7 +75,12 @@ describe('Outbound list auto-refresh switch', () => {
     refreshInBackground = jest.fn();
     loading = false;
     hookState = { lastUpdated: null, failure: null, isStale: false };
-    useAutoRefresh.mockImplementation(() => hookState);
+    // Holds the status in state of whichever component calls the hook, as the real hook does
+    useAutoRefresh.mockImplementation(() => {
+      const [state, setState] = React.useState(hookState);
+      setHookState = setState;
+      return state;
+    });
     useOutboundListTableData.mockImplementation(() => tableHook());
   });
 
@@ -70,6 +90,7 @@ describe('Outbound list auto-refresh switch', () => {
   });
 
   const lastHookArgs = () => useAutoRefresh.mock.calls[useAutoRefresh.mock.calls.length - 1][0];
+  const status = () => screen.getByTestId('auto-refresh-status');
 
   it('renders the switch off by default, next to its label', () => {
     renderTable();
@@ -91,6 +112,7 @@ describe('Outbound list auto-refresh switch', () => {
     fireEvent.click(screen.getByTestId('auto-refresh-switch'));
 
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('false');
+    expect(lastHookArgs().enabled).toBe(false);
   });
 
   it('reads the stored choice on mount', () => {
@@ -142,16 +164,45 @@ describe('Outbound list auto-refresh switch', () => {
   });
 
   it('blocks the refresh while a manual fetch is loading', () => {
-    renderTable();
+    const { rerender } = renderTable();
     const { isBlocked } = lastHookArgs();
     expect(isBlocked()).toBe(false);
 
     loading = true;
-    act(() => {
-      fireEvent.click(screen.getByTestId('auto-refresh-switch'));
-    });
+    rerender(
+      <Provider store={sessionStore()}>
+        <MemoryRouter>
+          <StockMovementOutboundTable
+            filterParams={{ direction: 'OUTBOUND' }}
+            isRequestsOpen={false}
+          />
+        </MemoryRouter>
+      </Provider>,
+    );
 
     expect(isBlocked()).toBe(true);
+  });
+
+  it('does not re-render the table when the refresh status changes', () => {
+    window.localStorage.setItem(STORAGE_KEY, 'true');
+    renderTable();
+    const rendersBefore = DataTable.renders.mock.calls.length;
+    expect(rendersBefore).toBeGreaterThan(0);
+
+    act(() => {
+      setHookState({ lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: null, isStale: false });
+    });
+    expect(status()).toHaveTextContent('Updated 09:10:05 AM');
+    act(() => {
+      setHookState({ lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: null, isStale: true });
+    });
+    expect(status()).toHaveTextContent('Paused');
+    act(() => {
+      setHookState({ lastUpdated: null, failure: 'other', isStale: true });
+    });
+    expect(status()).toHaveTextContent('Not updating');
+
+    expect(DataTable.renders.mock.calls.length).toBe(rendersBefore);
   });
 
   it('shows nothing about updates before the first successful refresh', () => {
@@ -161,15 +212,19 @@ describe('Outbound list auto-refresh switch', () => {
 
     expect(screen.queryByText(/Updated/)).toBeNull();
     expect(screen.queryByText('Not updating')).toBeNull();
+    expect(screen.queryByText('Paused')).toBeNull();
   });
 
-  it('shows when the list was last updated while the switch is on', () => {
+  it('shows when the list was last updated while the switch is on, outside the live region', () => {
     window.localStorage.setItem(STORAGE_KEY, 'true');
     hookState = { lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: null, isStale: false };
 
     renderTable();
 
-    expect(screen.getByText('Updated 09:10:05 AM')).toBeInTheDocument();
+    expect(screen.getAllByTestId('auto-refresh-status')).toHaveLength(1);
+    expect(status()).toHaveTextContent(/^Updated 09:10:05 AM$/);
+    expect(status()).not.toHaveAttribute('role');
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/);
   });
 
   it('uses a 12-hour clock with AM/PM for the afternoon', () => {
@@ -182,30 +237,37 @@ describe('Outbound list auto-refresh switch', () => {
   });
 
   it('hides the label while the switch is off', () => {
-    hookState = { lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: null, isStale: false };
+    hookState = { lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: 'other', isStale: true };
 
     renderTable();
 
+    expect(screen.queryByTestId('auto-refresh-status')).toBeNull();
     expect(screen.queryByText(/Updated/)).toBeNull();
+    expect(screen.queryByText('Paused')).toBeNull();
+    expect(screen.queryByText('Not updating')).toBeNull();
   });
 
-  it('says it is not updating when the refresh has backed off', () => {
+  it('announces that it is not updating when the refresh has backed off', () => {
     window.localStorage.setItem(STORAGE_KEY, 'true');
     hookState = { lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: 'other', isStale: false };
 
     renderTable();
 
-    expect(screen.getByText('Not updating')).toBeInTheDocument();
+    expect(screen.getAllByTestId('auto-refresh-status')).toHaveLength(1);
+    expect(status()).toHaveTextContent(/^Not updating$/);
+    expect(status()).toHaveAttribute('role', 'status');
     expect(screen.queryByText(/Updated/)).toBeNull();
   });
 
-  it('says it is paused when the list has not been refreshed for a while', () => {
+  it('announces that it is paused when the list has not been refreshed for a while', () => {
     window.localStorage.setItem(STORAGE_KEY, 'true');
     hookState = { lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: null, isStale: true };
 
     renderTable();
 
-    expect(screen.getByTestId('auto-refresh-status')).toHaveTextContent(/^Paused$/);
+    expect(screen.getAllByTestId('auto-refresh-status')).toHaveLength(1);
+    expect(status()).toHaveTextContent(/^Paused$/);
+    expect(status()).toHaveAttribute('role', 'status');
   });
 
   it('says paused even before the first refresh', () => {
@@ -214,7 +276,7 @@ describe('Outbound list auto-refresh switch', () => {
 
     renderTable();
 
-    expect(screen.getByText('Paused')).toBeInTheDocument();
+    expect(status()).toHaveTextContent(/^Paused$/);
   });
 
   it('prefers not updating over paused', () => {
@@ -223,26 +285,6 @@ describe('Outbound list auto-refresh switch', () => {
 
     renderTable();
 
-    expect(screen.getByTestId('auto-refresh-status')).toHaveTextContent(/^Not updating$/);
-  });
-
-  it('hides paused while the switch is off', () => {
-    hookState = { lastUpdated: null, failure: null, isStale: true };
-
-    renderTable();
-
-    expect(screen.queryByText('Paused')).toBeNull();
-  });
-
-  it('announces the status in one live region', () => {
-    window.localStorage.setItem(STORAGE_KEY, 'true');
-    hookState = { lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: null, isStale: false };
-
-    renderTable();
-
-    const status = screen.getAllByTestId('auto-refresh-status');
-    expect(status).toHaveLength(1);
-    expect(status[0]).toHaveAttribute('role', 'status');
-    expect(status[0]).toHaveTextContent('Updated 09:10:05 AM');
+    expect(status()).toHaveTextContent(/^Not updating$/);
   });
 });
