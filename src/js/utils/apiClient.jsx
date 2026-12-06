@@ -30,10 +30,28 @@ export function parseResponse(data) {
 
 export const handleSuccess = (response) => response;
 
+// Background requests (e.g. list auto-refresh) ask for quiet errors: no toasts, and the
+// login modal is opened only once so a timer cannot stack modals.
+let quietLoginShown = false;
+
+export const resetQuietErrorGuard = () => {
+  quietLoginShown = false;
+};
+
 export const handleError = (error) => {
   // If the client cancels the request before a response is returned, don't throw an error.
   // This can can occur, for example, if the user navigates very quickly through pages.
   if (axios.isCancel(error)) {
+    return Promise.reject(error);
+  }
+
+  if (error?.config?.quietErrors) {
+    if (error.response?.status === 401 && !quietLoginShown) {
+      quietLoginShown = true;
+      confirmAlert({
+        customUI: (props) => (<LoginModal {...props} />),
+      });
+    }
     return Promise.reject(error);
   }
 
