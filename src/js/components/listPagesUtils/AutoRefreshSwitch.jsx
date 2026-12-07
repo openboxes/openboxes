@@ -3,15 +3,25 @@ import React, { useState } from 'react';
 import { format } from 'date-fns';
 import PropTypes from 'prop-types';
 
+import Switch from 'components/form-elements/v2/Switch';
 import useAutoRefresh from 'hooks/list-pages/useAutoRefresh';
+import useTranslate from 'hooks/useTranslate';
 import { readAutoRefreshPreference, writeAutoRefreshPreference } from 'utils/autoRefreshPreference';
 import Translate from 'utils/Translate';
 
-// Owns the on/off choice and the refresh status, so that a status change re-renders only this
-// switch: re-rendering the table would remount its pagination bar and wipe what the user is
-// doing there.
-const AutoRefreshSwitch = ({ refresh, isBlocked, resumeSignal }) => {
-  const [checked, setChecked] = useState(readAutoRefreshPreference);
+const TITLE = {
+  id: 'react.default.autoRefresh.label',
+  defaultMessage: 'Auto-refresh',
+};
+
+// Switch for a list page that keeps its rows up to date in the background. Owns the on/off
+// choice and the refresh status, so that a status change re-renders only this switch:
+// re-rendering the table would remount its pagination bar and wipe what the user is doing there.
+const AutoRefreshSwitch = ({
+  storageKey, refresh, isBlocked, resumeSignal,
+}) => {
+  const translate = useTranslate();
+  const [checked, setChecked] = useState(() => readAutoRefreshPreference(storageKey));
   const { lastUpdated, failure, isStale } = useAutoRefresh({
     enabled: checked,
     refresh,
@@ -22,14 +32,14 @@ const AutoRefreshSwitch = ({ refresh, isBlocked, resumeSignal }) => {
 
   const onChange = (on) => {
     setChecked(on);
-    writeAutoRefreshPreference(on);
+    writeAutoRefreshPreference(storageKey, on);
   };
 
   const renderStateText = () => {
     if (failure) {
       return (
         <Translate
-          id="react.stockMovement.autoRefresh.notUpdating.label"
+          id="react.default.autoRefresh.notUpdating.label"
           defaultMessage="Not updating"
         />
       );
@@ -37,7 +47,7 @@ const AutoRefreshSwitch = ({ refresh, isBlocked, resumeSignal }) => {
     if (isStale) {
       return (
         <Translate
-          id="react.stockMovement.autoRefresh.paused.label"
+          id="react.default.autoRefresh.paused.label"
           defaultMessage="Paused"
         />
       );
@@ -63,7 +73,7 @@ const AutoRefreshSwitch = ({ refresh, isBlocked, resumeSignal }) => {
         {!stateText && lastUpdated && (
           <span className="ml-2 text-muted" data-testid="auto-refresh-status">
             <Translate
-              id="react.stockMovement.autoRefresh.updated.label"
+              id="react.default.autoRefresh.updated.label"
               defaultMessage="Updated"
             />
             {` ${format(lastUpdated, 'hh:mm:ss a')}`}
@@ -75,29 +85,22 @@ const AutoRefreshSwitch = ({ refresh, isBlocked, resumeSignal }) => {
 
   return (
     <div className="d-flex align-items-center ml-auto mr-3">
-      <div className="custom-control custom-switch">
-        <input
-          type="checkbox"
-          role="switch"
-          className="custom-control-input"
-          id="auto-refresh-switch"
-          data-testid="auto-refresh-switch"
-          checked={checked}
-          onChange={(event) => onChange(event.target.checked)}
-        />
-        <label className="custom-control-label" htmlFor="auto-refresh-switch">
-          <Translate
-            id="react.stockMovement.autoRefresh.label"
-            defaultMessage="Auto-refresh"
-          />
-        </label>
-      </div>
+      <Switch
+        value={checked}
+        onChange={onChange}
+        titles={{ checked: TITLE, unchecked: TITLE }}
+        role="switch"
+        aria-label={translate(TITLE.id, TITLE.defaultMessage)}
+        data-testid="auto-refresh-switch"
+      />
       {renderStatus()}
     </div>
   );
 };
 
 AutoRefreshSwitch.propTypes = {
+  // localStorage key under which the page remembers the choice
+  storageKey: PropTypes.string.isRequired,
   refresh: PropTypes.func.isRequired,
   isBlocked: PropTypes.func.isRequired,
   // Changes identity when a fetch succeeds

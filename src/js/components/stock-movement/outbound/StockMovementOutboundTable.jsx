@@ -1,6 +1,4 @@
-import React, {
-  useCallback, useMemo, useRef, useState,
-} from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 
 import PropTypes from 'prop-types';
 import { RiCloseFill } from 'react-icons/all';
@@ -20,9 +18,9 @@ import { Tooltip } from 'react-tippy';
 import DataTable, { TableCell } from 'components/DataTable';
 import DateCell from 'components/DataTable/DateCell';
 import Button from 'components/form-elements/Button';
+import AutoRefreshSwitch from 'components/listPagesUtils/AutoRefreshSwitch';
 import ShipmentIdentifier from 'components/stock-movement/common/ShipmentIdentifier';
 import RejectRequestModal from 'components/stock-movement/modals/RejectRequestModal';
-import AutoRefreshSwitch from 'components/stock-movement/outbound/AutoRefreshSwitch';
 import ActivityCode from 'consts/activityCode';
 import { STOCK_MOVEMENT_URL, STOCK_TRANSFER_URL } from 'consts/applicationUrls';
 import DateFormat from 'consts/dateFormat';
@@ -62,10 +60,7 @@ const StockMovementOutboundTable = ({
     rejectRequest,
     rollbackRequest,
   } = useOutboundListTableData(filterParams);
-  // The timer callback must read the current loading flag, not the one from its own render
-  const loadingRef = useRef(loading);
-  loadingRef.current = loading;
-  const isAutoRefreshBlocked = useCallback(() => loadingRef.current || isRefreshBlocked(), []);
+  const isAutoRefreshBlocked = () => loading || isRefreshBlocked();
   const [isOpenRejectionModal, setIsOpenRejectionModal] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const getStatusTooltip = (status) => translate(
@@ -410,6 +405,7 @@ const StockMovementOutboundTable = ({
             <span className="ml-1">{`(${tableData.totalCount})`}</span>
           </div>
           <AutoRefreshSwitch
+            storageKey="outboundList.autoRefresh"
             refresh={refreshInBackground}
             isBlocked={isAutoRefreshBlocked}
             // Changes identity only when a fetch succeeds: marks the list fresh and restarts

@@ -1,18 +1,16 @@
-export const AUTO_REFRESH_STORAGE_KEY = 'outboundList.autoRefresh';
-
 // Storage can be missing or throw (private mode, blocked site data); the switch then
 // simply starts off and the choice is not remembered.
-export const readAutoRefreshPreference = () => {
+export const readAutoRefreshPreference = (storageKey) => {
   try {
-    return window.localStorage.getItem(AUTO_REFRESH_STORAGE_KEY) === 'true';
+    return window.localStorage.getItem(storageKey) === 'true';
   } catch (e) {
     return false;
   }
 };
 
-export const writeAutoRefreshPreference = (on) => {
+export const writeAutoRefreshPreference = (storageKey, on) => {
   try {
-    window.localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, on ? 'true' : 'false');
+    window.localStorage.setItem(storageKey, on ? 'true' : 'false');
   } catch (e) {
     // The choice only lasts for this page view.
   }

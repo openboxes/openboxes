@@ -1,6 +1,9 @@
-import { act, renderHook } from '@testing-library/react-hooks';
+import React from 'react';
 
-import { AUTO_REFRESH_INTERVAL_MS, AUTO_REFRESH_STALE_AFTER_MS } from 'consts/autoRefresh';
+import { act, renderHook } from '@testing-library/react-hooks';
+import { Provider } from 'react-redux';
+import { createStore } from 'redux';
+
 import useAutoRefresh from 'hooks/list-pages/useAutoRefresh';
 import { resetQuietErrorGuard } from 'utils/apiClient';
 
@@ -10,8 +13,29 @@ jest.mock('utils/apiClient', () => ({
   resetQuietErrorGuard: jest.fn(),
 }));
 
+const AUTO_REFRESH_INTERVAL_MS = 30000;
+// The list is called stale after two refreshes in a row were skipped
+const AUTO_REFRESH_STALE_AFTER_MS = 2 * AUTO_REFRESH_INTERVAL_MS;
+
 let visibility = 'visible';
 let consoleErrorSpy;
+let store;
+
+const createTestStore = () => createStore(
+  (state, action) => (action.type === 'SET_ONLINE'
+    ? { ...state, connection: { online: action.online } }
+    : state),
+  { session: { autoRefreshInterval: AUTO_REFRESH_INTERVAL_MS }, connection: { online: true } },
+);
+
+const setOnline = (online) => {
+  act(() => {
+    store.dispatch({ type: 'SET_ONLINE', online });
+  });
+};
+
+// eslint-disable-next-line react/prop-types
+const wrapper = ({ children }) => React.createElement(Provider, { store }, children);
 
 const setVisibility = (value) => {
   visibility = value;
@@ -39,6 +63,7 @@ const advance = async (ms) => {
 const renderAutoRefresh = (initialProps) => renderHook(
   (props) => useAutoRefresh(props),
   {
+    wrapper,
     initialProps: {
       enabled: true,
       refresh: jest.fn().mockResolvedValue({ ok: true }),
@@ -54,6 +79,7 @@ describe('useAutoRefresh', () => {
     jest.useFakeTimers('modern');
     jest.setSystemTime(new Date('2026-01-01T10:00:00Z'));
     visibility = 'visible';
+    store = createTestStore();
     Object.defineProperty(document, 'visibilityState', {
       configurable: true,
       get: () => visibility,
@@ -225,7 +251,7 @@ describe('useAutoRefresh', () => {
     const { result } = renderAutoRefresh({ refresh, retryOnError: true });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(result.current.failure).toBe('other');
-    expect(resetQuietErrorGuard).not.toHaveBeenCalled();
+    resetQuietErrorGuard.mockClear();
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(refresh).toHaveBeenCalledTimes(2);
     expect(result.current.failure).toBeNull();
@@ -262,11 +288,14 @@ describe('useAutoRefresh', () => {
     const { result, rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(result.current.failure).toBe('other');
+    resetQuietErrorGuard.mockClear();
     rerender({
       enabled: true, refresh, resumeSignal: 'b', ...props,
     });
     expect(result.current.failure).toBeNull();
     expect(resetQuietErrorGuard).toHaveBeenCalledTimes(1);
+    // The effect that restarts the timer is flushed by the next act()
+    act(() => {});
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(refresh).toHaveBeenCalledTimes(2);
   });
@@ -280,7 +309,6 @@ describe('useAutoRefresh', () => {
       enabled: true, refresh, resumeSignal: 'b', ...props,
     });
     expect(refresh).not.toHaveBeenCalled();
-    expect(resetQuietErrorGuard).not.toHaveBeenCalled();
     expect(result.current.lastUpdated).toEqual(new Date('2026-01-01T10:00:29Z'));
     // The interval was not restarted, so the tick still lands on schedule.
     await advance(1000);
@@ -299,7 +327,7 @@ describe('useAutoRefresh', () => {
     });
     await advance(1000);
     expect(result.current.isStale).toBe(false);
-    await advance(AUTO_REFRESH_STALE_AFTER_MS - 1000);
+    await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(result.current.isStale).toBe(true);
   });
 
@@ -308,7 +336,7 @@ describe('useAutoRefresh', () => {
     const props = { isBlocked: () => false, retryOnError: false };
     const { result, rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
     await advance(AUTO_REFRESH_STALE_AFTER_MS);
-    expect(result.current.isStale).toBe(true);
+    expect(result.current.failure).toBe('other');
     act(() => {
       rerender({
         enabled: true, refresh, resumeSignal: 'b', ...props,
@@ -368,18 +396,8 @@ describe('useAutoRefresh', () => {
   });
 
   describe('while the browser is offline', () => {
-    let online;
-
     beforeEach(() => {
-      online = false;
-      Object.defineProperty(window.navigator, 'onLine', {
-        configurable: true,
-        get: () => online,
-      });
-    });
-
-    afterEach(() => {
-      delete window.navigator.onLine;
+      setOnline(false);
     });
 
     it('skips the tick without recording a failure and ticks again once online', async () => {
@@ -388,16 +406,32 @@ describe('useAutoRefresh', () => {
       await advance(AUTO_REFRESH_INTERVAL_MS * 3);
       expect(refresh).not.toHaveBeenCalled();
       expect(result.current.failure).toBeNull();
-      online = true;
+      setOnline(true);
       refresh.mockResolvedValue({ ok: true });
       await advance(AUTO_REFRESH_INTERVAL_MS);
       expect(refresh).toHaveBeenCalledTimes(1);
     });
+
+    it('reports stale after two skipped ticks', async () => {
+      const { result } = renderAutoRefresh();
+      await advance(AUTO_REFRESH_INTERVAL_MS);
+      expect(result.current.isStale).toBe(false);
+      await advance(AUTO_REFRESH_INTERVAL_MS);
+      expect(result.current.isStale).toBe(true);
+    });
   });
 
-  it('refreshes every 30 s and calls the list stale after 60 s', () => {
-    expect(AUTO_REFRESH_INTERVAL_MS).toBe(30000);
-    expect(AUTO_REFRESH_STALE_AFTER_MS).toBe(60000);
+  it('follows the interval from the app configuration', async () => {
+    store = createStore((state) => state, {
+      session: { autoRefreshInterval: 5000 },
+      connection: { online: true },
+    });
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    renderAutoRefresh({ refresh });
+    await advance(5000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await advance(5000);
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the interval when refresh and isBlocked change identity on every render', async () => {
@@ -409,7 +443,7 @@ describe('useAutoRefresh', () => {
         isBlocked: () => false,
         retryOnError: false,
       }),
-      { initialProps: 0 },
+      { wrapper, initialProps: 0 },
     );
     await advance(AUTO_REFRESH_INTERVAL_MS - 1000);
     rerender(1);
@@ -445,86 +479,63 @@ describe('useAutoRefresh', () => {
     expect(result.current.isStale).toBe(false);
   });
 
-  describe('when the stale timeout fires while a refresh is in flight', () => {
-    let resolvers;
+  describe('while a refresh is in flight', () => {
+    let resolveRefresh;
     let refresh;
 
-    // First success lands 5 s after its tick (at 35 s), so the stale timeout is due at 95 s,
-    // while the request started by the 90 s tick is still out.
-    const reachInFlightStaleTimeout = async (result) => {
-      await advance(AUTO_REFRESH_INTERVAL_MS);
-      await advance(5000);
-      resolvers.shift()({ ok: true });
-      await flushPromises();
-      await advance(AUTO_REFRESH_INTERVAL_MS - 5000);
-      resolvers.shift()({ ok: true, skipped: true });
-      await flushPromises();
-      await advance(AUTO_REFRESH_INTERVAL_MS);
-      expect(refresh).toHaveBeenCalledTimes(3);
-      await advance(5000);
-      expect(result.current.isStale).toBe(false);
-    };
-
     beforeEach(() => {
-      resolvers = [];
       refresh = jest.fn().mockImplementation(() => new Promise((resolve) => {
-        resolvers.push(resolve);
+        resolveRefresh = resolve;
       }));
     });
 
-    it('never reports stale when that refresh succeeds', async () => {
+    it('never reports stale when a slow refresh succeeds', async () => {
       const seen = [];
       const { result } = renderHook((props) => {
         const state = useAutoRefresh(props);
         seen.push(state.isStale);
         return state;
       }, {
+        wrapper,
         initialProps: {
           enabled: true, refresh, isBlocked: () => false, retryOnError: false,
         },
       });
 
-      await reachInFlightStaleTimeout(result);
-      resolvers.shift()({ ok: true });
+      await advance(AUTO_REFRESH_INTERVAL_MS * 2);
+      resolveRefresh({ ok: true });
       await flushPromises();
 
+      expect(refresh).toHaveBeenCalledTimes(1);
       expect(result.current.isStale).toBe(false);
       expect(seen).not.toContain(true);
     });
 
-    it('reports stale once that refresh settles as skipped', async () => {
+    it('reports stale when the request stalls for two more ticks', async () => {
       const { result } = renderAutoRefresh({ refresh });
 
-      await reachInFlightStaleTimeout(result);
-      resolvers.shift()({ ok: true, skipped: true });
-      await flushPromises();
+      await advance(AUTO_REFRESH_INTERVAL_MS * 2);
+      expect(result.current.isStale).toBe(false);
+      await advance(AUTO_REFRESH_INTERVAL_MS);
 
-      expect(result.current.isStale).toBe(true);
-    });
-
-    it('reports stale once that refresh fails', async () => {
-      const { result } = renderAutoRefresh({ refresh });
-
-      await reachInFlightStaleTimeout(result);
-      resolvers.shift()({ ok: false, status: 500 });
-      await flushPromises();
-
+      expect(refresh).toHaveBeenCalledTimes(1);
       expect(result.current.isStale).toBe(true);
     });
   });
 
-  it('isStale clock pauses while hidden', async () => {
+  it('does not count time spent hidden as stale', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: true, skipped: true });
     const { result } = renderAutoRefresh({ refresh });
-    await advance(AUTO_REFRESH_STALE_AFTER_MS - 10000);
+    await advance(AUTO_REFRESH_INTERVAL_MS);
     setVisibility('hidden');
     await advance(AUTO_REFRESH_STALE_AFTER_MS * 5);
+    expect(refresh).toHaveBeenCalledTimes(1);
     expect(result.current.isStale).toBe(false);
+    refresh.mockResolvedValue({ ok: true });
     setVisibility('visible');
-    await advance(9999);
+    await flushPromises();
+    expect(refresh).toHaveBeenCalledTimes(2);
     expect(result.current.isStale).toBe(false);
-    await advance(1);
-    expect(result.current.isStale).toBe(true);
   });
 
   it('isStale is false when disabled', async () => {

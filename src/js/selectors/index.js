@@ -139,6 +139,11 @@ export const getAutosaveMaxRetryDelay = createSelector(
   (session) => session.autosaveMaxRetryDelay,
 );
 
+export const getAutoRefreshInterval = createSelector(
+  [getSession],
+  (session) => session.autoRefreshInterval,
+);
+
 /**
  * LOCALIZE & TRANSLATION
  */

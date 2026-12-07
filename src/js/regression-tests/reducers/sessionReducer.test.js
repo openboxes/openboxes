@@ -59,6 +59,7 @@ describe('sessionReducer', () => {
           supportedActivities: ['MANAGE_INVENTORY'],
           isAutosaveEnabled: true,
           autosaveBatchSize: 10,
+          autoRefreshInterval: 10000,
           maxUploadFileSize: 1024,
           displayDateFormat: 'DD/MM/YYYY',
         }),
@@ -77,6 +78,7 @@ describe('sessionReducer', () => {
         pageSize: 25,
         supportedActivities: ['MANAGE_INVENTORY'],
         isAutosaveEnabled: true,
+        autoRefreshInterval: 10000,
         maxUploadFileSize: 1024,
         displayDateFormat: 'DD/MM/YYYY',
         loading: false,
@@ -104,6 +106,7 @@ describe('sessionReducer', () => {
         browserConnectionTimeout: 0,
         isAutosaveEnabled: false,
         cycleCountMaxSelectedProducts: 50,
+        autoRefreshInterval: 30000,
         maxUploadFileSize: 2097152,
       });
     });

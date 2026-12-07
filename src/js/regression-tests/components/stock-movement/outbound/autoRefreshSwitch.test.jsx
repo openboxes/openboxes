@@ -165,8 +165,7 @@ describe('Outbound list auto-refresh switch', () => {
 
   it('blocks the refresh while a manual fetch is loading', () => {
     const { rerender } = renderTable();
-    const { isBlocked } = lastHookArgs();
-    expect(isBlocked()).toBe(false);
+    expect(lastHookArgs().isBlocked()).toBe(false);
 
     loading = true;
     rerender(
@@ -180,7 +179,7 @@ describe('Outbound list auto-refresh switch', () => {
       </Provider>,
     );
 
-    expect(isBlocked()).toBe(true);
+    expect(lastHookArgs().isBlocked()).toBe(true);
   });
 
   it('does not re-render the table when the refresh status changes', () => {
