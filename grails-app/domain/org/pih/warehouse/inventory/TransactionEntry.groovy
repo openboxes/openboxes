@@ -32,7 +32,9 @@ class TransactionEntry implements Comparable, Serializable {
     }
     static constraints = {
         product(nullable: true)
-        inventoryItem(nullable: false)
+        inventoryItem(nullable: false, validator: { InventoryItem inventoryItem, TransactionEntry entry ->
+            entry.addsStockToTooLongLot() ? ['inventoryItem.lotNumberTooLong.error', inventoryItem.lotNumber, Constants.LOT_NUMBER_MAX_LENGTH] : true
+        })
         binLocation(nullable: true)
         quantity(nullable: false)
         reasonCode(nullable: true)
@@ -65,6 +67,18 @@ class TransactionEntry implements Comparable, Serializable {
 
     }
 
+
+    /**
+     * Lots longer than product_availability.lot_number fail product_availability insert.
+     * The maxSize constraint on InventoryItem only applies when the lot itself is saved,
+     * so lots that already exist in the database are blocked here from receiving more stock.
+     * Removing stock is still allowed so that such lots can be emptied.
+     */
+    boolean addsStockToTooLongLot(TransactionCode transactionCode = transaction?.transactionType?.transactionCode) {
+        return quantity > 0 &&
+                transactionCode in [TransactionCode.CREDIT, TransactionCode.INVENTORY] &&
+                inventoryItem?.exceedsLotNumberMaxLength()
+    }
 
     /**
      * Sort by the sort parameters of the parent transaction

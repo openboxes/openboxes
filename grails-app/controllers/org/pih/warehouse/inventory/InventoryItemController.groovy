@@ -29,6 +29,7 @@ import grails.core.GrailsApplication
 
 import java.text.DateFormat
 import java.text.SimpleDateFormat
+import util.ConfigHelper
 
 class InventoryItemController {
 
@@ -649,7 +650,6 @@ class InventoryItemController {
         log.info "Params " + params
         def itemInstance = InventoryItem.get(params.id)
         def productInstance = Product.get(params?.product?.id)
-        def date = grailsApplication.config.openboxes.expirationDate.minValue
         if (itemInstance) {
             if (params.version) {
                 def version = params.version.toLong()
@@ -678,13 +678,15 @@ class InventoryItemController {
                 return
             }
 
-            if (!itemInstance.hasErrors() && inventoryItemDataService.save(itemInstance)) {
+            if (!itemInstance.hasErrors() && itemInstance.validate() && inventoryItemDataService.save(itemInstance)) {
                 flash.message = "${warehouse.message(code: 'default.updated.message', args: [warehouse.message(code: 'inventoryItem.label', default: 'Inventory item'), itemInstance.id])}"
             } else {
+                itemInstance.discard()
                 flash.error = "${warehouse.message(code: 'default.not.updated.message', args: [warehouse.message(code: 'inventoryItem.label', default: 'Inventory item'), itemInstance.id])}"
+                flash.errors = itemInstance.errors
                 log.info "There were errors trying to save inventory item " + itemInstance?.errors
-                if (params.expirationDate < date) {
-                    flash.error = "This date is invalid. Please enter a date after ${date.getYear()+1900}."
+                if (itemInstance.errors.hasFieldErrors('expirationDate')) {
+                    flash.error = "This date is invalid. Please enter a date after ${ConfigHelper.minimumExpirationDate.format('yyyy')}."
                     redirect(controller: "inventoryItem", action: "showLotNumbers", id: productInstance?.id)
                     return
                 }
@@ -803,7 +805,8 @@ class InventoryItemController {
         if (InventoryItem && inventoryItem.save()) {
             flash.message = "${warehouse.message(code: 'default.created.message', args: [warehouse.message(code: 'inventoryItem.label'), params.id])}"
         } else {
-            flash.message = "${warehouse.message(code: 'default.not.created.message', args: [warehouse.message(code: 'inventoryItem.label')])}"
+            flash.error = "${warehouse.message(code: 'default.not.created.message', args: [warehouse.message(code: 'inventoryItem.label')])}"
+            flash.errors = inventoryItem.errors
         }
         redirect(action: 'showLotNumbers', params: ['product.id': inventoryItem?.product?.id])
     }

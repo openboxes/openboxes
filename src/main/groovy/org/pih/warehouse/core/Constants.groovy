@@ -165,6 +165,7 @@ class Constants {
     static final Integer DEFAULT_PAYMENT_PERCENT = 100
 
     static final String DEFAULT_LOT_NUMBER = "DEFAULT" // default product availability lot number
+    static final Integer LOT_NUMBER_MAX_LENGTH = 100 // limited by product_availability.lot_number
     static final String DEFAULT_BIN_LOCATION_NAME = "DEFAULT" // default product availability bin location name
 
     static final String PUTAWAY_ORDER = "PUTAWAY_ORDER"

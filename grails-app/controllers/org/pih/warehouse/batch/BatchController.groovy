@@ -10,7 +10,9 @@
 package org.pih.warehouse.batch
 
 import grails.core.GrailsApplication
+import grails.validation.ValidationException
 import org.apache.poi.poifs.filesystem.OfficeXmlFileException
+import org.pih.warehouse.CommandUtils
 import org.pih.warehouse.api.GenericApiService
 import org.pih.warehouse.core.Constants
 import org.pih.warehouse.core.DocumentService
@@ -190,6 +192,9 @@ class BatchController {
                 if (command.importNow) {
                     try {
                         dataImporter.importData(command)
+                    } catch (ValidationException e) {
+                        log.error("Unable to import data: " + e.message, e)
+                        CommandUtils.rejectWithErrorsOf(command.errors, e.errors)
                     } catch(Exception e) {
                         log.error("Unable to import data: " + e.message, e)
                         command.errors.reject(e.message)

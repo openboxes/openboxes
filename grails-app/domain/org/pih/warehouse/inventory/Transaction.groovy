@@ -171,6 +171,14 @@ class Transaction implements Comparable, Serializable {
     // Constraints
     static constraints = {
         transactionType(nullable: false)
+        transactionEntries(validator: { List<TransactionEntry> entries, Transaction transaction ->
+            TransactionEntry invalidEntry = entries?.find {
+                it.addsStockToTooLongLot(transaction.transactionType?.transactionCode)
+            }
+            return invalidEntry ?
+                    ['inventoryItem.lotNumberTooLong.error', invalidEntry.inventoryItem.lotNumber, Constants.LOT_NUMBER_MAX_LENGTH] :
+                    true
+        })
         transactionNumber(nullable: true, unique: true)
         createdBy(nullable: true)
         updatedBy(nullable: true)
