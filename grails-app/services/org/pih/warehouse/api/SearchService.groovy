@@ -17,6 +17,7 @@ class SearchService {
 
     def locationService
     def productAvailabilityService
+    def productLookupService
 
     def globalSearch(String identifier) {
         if (!identifier) return null
@@ -32,7 +33,7 @@ class SearchService {
     }
 
     private Product findProduct(String identifier) {
-        return Product.findByProductCode(identifier)
+        return productLookupService.findProductByCode(identifier, AuthService.currentLocation)
     }
 
     private Location findLocation(String identifier) {

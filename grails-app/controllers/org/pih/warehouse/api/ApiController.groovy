@@ -42,6 +42,7 @@ class ApiController {
     def megamenuService
     def messageSource
     def searchService
+    def productLookupService
     GitProperties gitProperties
 
     def login() {
@@ -327,7 +328,7 @@ class ApiController {
     }
 
     def barcodes() {
-        Product product = Product.findByProductCodeOrUpc(params.id, params.id)
+        Product product = productLookupService.findProductByCode(params.id, Location.get(session.warehouse?.id))
         if (!product) {
             throw new ApiException("Product ${params.id} not found")
             // FIXME We should be able to render a not found error here since the API specs
