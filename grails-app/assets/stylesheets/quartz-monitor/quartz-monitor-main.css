@@ -1,0 +1,47 @@
+/*
+ * Vendored from org.grails.plugins:quartz-monitor 1.3 (Apache-2.0); the plugin has no Grails 7 release.
+ * Source: github.com/jamescookie/quartz-monitor, tag v1.3 (commit 68301f252243). Changes: this header, and the status
+ * icon URLs point at the vendored images in images/quartz-monitor, which share this file's asset path.
+ * Full license text: src/main/resources/META-INF/licenses/quartz-monitor/LICENSE.txt
+ */
+#quartz-tooltip {
+    position: absolute;
+    border: 1px solid #333;
+    background: #f7f5d1;
+    padding: 2px 5px;
+    color: #333;
+    display: none;
+}
+
+#quartz-jobs .quartz-actions {
+    padding: 0;
+}
+#quartz-jobs .quartz-actions img {
+    padding: 1px 1px 0 3px;
+}
+#quartz-jobs .quartz-status {
+    padding-left: 25px;
+}
+#quartz-jobs .not-run {
+    background: url(not-run.gif) 5px 50% no-repeat;
+}
+#quartz-jobs .running {
+    background: url(running.gif) 5px 50% no-repeat;
+}
+#quartz-jobs .complete {
+    background: url(complete.gif) 5px 50% no-repeat;
+}
+#quartz-jobs .error {
+    background: url(error.gif) 5px 50% no-repeat;
+}
+.list {
+    clear: both;
+}
+#quartz-title {
+    position: relative;
+}
+#quartz-title img {
+    position: absolute;
+    top: -5px;
+    margin-left: 5px;
+}

@@ -1,26 +1,21 @@
-%{--\
-This is a copy of quartz/list template from the quartz-monitor-1.3
-Copied to modify it to link to the jobs/show action
+%{--
+Copy of quartz/list.gsp from quartz-monitor 1.3, which is vendored in org.pih.warehouse.quartzmonitor.
+Modified to link to the jobs/show action, to use the custom layout and the vendored assets, and to always show the
+trigger names (as quartz.monitor.showTriggerNames did on Grails 3). The ticking clock is left out.
+Full license text: src/main/resources/META-INF/licenses/quartz-monitor/LICENSE.txt
 --}%
 
 <%@ page import="org.quartz.Trigger" %>
 <html>
 <head>
 	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-	<g:set var="layoutName" value="${grailsApplication.config.quartz?.monitor?.layout}" />
-	<meta name="layout" content="${layoutName ?: 'main'}" />
+	<meta name="layout" content="custom" />
 	<title>Quartz Jobs</title>
-	<asset:javascript src="quartz-monitor.js"/>
-	<asset:stylesheet src="quartz-monitor.css"/>
-	<g:if test="${grailsApplication.config.getProperty("quartz.monitor.showCountdown", Boolean, true)}">
-		<asset:javascript src="jquery.countdown.js" />
-		<asset:javascript src="jquery.color.js" />
-		<asset:stylesheet src="jquery.countdown.css"/>
-	</g:if>
-	<g:if test="${grailsApplication.config.getProperty("quartz.monitor.showTickingClock", Boolean, true)}">
-		<asset:javascript src="jquery.clock.js" />
-		<asset:stylesheet src="jquery.clock.css" />
-	</g:if>
+	<asset:javascript src="quartz-monitor/quartz-monitor-main.js"/>
+	<asset:stylesheet src="quartz-monitor/quartz-monitor-main.css"/>
+	<asset:javascript src="quartz-monitor/jquery.countdown.js" />
+	<asset:javascript src="quartz-monitor/jquery.color.js" />
+	<asset:stylesheet src="quartz-monitor/jquery.countdown.css"/>
 </head>
 <body>
 <div class="nav">
@@ -30,10 +25,10 @@ Copied to modify it to link to the jobs/show action
 	<h1 id="quartz-title">
 		Quartz Jobs
 		<g:if test="${schedulerInStandbyMode}">
-			<a href="<g:createLink action="startScheduler"/>"><asset:image class="quartz-tooltip" data-tooltip="Start scheduler" src="play-all.png" /></a>
+			<a href="<g:createLink action="startScheduler"/>"><asset:image class="quartz-tooltip" data-tooltip="Start scheduler" src="quartz-monitor/play-all.png" /></a>
 		</g:if>
 		<g:else>
-			<a href="<g:createLink action="stopScheduler"/>"><asset:image class="quartz-tooltip" data-tooltip="Pause scheduler" src="pause-all.png" /></a>
+			<a href="<g:createLink action="stopScheduler"/>"><asset:image class="quartz-tooltip" data-tooltip="Pause scheduler" src="quartz-monitor/pause-all.png" /></a>
 		</g:else>
 	</h1>
 	<g:if test="${flash.message}">
@@ -47,9 +42,7 @@ Copied to modify it to link to the jobs/show action
 			<thead>
 			<tr>
 				<th>Name</th>
-				<g:if test="${grailsApplication.config.quartz.monitor.showTriggerNames}">
-					<th>Trigger Name</th>
-				</g:if>
+				<th>Trigger Name</th>
 				<th>Last Run</th>
 				<th class="quartz-to-hide">Result</th>
 				<th>Next Scheduled Run</th>
@@ -60,9 +53,7 @@ Copied to modify it to link to the jobs/show action
 			<g:each in="${jobs}" status="i" var="job">
 				<tr class="${(i % 2) == 0 ? 'odd' : 'even'}">
 					<td><g:link controller="jobs" action="show" id="${job.name}">${job.name}</g:link></td>
-					<g:if test="${grailsApplication.config.quartz.monitor.showTriggerNames}">
-						<td>${job.trigger?.name}</td>
-					</g:if>
+					<td>${job.trigger?.name}</td>
 					<g:set var="tooltip">${(job.error ? "Job threw exception: " + job.error + ". " : "") + (job.duration >= 0 ? "Job ran in: " + job.duration + "ms" : "")}</g:set>
 					<td class="quartz-tooltip quartz-status ${job.status?:"not-run"}" data-tooltip="${tooltip}">${job.lastRun}</td>
 					<td class="quartz-to-hide">${tooltip}</td>
@@ -75,20 +66,20 @@ Copied to modify it to link to the jobs/show action
 					<td class="quartz-actions">
 						<g:if test="${job.status != 'running'}">
 							<g:if test="${job.trigger}">
-								<a href="<g:createLink action="stop" params="[jobName:job.name, triggerName:job.trigger.name, triggerGroup:job.trigger.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Stop job from running again" src="stop.png"/></a>
+								<a href="<g:createLink action="stop" params="[jobName:job.name, triggerName:job.trigger.name, triggerGroup:job.trigger.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Stop job from running again" src="quartz-monitor/stop.png"/></a>
 								<g:if test="${job.triggerStatus == Trigger.TriggerState.PAUSED}">
-									<a href="<g:createLink action="resume" params="[jobName:job.name, jobGroup:job.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Resume job schedule" src="resume.png"/></a>
+									<a href="<g:createLink action="resume" params="[jobName:job.name, jobGroup:job.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Resume job schedule" src="quartz-monitor/resume.png"/></a>
 								</g:if>
 								<g:elseif test="${job.trigger.mayFireAgain()}">
-									<a href="<g:createLink action="pause" params="[jobName:job.name, jobGroup:job.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Pause job schedule" src="pause.png"/></a>
+									<a href="<g:createLink action="pause" params="[jobName:job.name, jobGroup:job.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Pause job schedule" src="quartz-monitor/pause.png"/></a>
 								</g:elseif>
 							</g:if>
 							<g:else>
-								<a href="<g:createLink action="start" params="[jobName:job.name, jobGroup:job.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Start job schedule" src="start.png"/></a>
+								<a href="<g:createLink action="start" params="[jobName:job.name, jobGroup:job.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Start job schedule" src="quartz-monitor/start.png"/></a>
 							</g:else>
-							<a href="<g:createLink action="runNow" params="[jobName:job.name, jobGroup:job.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Run now" src="run.png"/></a>
+							<a href="<g:createLink action="runNow" params="[jobName:job.name, jobGroup:job.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Run now" src="quartz-monitor/run.png"/></a>
 							<g:if test="${job.trigger instanceof org.quartz.CronTrigger}">
-								<a href="<g:createLink action="editCronTrigger" params="[triggerName:job.trigger.name, triggerGroup:job.trigger.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Reschedule" src="reschedule.png"/></a>
+								<a href="<g:createLink action="editCronTrigger" params="[triggerName:job.trigger.name, triggerGroup:job.trigger.group]"/>"><asset:image class="quartz-tooltip" data-tooltip="Reschedule" src="quartz-monitor/reschedule.png"/></a>
 							</g:if>
 						</g:if>
 					</td>
