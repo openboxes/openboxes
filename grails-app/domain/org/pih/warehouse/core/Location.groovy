@@ -105,11 +105,18 @@ class Location implements Comparable<Location>, java.io.Serializable {
         parentLocation(nullable: true)
         zone(nullable: true)
         bgColor(nullable: true, validator: { bgColor, obj ->
+            if (bgColor && !bgColor.matches(/[0-9A-F]{6}/)) {
+                return ['invalid.format']
+            }
             def fgColor = obj.properties['fgColor']
             if (fgColor == null) return true
             bgColor != fgColor ? true : ['invalid.matchingcolor']
         })
-        fgColor(nullable: true)
+        fgColor(nullable: true, validator: { fgColor ->
+            if (fgColor && !fgColor.matches(/[0-9A-F]{6}/)) {
+                return ['invalid.format']
+            }
+        })
         logo(nullable: true, maxSize: 10485760) // 10 MBs
         manager(nullable: true)
         inventory(nullable: true)
@@ -134,6 +141,18 @@ class Location implements Comparable<Location>, java.io.Serializable {
     static transients = ["managedLocally", "status", "approvalRequired", "locationPurpose", "disableRefresh"]
 
     String toString() { return this.name }
+
+    void setBgColor(String color) {
+        this.bgColor = normalizeColor(color)
+    }
+
+    void setFgColor(String color) {
+        this.fgColor = normalizeColor(color)
+    }
+
+    private static String normalizeColor(String color) {
+        return color?.trim()?.replaceFirst('^#', '')?.toUpperCase() ?: null
+    }
 
     /**
      * Compares location by sort order and name.

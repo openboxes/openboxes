@@ -95,18 +95,6 @@ class LocationController {
                 params.supportedActivities = supportedActivities?.empty ? [ActivityCode.NONE.id] : supportedActivities
             }
 
-            List<String> invalidColorFields = []
-            ['bgColor', 'fgColor'].each { String field ->
-                String color = params[field]?.toString()?.trim()
-                if (color) {
-                    if (color.matches(/#?[0-9A-Fa-f]{6}/)) {
-                        params[field] = color.replaceFirst('^#', '').toUpperCase()
-                    } else {
-                        invalidColorFields << field
-                    }
-                }
-            }
-
             locationInstance.properties = params
 
             if (!locationInstance.id && !locationInstance.organization) {
@@ -117,14 +105,7 @@ class LocationController {
                 }
             }
 
-            boolean valid = locationInstance.validate()
-            // validate() resets the errors, so the color errors can only be added after it
-            invalidColorFields.each { String field ->
-                locationInstance.errors.rejectValue(field, "location.color.invalid.message", [params[field]] as Object[],
-                        "{0} is not a valid color. Use a six-digit hex code, with or without a leading #")
-            }
-
-            if (valid && !locationInstance.hasErrors()) {
+            if (locationInstance.validate() && !locationInstance.hasErrors()) {
                 try {
                     if (locationInstance?.address?.validate() && !locationInstance?.address?.hasErrors()) {
                         locationInstance.address.save()
@@ -160,12 +141,9 @@ class LocationController {
                     return
                 }
             } else {
-                // Refresh to avoid saving binded, not validated data to the persisted object
-                // Refresh only if editing, not creating a brand new location, thus if has id
+                // Discard to avoid saving binded, not validated data, the form keeps the values the user entered
                 if (locationInstance?.id) {
-                    locationInstance.refresh()
-                    // refresh() keeps GORM's change tracking, so the flush at commit would validate again and drop these errors
-                    locationInstance.trackChanges()
+                    locationInstance.discard()
                 }
                 render(view: "edit", model: [locationInstance: locationInstance])
                 return

@@ -267,11 +267,11 @@
                                     <label for="bgColor"><warehouse:message
                                             code="location.bgColor.label"/></label>
                                 </td>
-                                <td valign="top" class="value">
+                                <td valign="top" class="value ${hasErrors(bean: locationInstance, field: 'bgColor', 'errors')}">
                                     <g:textField name="bgColor"
                                                  value="${locationInstance?.bgColor}"
                                                  class="text" size="10"/>
-                                    <input type="color" class="color-swatch" data-target="bgColor"
+                                    <input type="color" class="color-swatch" data-target="bgColor" value="#ffffff"
                                            aria-label="${warehouse.message(code: 'location.bgColor.label')}"
                                            style="vertical-align: middle;"/>
                                 </td>
@@ -281,11 +281,11 @@
                                     <label for="fgColor"><warehouse:message
                                             code="location.fgColor.label"/></label>
                                 </td>
-                                <td valign="top" class="value">
+                                <td valign="top" class="value ${hasErrors(bean: locationInstance, field: 'fgColor', 'errors')}">
                                     <g:textField name="fgColor"
                                                  value="${locationInstance?.fgColor}"
                                                  class="text" size="10"/>
-                                    <input type="color" class="color-swatch" data-target="fgColor"
+                                    <input type="color" class="color-swatch" data-target="fgColor" value="#000000"
                                            aria-label="${warehouse.message(code: 'location.fgColor.label')}"
                                            style="vertical-align: middle;"/>
                                 </td>
@@ -295,10 +295,10 @@
                                     <label for="sortOrder"><warehouse:message
                                             code="location.sortOrder.label"/></label>
                                 </td>
-                                <td valign="top" class="value">
-                                    <g:textField name="sortOrder"
-                                                 value="${locationInstance?.sortOrder}"
-                                                 class="text" size="10"/>
+                                <td valign="top" class="value ${hasErrors(bean: locationInstance, field: 'sortOrder', 'errors')}">
+                                    <g:field type="number" name="sortOrder" step="1"
+                                             value="${locationInstance?.sortOrder}"
+                                             class="text" size="10"/>
                                 </td>
                             </tr>
                             <tr class="prop">
@@ -729,7 +729,9 @@
       var textField = $("#" + swatch.data("target"));
       var syncSwatch = function () {
         var hex = $.trim(textField.val() || "").replace(/^#/, "");
-        if (/^[0-9A-Fa-f]{6}$/.test(hex)) {
+        if (!hex) {
+          swatch.val(swatch.prop("defaultValue"));
+        } else if (/^[0-9A-Fa-f]{6}$/.test(hex)) {
           swatch.val("#" + hex.toLowerCase());
         }
       };
