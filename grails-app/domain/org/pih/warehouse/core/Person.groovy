@@ -10,6 +10,7 @@
 package org.pih.warehouse.core
 
 import grails.util.Holders
+import org.apache.commons.lang.WordUtils
 import util.StringUtil
 
 
@@ -72,15 +73,16 @@ class Person implements Comparable, Serializable {
     }
 
     String getName() {
+        String fullName = name ?: buildFullName()
         Boolean anonymize = Holders.config.getProperty("openboxes.anonymize.enabled", Boolean.class, Boolean.FALSE)
         if (anonymize) {
-            return "$firstName $lastInitial"
+            return WordUtils.initials(fullName)
         }
-        return name ?: buildFullName()
+        return fullName
     }
 
     String buildFullName() {
-        return "$firstName $lastName"
+        return "${firstName?.trim()} ${lastName?.trim()}"
     }
 
     static Person findByNameOrEmail(String searchTerm) {

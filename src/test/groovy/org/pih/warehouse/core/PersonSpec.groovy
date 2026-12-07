@@ -66,7 +66,8 @@ class PersonSpec extends Specification implements DomainUnitTest<Person> {
         where:
         firstName | lastName | anonymize || expectedName
         'fname'   |  'lname' | false     || 'fname lname'
-        'fname'   |  'lname' | true      || 'fname l'
+        ' fname ' | ' lname' | false     || 'fname lname'
+        'fname'   |  'lname' | true      || 'fl'
     }
 
     void 'Person.toString() should return correct for #firstName #lastName'() {
@@ -82,7 +83,7 @@ class PersonSpec extends Specification implements DomainUnitTest<Person> {
         where:
         firstName | lastName | anonymize || expectedToString
         'fname'   |  'lname' | false     || 'fname lname'
-        'fname'   |  'lname' | true      || 'fname l'
+        'fname'   |  'lname' | true      || 'fl'
     }
 
     void 'Person.toJson() should return as expected'(){
@@ -106,6 +107,6 @@ class PersonSpec extends Specification implements DomainUnitTest<Person> {
         where:
         id  | firstName | lastName | email     | anonymize || expectedId | expectedName  | expectedFirstName | expectedLastName | expectedEmail | expectedUsername
         1   | 'fname'   | 'lname'  | 'a@a.com' | false     || '1'        | 'fname lname' | 'fname'           | 'lname'          | 'a@a.com'     | null
-        1   | 'fname'   | 'lname'  | 'a@a.com' | true      || '1'        | 'fname l'     | 'fname'           | 'l'              | '*******'     | null
+        1   | 'fname'   | 'lname'  | 'a@a.com' | true      || '1'        | 'fl'          | 'fname'           | 'l'              | '*******'     | null
     }
 }

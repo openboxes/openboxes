@@ -16,17 +16,10 @@
 
     <changeSet author="slib" id="041220261300-1">
         <preConditions onFail="MARK_RAN">
-            <and>
-                <columnExists tableName="person" columnName="name"/>
-                <not>
-                    <sqlCheck expectedResult="0">
-                        SELECT COUNT(*) FROM person WHERE name IS NULL
-                    </sqlCheck>
-                </not>
-            </and>
+            <columnExists tableName="person" columnName="name"/>
         </preConditions>
         <sql>
-            UPDATE person SET name = CONCAT_WS(' ', first_name, last_name) WHERE name IS NULL;
+            UPDATE person SET name = CONCAT_WS(' ', TRIM(first_name), TRIM(last_name)) WHERE name IS NULL;
         </sql>
     </changeSet>
 
