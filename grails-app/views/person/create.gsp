@@ -63,6 +63,15 @@
 
 	                            <tr class="prop">
 	                                <td valign="top" class="name">
+	                                    <label for="title"><warehouse:message code="person.title.label" default="Title" /></label>
+	                                </td>
+	                                <td valign="top" class="value ${hasErrors(bean: personInstance, field: 'title', 'errors')}">
+	                                    <g:textField name="title" value="${personInstance?.title}" />
+	                                </td>
+	                            </tr>
+
+	                            <tr class="prop">
+	                                <td valign="top" class="name">
 	                                    <label for="email"><warehouse:message code="person.email.label" default="Email" /></label>
 	                                </td>
 	                                <td valign="top" class="value ${hasErrors(bean: personInstance, field: 'email', 'errors')}">

@@ -56,6 +56,13 @@
                         </tr>
 
                         <tr class="prop">
+                            <td valign="top" class="name"><warehouse:message code="person.title.label" default="Title" /></td>
+
+                            <td valign="top" class="value">${fieldValue(bean: personInstance, field: "title")}</td>
+
+                        </tr>
+
+                        <tr class="prop">
                             <td valign="top" class="name"><warehouse:message code="person.email.label" default="Email" /></td>
 
                             <td valign="top" class="value">${fieldValue(bean: personInstance, field: "email")}</td>

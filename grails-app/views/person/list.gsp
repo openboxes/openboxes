@@ -43,6 +43,8 @@
 
                                 <g:sortableColumn property="lastName" title="${warehouse.message(code: 'default.name.label')}" params="${params}" />
 
+                                <g:sortableColumn property="title" title="${warehouse.message(code: 'person.title.label')}" params="${params}" />
+
                                 <g:sortableColumn property="type" title="${warehouse.message(code: 'person.type.label')}" params="${params}" />
 
                                 <g:sortableColumn property="email" title="${warehouse.message(code: 'person.email.label')}" params="${params}" />
@@ -67,6 +69,8 @@
                                         ${fieldValue(bean: personInstance, field: "name")}
                                     </g:link>
                                 </td>
+
+                                <td>${fieldValue(bean: personInstance, field: "title")}</td>
 
                                 <td>
                                     ${warehouse.message(code: (personInstance.class.simpleName.toLowerCase() + '.label'))}

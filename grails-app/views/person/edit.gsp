@@ -75,6 +75,14 @@
 	                                    <g:textField name="lastName" value="${personInstance?.lastName}" />
 	                                </td>
 	                            </tr>
+	                            <tr class="prop">
+	                                <td valign="top" class="name">
+	                                  <label for="title"><warehouse:message code="person.title.label" default="Title" /></label>
+	                                </td>
+	                                <td valign="top" class="value ${hasErrors(bean: personInstance, field: 'title', 'errors')}">
+	                                    <g:textField name="title" value="${personInstance?.title}" />
+	                                </td>
+	                            </tr>
 
 	                            <tr class="prop">
 	                                <td valign="top" class="name">
