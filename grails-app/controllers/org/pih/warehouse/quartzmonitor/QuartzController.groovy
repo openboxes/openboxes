@@ -1,12 +1,13 @@
 // Vendored from org.grails.plugins:quartz-monitor 1.3 (Apache-2.0); the plugin has no Grails 7 release.
 // Source: github.com/jamescookie/quartz-monitor, tag v1.3 (commit 68301f252243). Changes: the package; actions are
-// methods instead of closures.
+// methods instead of closures; the last run of a job is looked up by its JobKey instead of its trigger name.
 // Full license text: src/main/resources/META-INF/licenses/quartz-monitor/LICENSE.txt
 package org.pih.warehouse.quartzmonitor
 
 import static org.quartz.impl.matchers.GroupMatcher.jobGroupEquals
 
 import org.quartz.CronTrigger
+import org.quartz.JobKey
 import org.quartz.Scheduler
 import org.quartz.Trigger
 import org.quartz.TriggerKey
@@ -30,7 +31,7 @@ class QuartzController {
                 List<Trigger> triggers = quartzScheduler.getTriggersOfJob(jobKey)
                 if (triggers) {
                     triggers.each {trigger ->
-                        def currentJob = createJob(jobGroup, jobName, jobsList, trigger.key.name)
+                        def currentJob = createJob(jobGroup, jobName, jobsList)
                         currentJob.trigger = trigger
                         def state = quartzScheduler.getTriggerState(trigger.key)
                         currentJob.triggerStatus = Trigger.TriggerState.find {
@@ -45,8 +46,8 @@ class QuartzController {
         [jobs: jobsList, now: new Date(), schedulerInStandbyMode: quartzScheduler.isInStandbyMode()]
     }
 
-    private createJob(String jobGroup, String jobName, List jobsList, String triggerName = "") {
-        def currentJob = [group: jobGroup, name: jobName] + (QuartzMonitorJobFactory.jobRuns[triggerName] ?: [:])
+    private createJob(String jobGroup, String jobName, List jobsList) {
+        def currentJob = [group: jobGroup, name: jobName] + (QuartzMonitorJobFactory.jobRuns[new JobKey(jobName, jobGroup)] ?: [:])
         jobsList << currentJob
         return currentJob
     }

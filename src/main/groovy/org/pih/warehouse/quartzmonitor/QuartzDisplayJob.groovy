@@ -1,6 +1,7 @@
 // Vendored from org.grails.plugins:quartz-monitor 1.3 (Apache-2.0); the plugin has no Grails 7 release.
 // Source: github.com/jamescookie/quartz-monitor, tag v1.3 (commit 68301f252243). Changes: the package; no Hibernate
-// session flush; the job description is no longer used as the display name.
+// session flush; the job description is no longer used as the display name; the map of the run is not cleared, as
+// QuartzMonitorJobFactory passes a new one for every run.
 // Full license text: src/main/resources/META-INF/licenses/quartz-monitor/LICENSE.txt
 package org.pih.warehouse.quartzmonitor
 
@@ -22,7 +23,6 @@ class QuartzDisplayJob implements Job {
     }
 
     void execute(final JobExecutionContext context) throws JobExecutionException {
-        jobDetails.clear()
         jobDetails.lastRun = new Date()
         jobDetails.status = "running"
         long start = System.currentTimeMillis()
