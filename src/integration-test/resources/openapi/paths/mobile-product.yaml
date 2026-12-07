@@ -16,6 +16,30 @@
         $ref: ../components/responses.yaml#/StubSuccess
       default:
         $ref: ../components/responses.yaml#/Error
+/api/mobile/products/lookup:
+  get:
+    operationId: mobileProductApi_lookup
+    summary: Products a scanned code identifies
+    description: Returns every product whose product code, inventory level identifier (in the current facility)
+      or UPC exactly equals the code, highest priority first. An unknown code returns an empty list.
+    tags:
+    - Mobile Product
+    x-doc-status: curated
+    x-openboxes-controller: mobileProductApi
+    x-openboxes-action: lookup
+    x-openboxes-source: explicit
+    parameters:
+    - name: code
+      in: query
+      description: The scanned or typed code, e.g. a product code, UPC or full printed part number.
+      schema:
+        type: string
+      required: true
+    responses:
+      '200':
+        $ref: ../components/responses.yaml#/StubSuccess
+      default:
+        $ref: ../components/responses.yaml#/Error
 /api/mobile/products/search:
   get:
     operationId: mobileProductApi_search

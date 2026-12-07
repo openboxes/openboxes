@@ -28,6 +28,7 @@ class MobileProductApiController extends BaseDomainApiController {
 
     def zebraService
     def productService
+    def productLookupService
     def documentService
     GrailsApplication grailsApplication
     def productAvailabilityService
@@ -184,9 +185,13 @@ class MobileProductApiController extends BaseDomainApiController {
     def search() {
         JSONObject jsonObject = request.JSON
 
+        // Products the value identifies exactly (product code, inventory level identifier, upc) come first
+        String value = jsonObject?.value instanceof String ? jsonObject.value : null
+        List exactMatches = productLookupService.findProductsByCode(value, Location.get(session.warehouse?.id))
+
         def minLength = grailsApplication.config.openboxes.typeahead.minLength
         if (jsonObject?.value?.size() < minLength) {
-            render([data: []] as JSON)
+            render([data: exactMatches] as JSON)
             return
         }
 
@@ -198,7 +203,16 @@ class MobileProductApiController extends BaseDomainApiController {
             // manufacturer prefix is found. A value that finds products by prefix keeps exactly those results.
             products = productService.searchProducts(terms, [], false, true)
         }
-        render([data: products?.unique()] as JSON)
+        render([data: (exactMatches + (products ?: [])).unique(false) { it.id }] as JSON)
+    }
+
+    /**
+     * Resolves a scanned code to every product it identifies, using the same rules as all other scan lookups.
+     * Responds with an empty list (not an error) when the code identifies no product.
+     */
+    def lookup() {
+        List products = productLookupService.findProductsByCode(params.code, Location.get(session.warehouse?.id))
+        render([data: products] as JSON)
     }
 
     /**
