@@ -15,6 +15,7 @@ import org.pih.warehouse.core.parser.EnumParser
 import org.pih.warehouse.exporter.BulkDataExportComponentResolver
 import org.pih.warehouse.exporter.BulkDataWriter
 import org.pih.warehouse.exporter.CsvWriter
+import org.pih.warehouse.exporter.ExcelStyleConfigResolver
 import org.pih.warehouse.exporter.ExcelWriter
 
 @Unroll
@@ -101,7 +102,8 @@ class BulkDataImportExportConfigurerSpec extends Specification {
         return [
                 new CsvWriter(context, resolver, defaultTypeFormatter, MessageLocalizerStub.MESSAGE_LOCALIZER_STUB),
                 new ExcelWriter(context, resolver, defaultTypeFormatter, new DoubleParser(),
-                        MessageLocalizerStub.MESSAGE_LOCALIZER_STUB, Stub(SessionManager), Stub(ConfigService)),
+                        MessageLocalizerStub.MESSAGE_LOCALIZER_STUB, Stub(SessionManager), Stub(ConfigService),
+                        Stub(ExcelStyleConfigResolver)),
         ]
     }
 

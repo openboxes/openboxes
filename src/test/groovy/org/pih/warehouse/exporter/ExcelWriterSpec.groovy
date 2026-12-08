@@ -8,6 +8,8 @@ import org.apache.poi.ss.usermodel.Cell
 import org.apache.poi.ss.usermodel.CellStyle
 import org.apache.poi.ss.usermodel.CellType
 import org.apache.poi.ss.usermodel.DateUtil
+import org.apache.poi.ss.usermodel.IndexedColors
+import org.apache.poi.ss.usermodel.PatternFormatting
 import org.apache.poi.ss.usermodel.Row
 import org.apache.poi.ss.usermodel.Sheet
 import org.apache.poi.ss.usermodel.VerticalAlignment
@@ -49,6 +51,9 @@ class ExcelWriterSpec extends Specification {
     @Shared
     ConfigService configServiceStub
 
+    // Tests can add to this to override the default config of an ExcelStyle. Keyed on the full property name.
+    Map<String, Object> styleOverrides = [:]
+
     // Tests can override this to change the timezone of the requesting user.
     TimeZone userTimezone = USER_TIMEZONE
 
@@ -66,6 +71,7 @@ class ExcelWriterSpec extends Specification {
 
         configServiceStub = Stub(ConfigService) {
             getProperty("openboxes.export.defaultSheetName") >> "Sheet1"
+            getProperty(_ as String, _ as Class) >> { String property, Class type -> styleOverrides[property] }
         }
 
         writer = new ExcelWriter(
@@ -76,7 +82,9 @@ class ExcelWriterSpec extends Specification {
                 new DoubleParser(),
                 MessageLocalizerStub.MESSAGE_LOCALIZER_STUB,
                 sessionManagerStub,
-                configServiceStub)
+                configServiceStub,
+                // Use a real resolver so that we can test that the writer applies the style overrides.
+                new ExcelStyleConfigResolver(configServiceStub))
     }
 
     void cleanup() {
@@ -777,6 +785,90 @@ class ExcelWriterSpec extends Specification {
         scenario                  | multiLineText
         "line breaks in"          | "A\nB"
         "too wide for the column" | "word " * 100
+    }
+
+    void "write applies application config overrides on top of the default config of the #excelStyle style"() {
+        given:
+        List<Map> toWrite = [
+                [string: "A"],
+                [string: "B"],
+        ]
+
+        and: "overrides that flip some, but not all, of the style's default options"
+        overrides.each { option, value ->
+            String key = "${ExcelStyleConfigResolver.OVERRIDE_PROPERTY_PREFIX}.${excelStyle.name()}.${option}"
+            styleOverrides[key] = value
+        }
+
+        and: "a valid config"
+        ExcelWriterConfig config = initConfig(true, new ExcelWriterConfig(
+                excelStyle: excelStyle,
+                addHeaderRow: true,
+                fields: [
+                        new BulkDataWriterFieldConfig(fieldName: "string"),
+                ],
+        ))
+
+        when:
+        BulkDataWriterResult<Workbook> result = writer.write(toWrite, ContentType.XLS, config)
+
+        then:
+        Workbook workbook = reopenWorkbook(result)
+        Sheet sheet = workbook.getSheetAt(0)
+        assert isBold(workbook, sheet.getRow(0).getCell(0)) == expectBold
+        assert (sheet.paneInformation?.isFreezePane() ?: false) == expectFrozen
+        assert (sheet.sheetConditionalFormatting.numConditionalFormattings > 0) == expectBanding
+
+        cleanup:
+        workbook?.close()
+
+        where:
+        excelStyle       | overrides                                || expectBold | expectFrozen | expectBanding
+        ExcelStyle.TABLE | [:]                                      || true       | true         | true
+        ExcelStyle.TABLE | [banding: false, frozenHeader: false]    || true       | false        | false
+        ExcelStyle.PLAIN | [:]                                      || false      | false        | false
+        ExcelStyle.PLAIN | [boldHeader: true, banding: true]        || true       | false        | true
+    }
+
+    void "write bands rows using the #scenario colour"() {
+        given:
+        List<Map> toWrite = [
+                [string: "A"],
+                [string: "B"],
+        ]
+
+        and:
+        if (colorOverride) {
+            String key = "${ExcelStyleConfigResolver.OVERRIDE_PROPERTY_PREFIX}.TABLE.bandingColor"
+            styleOverrides[key] = colorOverride
+        }
+
+        and: "a valid config"
+        ExcelWriterConfig config = initConfig(true, new ExcelWriterConfig(
+                excelStyle: ExcelStyle.TABLE,
+                addHeaderRow: false,
+                fields: [
+                        new BulkDataWriterFieldConfig(fieldName: "string"),
+                ],
+        ))
+
+        when:
+        BulkDataWriterResult<Workbook> result = writer.write(toWrite, ContentType.XLS, config)
+
+        then:
+        Workbook workbook = reopenWorkbook(result)
+        Sheet sheet = workbook.getSheetAt(0)
+        PatternFormatting fill = sheet.sheetConditionalFormatting.getConditionalFormattingAt(0).getRule(0).patternFormatting
+        assert fill.fillBackgroundColor == expectedColor.index
+        assert fill.fillForegroundColor == expectedColor.index
+
+        cleanup:
+        workbook?.close()
+
+        where:
+        scenario     | colorOverride             || expectedColor
+        "default"    | null                      || ExcelStyleConfig.DEFAULT_BANDING_COLOR
+        "overridden" | IndexedColors.LIGHT_GREEN || IndexedColors.LIGHT_GREEN
     }
 
     void "write fails for unsupported content type #contentType"() {

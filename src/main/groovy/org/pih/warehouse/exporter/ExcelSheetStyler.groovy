@@ -2,8 +2,15 @@ package org.pih.warehouse.exporter
 
 import org.apache.poi.ss.usermodel.Cell
 import org.apache.poi.ss.usermodel.CellStyle
+import org.apache.poi.ss.usermodel.CellType
+import org.apache.poi.ss.usermodel.ConditionalFormattingRule
+import org.apache.poi.ss.usermodel.Font
+import org.apache.poi.ss.usermodel.PatternFormatting
+import org.apache.poi.ss.usermodel.Row
 import org.apache.poi.ss.usermodel.Sheet
+import org.apache.poi.ss.usermodel.SheetConditionalFormatting
 import org.apache.poi.ss.usermodel.Workbook
+import org.apache.poi.ss.util.CellRangeAddress
 
 import org.pih.warehouse.core.date.DateFieldType
 
@@ -18,18 +25,25 @@ import org.pih.warehouse.core.date.DateFieldType
  * 3. {@link #styleDataCell} for each data cell
  * 4. {@link #finish} once, after all rows are written
  *
- * You must create a new styler (via {@link #create}) for each Excel sheet since it holds state
- * that is specific to the workbook and to the sheet (such as column widths).
+ * You must create a new styler for each Excel sheet since it holds state that is specific to the workbook and to
+ * the sheet (such as column widths).
  *
- * This base class contains the styling that is common to all {@link ExcelStyle} styles.
- * Subclasses can add any styling that is specific to their style.
+ * Cells are always given the styling that they need for their data to display correctly (such as date formats).
+ * Everything else is applied conditionally, based on the given {@link ExcelStyleConfig}.
+ *
+ * Formatting that applies to every cell regardless of its position or value (such as borders) belongs in the cell
+ * styles. Conditional formatting is only for formatting that depends on a cell's position or value (such as row
+ * banding). Some spreadsheet apps (such as LibreOffice) only apply the first matching conditional format to a cell,
+ * so conditional formatting rules cannot be stacked on top of each other. They must be built under the same rule.
  */
-abstract class ExcelSheetStyler {
+class ExcelSheetStyler {
 
-    protected final Workbook workbook
-    protected final Sheet sheet
-    protected final int columnCount
-    protected final ExcelCellStyles cellStyles
+    private final Workbook workbook
+    private final Sheet sheet
+    private final int columnCount
+    private final ExcelStyleConfig styleConfig
+    private final ExcelCellStyles cellStyles
+    private final ExcelColumnWidths columnWidths
 
     /**
      * The style of each column. The index into the array represents the column index.
@@ -37,24 +51,19 @@ abstract class ExcelSheetStyler {
      */
     private final CellStyle[] columnStyles
 
-    protected ExcelSheetStyler(Sheet sheet, int columnCount) {
+    /**
+     * The style to apply to header cells.
+     */
+    private CellStyle headerStyle
+
+    ExcelSheetStyler(Sheet sheet, int columnCount, ExcelStyleConfig styleConfig) {
         this.sheet = sheet
         this.workbook = sheet.workbook
         this.columnCount = columnCount
+        this.styleConfig = styleConfig
         this.cellStyles = new ExcelCellStyles(workbook)
+        this.columnWidths = new ExcelColumnWidths(columnCount)
         this.columnStyles = new CellStyle[columnCount]
-    }
-
-    /**
-     * @return A new styler for the given sheet and style.
-     */
-    static ExcelSheetStyler create(ExcelStyle excelStyle, Sheet sheet, int columnCount) {
-        switch (excelStyle) {
-            case ExcelStyle.TABLE:
-                return new TableExcelSheetStyler(sheet, columnCount)
-            default:
-                return new PlainExcelSheetStyler(sheet, columnCount)
-        }
     }
 
     /**
@@ -74,27 +83,26 @@ abstract class ExcelSheetStyler {
             sheet.setDefaultColumnStyle(column, columnStyle)
         }
 
-        onColumnInitialized(column, columnStyle)
+        if (styleConfig.fitToContent) {
+            trackFixedWidth(column, columnStyle)
+        }
     }
 
     /**
-     * Hook for subclasses to apply extra styling once a column's style is known.
-     *
-     * @param column The zero-indexed column number
-     * @param columnStyle The style that was applied to the column, or null if the column wasn't styled.
-     */
-    protected void onColumnInitialized(int column, CellStyle columnStyle) {
-        // To be overwritten
-    }
-
-    /**
-     * Hook for subclasses to apply extra styling to a header cell. Must be called after the cell's value is set.
+     * Styles a header cell. Must be called after the cell's value is set.
      *
      * @param cell The header cell
      * @param headerText The text of the header cell
      */
     void styleHeaderCell(Cell cell, String headerText) {
-        // To be overwritten
+        CellStyle style = getHeaderStyle()
+        if (style) {
+            cell.setCellStyle(style)
+        }
+
+        if (styleConfig.fitToContent) {
+            columnWidths.trackHeader(cell.columnIndex, headerText, styleConfig.boldHeader, styleConfig.filterableHeader)
+        }
     }
 
     /**
@@ -110,42 +118,58 @@ abstract class ExcelSheetStyler {
                 columnStyles[cell.columnIndex] :
                 getStyleForType(excelCellValue.type)
 
+        if (styleConfig.fitToContent && !trackFixedWidth(cell.columnIndex, style)) {
+            columnWidths.trackData(cell.columnIndex, excelCellValue.value)
+        }
+
+        // Borders are added to the individual table cells (as opposed to the column styles) so that
+        // we don't draw them for the entire column, which would go beyond the end of the table.
+        if (styleConfig.borders) {
+            style = cellStyles.getDerivedStyle(style, CellStyleOverrides.TABLE_BORDERS)
+        }
+
         if (style) {
             cell.setCellStyle(style)
         }
-
-        onDataCellStyled(cell, style, excelCellValue)
     }
 
     /**
-     * Fetches the style to use for cells (and columns) of the given type.
-     * Subclasses can override this to adjust the style as needed.
-     *
-     * @return The style to apply, or null if cells of the given type don't need styling
-     */
-    protected CellStyle getStyleForType(ExcelCellType type) {
-        return cellStyles.getStyle(type)
-    }
-
-    /**
-     * Hook for subclasses to apply extra styling after a data cell is styled.
-     *
-     * @param cell The data cell
-     * @param style The style that was applied to the cell, or null if the cell wasn't styled.
-     * @param excelCellValue The value that was written to the cell.
-     */
-    protected void onDataCellStyled(Cell cell, CellStyle style, ExcelCellValue excelCellValue) {
-        // To be overwritten
-    }
-
-    /**
-     * Hook for subclasses to apply extra styling that requires the full sheet to have been written.
-     * Must be called after all rows are written.
+     * Applies any styling that requires the full sheet (ie all rows) to have been written.
      *
      * @param hasHeaderRow true if the first row of the sheet is a header row
      */
     void finish(boolean hasHeaderRow) {
-        // To be overwritten
+        if (hasHeaderRow && styleConfig.frozenHeader) {
+            sheet.createFreezePane(0, 1)
+        }
+        if (hasHeaderRow && styleConfig.filterableHeader) {
+            addAutoFilter()
+        }
+
+        int firstDataRow = hasHeaderRow ? 1 : 0
+        if (styleConfig.fitToContent) {
+            columnWidths.applyTo(sheet)
+            fitRowHeights(firstDataRow)
+        }
+        if (styleConfig.banding) {
+            addRowBanding(firstDataRow)
+        }
+    }
+
+    /**
+     * Fetches the style to use for cells (and columns) of the given type.
+     *
+     * When fitting to content, text cells wrap so that values that are too wide for their column display in full
+     * instead of overflowing into the next column (or being cut off if the next cell isn't empty). This includes
+     * text that the user adds after exporting, since the column style of text columns wraps as well.
+     *
+     * @return The style to apply, or null if cells of the given type don't need styling
+     */
+    private CellStyle getStyleForType(ExcelCellType type) {
+        CellStyle style = cellStyles.getStyle(type)
+        return styleConfig.fitToContent && type == ExcelCellType.TEXT ?
+                cellStyles.getDerivedStyle(style, CellStyleOverrides.WRAP_TEXT) :
+                style
     }
 
     private CellStyle resolveColumnStyle(BulkDataWriterFieldConfig fieldConfig, ExcelCellValue sampleValue) {
@@ -176,5 +200,136 @@ abstract class ExcelSheetStyler {
             default:
                 return null
         }
+    }
+
+    /**
+     * Tracks the width of the column if the given style always produces values of the same width (such as dates).
+     *
+     * @return true if the width was tracked, false if the width depends on the cell value.
+     */
+    private boolean trackFixedWidth(int column, CellStyle style) {
+        Integer fixedChars = cellStyles.getFixedDisplayChars(style)
+        if (fixedChars == null) {
+            return false
+        }
+        columnWidths.trackDataWidth(column, fixedChars)
+        return true
+    }
+
+    /**
+     * Sets the height of each data row to fit its tallest wrapped text value.
+     *
+     * Excel doesn't reliably adjust row heights to fit wrapped text when opening a file (though it does
+     * when a user edits a cell value), so we set them ourselves.
+     */
+    private void fitRowHeights(int firstDataRow) {
+        // Text only spans multiple lines if it is too wide for its column or contains a line break.
+        boolean[] truncatedColumns = new boolean[columnCount]
+        for (int column = 0; column < columnCount; column++) {
+            truncatedColumns[column] = columnWidths.isTruncated(column)
+        }
+
+        float lineHeight = sheet.defaultRowHeightInPoints
+        for (int rowIndex = firstDataRow; rowIndex <= sheet.lastRowNum; rowIndex++) {
+            Row row = sheet.getRow(rowIndex)
+            if (row == null) {
+                continue
+            }
+
+            int lineCount = getWrappedLineCount(row, truncatedColumns)
+            if (lineCount <= 1) {
+                continue
+            }
+
+            row.setHeightInPoints((float) (lineCount * lineHeight))
+
+            // We opt to align the cells of multi-line rows to the top. (Excel aligns to the bottom by default.)
+            for (Cell cell : row) {
+                cell.setCellStyle(cellStyles.getDerivedStyle(cell.cellStyle, CellStyleOverrides.ALIGN_TOP))
+            }
+        }
+    }
+
+    /**
+     * @return The number of lines that the tallest of the row's wrapped text values takes up.
+     */
+    private int getWrappedLineCount(Row row, boolean[] truncatedColumns) {
+        int lineCount = 1
+        for (Cell cell : row) {
+            if (cell.cellTypeEnum != CellType.STRING) {
+                continue
+            }
+
+            int column = cell.columnIndex
+            String text = cell.stringCellValue
+            if (truncatedColumns[column] || text.indexOf('\n') >= 0) {
+                lineCount = Math.max(lineCount, columnWidths.estimateWrappedLineCount(column, text))
+            }
+        }
+        return lineCount
+    }
+
+    /**
+     * @return The style to apply to header cells, or null if header cells don't need styling.
+     */
+    private CellStyle getHeaderStyle() {
+        if (headerStyle != null || !(styleConfig.boldHeader || styleConfig.borders)) {
+            return headerStyle
+        }
+
+        CellStyle baseStyle = null
+        if (styleConfig.boldHeader) {
+            Font headerFont = workbook.createFont()
+            headerFont.setBold(true)
+
+            baseStyle = workbook.createCellStyle()
+            baseStyle.setFont(headerFont)
+        }
+
+        headerStyle = styleConfig.borders ?
+                cellStyles.getDerivedStyle(baseStyle, CellStyleOverrides.TABLE_BORDERS) :
+                baseStyle
+
+        return headerStyle
+    }
+
+    /**
+     * Adds filter dropdowns to the header row, covering all of the data rows. The dropdowns also allow the user
+     * to sort the table.
+     */
+    private void addAutoFilter() {
+        if (columnCount == 0) {
+            return
+        }
+        sheet.setAutoFilter(new CellRangeAddress(0, sheet.lastRowNum, 0, columnCount - 1))
+    }
+
+    /**
+     * Gives every second data row a background colour to make the rows easier to read.
+     *
+     * We use conditional formatting instead of styling the cells directly so that the banding is based on each row's
+     * current position. If we styled the cells, sorting the table would move the coloured rows around with their data.
+     * Conditional formatting is a single rule for the whole range, so it also doesn't cost anything per row.
+     */
+    private void addRowBanding(int firstDataRow) {
+        if (columnCount == 0 || sheet.physicalNumberOfRows <= firstDataRow) {
+            return
+        }
+
+        // ROW() is 1-indexed. Leave the first data row uncoloured, then colour every second row after it.
+        SheetConditionalFormatting conditionalFormatting = sheet.sheetConditionalFormatting
+        ConditionalFormattingRule rule = conditionalFormatting.createConditionalFormattingRule(
+                "MOD(ROW()-${firstDataRow + 1},2)=1")
+
+        // Excel uses the background colour for solid fills in conditional formats (unlike in cell styles,
+        // where it uses the foreground colour). We set both to avoid any ambiguity.
+        short color = styleConfig.bandingColor.index
+        PatternFormatting fill = rule.createPatternFormatting()
+        fill.setFillPattern(PatternFormatting.SOLID_FOREGROUND)
+        fill.setFillForegroundColor(color)
+        fill.setFillBackgroundColor(color)
+
+        CellRangeAddress dataRange = new CellRangeAddress(firstDataRow, sheet.lastRowNum, 0, columnCount - 1)
+        conditionalFormatting.addConditionalFormatting([dataRange] as CellRangeAddress[], rule)
     }
 }

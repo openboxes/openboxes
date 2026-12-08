@@ -32,11 +32,6 @@ class ExcelCellStyles {
     private static final String TEXT_FORMAT = "@"
 
     /**
-     * The background colour of every second row when styling a table of data as "banded rows".
-     */
-    private static final IndexedColors BANDED_ROW_COLOR = IndexedColors.LIGHT_TURQUOISE
-
-    /**
      * The colour of the borders around the cells of a table. Excel doesn't print gridlines by default,
      * nor draw them over cells that have a background colour (such as banded rows), so we draw our own.
      */
@@ -135,13 +130,6 @@ class ExcelCellStyles {
         style.setBottomBorderColor(borderColor)
         style.setLeftBorderColor(borderColor)
         style.setRightBorderColor(borderColor)
-    }
-
-    /**
-     * @return The index of the colour to use for the background of banded (alternating) rows.
-     */
-    short getBandedRowColorIndex() {
-        return BANDED_ROW_COLOR.index
     }
 
     /**

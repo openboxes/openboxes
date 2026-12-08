@@ -664,6 +664,13 @@ openboxes:
 
     export:
         defaultSheetName: "Sheet1"
+        # Overrides the default styling options of an ExcelStyle (see ExcelStyle and ExcelStyleConfig).
+        # excel:
+        #     style:
+        #         override:
+        #             TABLE:
+        #                 banding: false
+        #                 bandingColor: LIGHT_GREEN  # The name of one of POI's IndexedColors
 
 mail:
     error:

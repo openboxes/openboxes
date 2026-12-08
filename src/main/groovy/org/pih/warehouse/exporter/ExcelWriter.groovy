@@ -34,6 +34,7 @@ class ExcelWriter extends BulkDataWriter<Workbook, ExcelWriterConfig> {
     final DoubleParser doubleParser
     final SessionManager sessionManager
     final ConfigService configService
+    final ExcelStyleConfigResolver styleConfigResolver
 
     // The component resolver is annotated with @Lazy because it wires in the writers, creating a circular dependency.
     // Fortunately the writer doesn't immediately use the component resolver so we can simply delay fetching it.
@@ -43,11 +44,13 @@ class ExcelWriter extends BulkDataWriter<Workbook, ExcelWriterConfig> {
                 final DoubleParser doubleParser,
                 final MessageLocalizer messageLocalizer,
                 final SessionManager sessionManager,
-                final ConfigService configService) {
+                final ConfigService configService,
+                final ExcelStyleConfigResolver styleConfigResolver) {
         super(context, componentResolver, defaultTypeFormatter, messageLocalizer)
         this.doubleParser = doubleParser
         this.sessionManager = sessionManager
         this.configService = configService
+        this.styleConfigResolver = styleConfigResolver
     }
 
     @Override
@@ -74,7 +77,9 @@ class ExcelWriter extends BulkDataWriter<Workbook, ExcelWriterConfig> {
             Sheet sheet = workbook.createSheet(sheetName)
 
             List<BulkDataWriterFieldConfig> fieldConfigsOrdered = getOrderedFieldConfigs(rowsToWrite, config)
-            ExcelSheetStyler styler = ExcelSheetStyler.create(config.excelStyle, sheet, fieldConfigsOrdered.size())
+
+            ExcelStyleConfig styleConfig = styleConfigResolver.getConfig(config.excelStyle)
+            ExcelSheetStyler styler = new ExcelSheetStyler(sheet, fieldConfigsOrdered.size(), styleConfig)
 
             // Datetimes are written in the timezone of the requesting user. This mirrors how dates are bound on import.
             ZoneId timezone = sessionManager.timezone.toZoneId()

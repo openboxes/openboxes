@@ -116,7 +116,8 @@ class BulkDataExportConfigurerSpec extends Specification {
         return [
                 new CsvWriter(context, resolver, defaultTypeFormatter, MessageLocalizerStub.MESSAGE_LOCALIZER_STUB),
                 new ExcelWriter(context, resolver, defaultTypeFormatter, new DoubleParser(),
-                        MessageLocalizerStub.MESSAGE_LOCALIZER_STUB, Stub(SessionManager), Stub(ConfigService)),
+                        MessageLocalizerStub.MESSAGE_LOCALIZER_STUB, Stub(SessionManager), Stub(ConfigService),
+                        Stub(ExcelStyleConfigResolver)),
         ]
     }
 
