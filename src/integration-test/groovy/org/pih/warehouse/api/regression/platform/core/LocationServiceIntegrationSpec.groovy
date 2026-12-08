@@ -7,6 +7,7 @@ import spock.lang.PendingFeature
 import spock.lang.Ignore
 import org.pih.warehouse.core.*
 import grails.validation.ValidationException
+import org.apache.commons.lang3.exception.ExceptionUtils
 import org.apache.poi.hssf.usermodel.HSSFRow
 import org.apache.poi.hssf.usermodel.HSSFSheet
 import org.apache.poi.hssf.usermodel.HSSFWorkbook
@@ -357,5 +358,74 @@ class LocationServiceIntegrationSpec extends ServiceIntegrationSpec {
         IllegalArgumentException noLocation = thrown()
         noLocation.message == 'location.cannotImportBinLocationsWithoutParentLocation.message'
 
+    }
+
+    void 'the database rejects a duplicate location number, but not several without one'() {
+        given:
+        String number = uniqueName('N')
+        committed { newInternal(uniqueName('First'), number) }
+
+        when:
+        committed { newInternal(uniqueName('Second'), number) }
+
+        then:
+        Exception e = thrown()
+        ExceptionUtils.getRootCauseMessage(e).contains('uc_location_location_number')
+
+        when:
+        List<Location> unnumbered = committed { [newInternal(uniqueName('U'), null), newInternal(uniqueName('U'), null)] }
+
+        then:
+        unnumbered.every { it.id }
+    }
+
+    void 'an employee location is created once per person and facility'() {
+        given:
+        Person picker = newPicker()
+
+        when:
+        Map result = asAdminAt(depot) {
+            Location created = locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
+            Location found = locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
+            [created: created.id, found: found.id, number: created.locationNumber]
+        }
+
+        then:
+        result.created == result.found
+        committed { Location.countByLocationNumber(result.number) } == 1
+    }
+
+    void 'an employee location created by a concurrent request is used instead of a duplicate'() {
+        given:
+        Person picker = newPicker()
+        Location existing = asAdminAt(depot) {
+            locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
+        }
+
+        when: 'a request that missed the lookup goes on to create the same location'
+        Location created = asAdminAt(depot) {
+            locationService.createEmployeeLocation(Location.get(depot.id), Person.get(picker.id), existing.locationNumber)
+        }
+
+        then:
+        created.id == existing.id
+        committed { Location.countByLocationNumber(existing.locationNumber) } == 1
+    }
+
+    /** Saved without validation, so only the database can reject a duplicate number. */
+    private Location newInternal(String name, String number) {
+        return new Location(name: name, locationNumber: number, parentLocation: Location.get(depot.id),
+                locationType: LocationType.get('HOLD_LOCATION'), active: true).save(validate: false, failOnError: true, flush: true)
+    }
+
+    /** A person without a user account, and the location type employee locations are created with. */
+    private Person newPicker() {
+        return committed {
+            if (!LocationType.findByName(Constants.OUTBOUND_CONTAINER_LOCATION_TYPE_NAME)) {
+                new LocationType(name: Constants.OUTBOUND_CONTAINER_LOCATION_TYPE_NAME,
+                        locationTypeCode: LocationTypeCode.INTERNAL).save(failOnError: true, flush: true)
+            }
+            new Person(firstName: uniqueName('Picker'), lastName: 'Tester').save(failOnError: true, flush: true)
+        }
     }
 }

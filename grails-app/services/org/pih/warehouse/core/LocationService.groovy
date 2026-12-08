@@ -20,6 +20,7 @@ import org.apache.poi.ss.usermodel.Row
 import grails.plugins.csv.CSVMapReader
 import org.hibernate.ObjectNotFoundException
 import org.hibernate.sql.JoinType
+import org.springframework.dao.DataIntegrityViolationException
 
 import org.pih.warehouse.auth.AuthService
 import org.pih.warehouse.sort.SortParamList
@@ -68,7 +69,8 @@ class LocationService {
     /**
      * The location standing in for an employee working without a physical container. Scoped to the
      * employee rather than to picking, so the same bin can back other employee-held activities later.
-     * Created on first use, one per person per facility.
+     * Created on first use, one per person per facility: the unique location number enforces that
+     * at database level, see createEmployeeLocation.
      */
     Location findOrCreateEmployeeLocation(Location facility, Person person) {
         if (!facility || !person) {
@@ -81,21 +83,50 @@ class LocationService {
             return location
         }
 
+        return createEmployeeLocation(facility, person, locationNumber)
+    }
+
+    /**
+     * Two requests for the same picker (e.g. two devices) can both miss the lookup above. The unique
+     * constraint on location_number lets only one insert through; the other one uses that location.
+     *
+     * The insert runs in its own transaction, so a duplicate key does not mark the caller's transaction
+     * rollback-only. The location is then re-read with a locking read: under REPEATABLE READ the caller's
+     * snapshot predates the insert (ours or the other request's), so a plain read would not see it.
+     */
+    protected Location createEmployeeLocation(Location facility, Person person, String locationNumber) {
         LocationType locationType = LocationType.findByName(Constants.OUTBOUND_CONTAINER_LOCATION_TYPE_NAME)
         if (!locationType) {
             throw new IllegalStateException("Location type ${Constants.OUTBOUND_CONTAINER_LOCATION_TYPE_NAME} does not exist")
         }
 
-        location = new Location()
-        // Not person.name: that one honours the anonymize setting, which would freeze a display-time
-        // choice into a stored value.
-        location.name = "${person.firstName} ${person.lastName}".trim()
-        location.locationNumber = locationNumber
-        location.locationType = locationType
-        location.parentLocation = facility
-        location.supportedActivities = employeeLocationActivities()
-        location.save(failOnError: true)
+        try {
+            Location.withNewTransaction {
+                Location location = new Location()
+                // Not person.name: that one honours the anonymize setting, which would freeze a display-time
+                // choice into a stored value.
+                location.name = "${person.firstName} ${person.lastName}".trim()
+                location.locationNumber = locationNumber
+                location.locationType = locationType
+                location.parentLocation = facility
+                location.supportedActivities = employeeLocationActivities()
+                location.save(failOnError: true, flush: true)
+            }
+        } catch (DataIntegrityViolationException e) {
+            // The other request inserted first and committed while ours waited on the unique index
+            log.info("Employee location ${locationNumber} was created by a concurrent request, using that one: ${e.message}")
+        } catch (ValidationException e) {
+            // The other request had already committed, so the unique validator saw its location
+            if (e.errors.getFieldError('locationNumber')?.code != 'unique') {
+                throw e
+            }
+            log.info("Employee location ${locationNumber} was created by a concurrent request, using that one")
+        }
 
+        Location location = Location.findByParentLocationAndLocationNumber(facility, locationNumber, [lock: true])
+        if (!location) {
+            throw new IllegalStateException("Employee location ${locationNumber} could not be found after it was created")
+        }
         return location
     }
 
