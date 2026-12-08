@@ -66,8 +66,8 @@ class PutawayTaskService {
         Date createdAfter = params.createdAfter ? Date.parse("MM/dd/yyyy", params.createdAfter) : null
         Date createdBefore = params.createdBefore ? Date.parse("MM/dd/yyyy", params.createdBefore) : null
 
-        // Without an explicit sort (e.g. the mobile app) tasks follow the walk path of their destinations
-        boolean sortByWalkPath = !params.sort
+        // sort=path (e.g. the mobile app) orders the tasks by the walk path of their destinations
+        boolean sortByWalkPath = params.sort == 'path'
         Map listParams = sortByWalkPath ? [max: max, offset: offset] : [max: max, offset: offset, sort: sort, order: sortOrder]
 
         // Search for putaway tasks based on user-provided search parameters
@@ -761,11 +761,11 @@ class PutawayTaskService {
             }
         }
         // return preferred putaway locations, the preferred bin (if any) staying first
-        List<Location> putawayLocations = InventoryLevel.getPutawayLocations(task.facility, task.product)
-        if (InventoryLevel.findPreferredBinLocation(task.facility, task.product)) {
-            return [putawayLocations.head()] + putawayLocations.tail().sort(false, Location.WALK_PATH_ORDER)
+        Location preferredBin = InventoryLevel.findPreferredBinLocation(task.facility, task.product)
+        List<Location> otherLocations = InventoryLevel.getPutawayLocations(task.facility, task.product).findAll {
+            it?.id != preferredBin?.id
         }
-        return putawayLocations.sort(false, Location.WALK_PATH_ORDER)
+        return (preferredBin ? [preferredBin] : []) + otherLocations.sort(false, Location.WALK_PATH_ORDER)
     }
 
     void sendDiscrepancyNotification(PutawayTask task) {

@@ -148,12 +148,13 @@ class Location implements Comparable<Location>, java.io.Serializable {
     }
 
     /**
-     * Orders locations along the walk path: zone sort order, then sort order, then name, with blank values last.
+     * Orders locations along the walk path: zone sort order, then sort order, then name and id, with blank values last.
      */
     static final Comparator<Location> WALK_PATH_ORDER = { Location a, Location b ->
         compareNullsLast(a?.zone?.sortOrder, b?.zone?.sortOrder) ?:
                 compareNullsLast(a?.sortOrder, b?.sortOrder) ?:
-                compareNullsLast(a?.name?.toLowerCase(), b?.name?.toLowerCase())
+                compareNullsLast(a?.name?.toLowerCase(), b?.name?.toLowerCase()) ?:
+                compareNullsLast(a?.id, b?.id)
     } as Comparator<Location>
 
     /**

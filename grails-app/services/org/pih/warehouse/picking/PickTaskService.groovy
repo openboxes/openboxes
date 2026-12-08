@@ -135,7 +135,11 @@ class PickTaskService {
                 }
             }
 
-            // Tasks follow the walk path: zone, then bin location, with unsequenced ones last
+            // Priority first, except in a batch whose orders were already chosen by priority
+            if (!command.ordersCount) {
+                order("priority", "asc")
+            }
+            // Then the walk path: zone, then bin location, with unsequenced ones last
             Closure walkPathOrder = Location.orderByWalkPath("location")
             walkPathOrder.delegate = delegate
             walkPathOrder.resolveStrategy = Closure.DELEGATE_FIRST
