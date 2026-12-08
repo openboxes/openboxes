@@ -191,7 +191,7 @@ describe('Outbound list auto-refresh switch', () => {
     act(() => {
       setHookState({ lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: null, isStale: false });
     });
-    expect(status()).toHaveTextContent('Updated 09:10:05 AM');
+    expect(status()).toHaveTextContent('Updated 9:10 am');
     act(() => {
       setHookState({ lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: null, isStale: true });
     });
@@ -221,18 +221,18 @@ describe('Outbound list auto-refresh switch', () => {
     renderTable();
 
     expect(screen.getAllByTestId('auto-refresh-status')).toHaveLength(1);
-    expect(status()).toHaveTextContent(/^Updated 09:10:05 AM$/);
+    expect(status()).toHaveTextContent(/^Updated 9:10 am$/);
     expect(status()).not.toHaveAttribute('role');
     expect(screen.getByRole('status')).toHaveTextContent(/^$/);
   });
 
-  it('uses a 12-hour clock with AM/PM for the afternoon', () => {
+  it('uses a 12-hour clock without a leading zero or seconds, with pm for the afternoon', () => {
     window.localStorage.setItem(STORAGE_KEY, 'true');
     hookState = { lastUpdated: new Date(2026, 11, 5, 15, 4, 9), failure: null, isStale: false };
 
     renderTable();
 
-    expect(screen.getByText('Updated 03:04:09 PM')).toBeInTheDocument();
+    expect(screen.getByText('Updated 3:04 pm')).toBeInTheDocument();
   });
 
   it('hides the label while the switch is off', () => {

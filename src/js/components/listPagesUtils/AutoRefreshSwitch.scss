@@ -1,0 +1,13 @@
+// The switch label and the status text sit side by side in one row, so they
+// use one type style and share one line box. The v2 Switch gives its label a
+// bottom margin (for its other uses) that lifts it above the status text here,
+// and the status text would otherwise inherit the list title's heavier weight.
+.auto-refresh {
+  .switch-container .switch-title,
+  .auto-refresh-status {
+    margin-bottom: 0;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+}

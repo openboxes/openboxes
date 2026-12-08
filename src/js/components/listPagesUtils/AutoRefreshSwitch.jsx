@@ -9,6 +9,8 @@ import useTranslate from 'hooks/useTranslate';
 import { readAutoRefreshPreference, writeAutoRefreshPreference } from 'utils/autoRefreshPreference';
 import Translate from 'utils/Translate';
 
+import './AutoRefreshSwitch.scss';
+
 const TITLE = {
   id: 'react.default.autoRefresh.label',
   defaultMessage: 'Auto-refresh',
@@ -65,18 +67,18 @@ const AutoRefreshSwitch = ({
         {/* Only state changes are announced; the update time ticking every 30 s is not */}
         <span
           role="status"
-          className={stateText ? 'ml-2 text-muted' : undefined}
+          className={stateText ? 'auto-refresh-status ml-2 text-muted' : undefined}
           data-testid={stateText ? 'auto-refresh-status' : undefined}
         >
           {stateText}
         </span>
         {!stateText && lastUpdated && (
-          <span className="ml-2 text-muted" data-testid="auto-refresh-status">
+          <span className="auto-refresh-status ml-2 text-muted" data-testid="auto-refresh-status">
             <Translate
               id="react.default.autoRefresh.updated.label"
               defaultMessage="Updated"
             />
-            {` ${format(lastUpdated, 'hh:mm:ss a')}`}
+            {` ${format(lastUpdated, 'h:mm aaa')}`}
           </span>
         )}
       </>
@@ -84,7 +86,7 @@ const AutoRefreshSwitch = ({
   };
 
   return (
-    <div className="d-flex align-items-center ml-auto mr-3">
+    <div className="auto-refresh d-flex align-items-center ml-auto mr-3">
       <Switch
         value={checked}
         onChange={onChange}
