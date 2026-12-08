@@ -1,5 +1,5 @@
 
-<%@ page import="org.pih.warehouse.core.PartyRole" %>
+<%@ page import="org.hibernate.Hibernate; org.pih.warehouse.core.PartyRole" %>
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
@@ -43,7 +43,8 @@
                             
                                 <td><g:link action="edit" id="${partyRoleInstance.id}">${fieldValue(bean: partyRoleInstance, field: "id")}</g:link></td>
                             
-                                <td>${fieldValue(bean: partyRoleInstance, field: "party")}</td>
+                                <%-- A lazy Party association is a Hibernate proxy of Party even when the row is an Organization --%>
+                                <td>${Hibernate.unproxy(partyRoleInstance.party)}</td>
                             
                                 <td>${fieldValue(bean: partyRoleInstance, field: "roleType")}</td>
                             
