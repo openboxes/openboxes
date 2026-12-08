@@ -1,5 +1,5 @@
 
-<%@ page import="org.pih.warehouse.core.PartyRole" %>
+<%@ page import="org.hibernate.Hibernate; org.pih.warehouse.core.PartyRole" %>
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
@@ -36,7 +36,8 @@
 								  <label for="party"><warehouse:message code="partyRole.party.label" default="Party" /></label>
 								</td>
 								<td valign="top" class="value ${hasErrors(bean: partyRoleInstance, field: 'party', 'errors')}">
-									<g:select class="chzn-select-deselect" name="party.id" from="${org.pih.warehouse.core.Party.list()}" optionKey="id" value="${partyRoleInstance?.party?.id}"  />
+									<%-- A lazy Party association is a Hibernate proxy of Party even when the row is an Organization --%>
+									<g:select class="chzn-select-deselect" name="party.id" from="${org.pih.warehouse.core.Party.list().collect { Hibernate.unproxy(it) }}" optionKey="id" value="${partyRoleInstance?.party?.id}"  />
 								</td>
 							</tr>
 
