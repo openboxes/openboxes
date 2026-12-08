@@ -273,12 +273,16 @@ class StockMovementServiceRulesSpec extends Specification implements ServiceUnit
         e.message == 'Missing stock movement direction parameter'
     }
 
-    void 'an inbound status other than issued cannot be set'() {
+    @Unroll
+    void 'an inbound status other than issued or dispatched cannot be set: #payload'() {
         when:
-        service.transitionStockMovement(new StockMovement(id: 'sm'), new org.grails.web.json.JSONObject([status: 'PENDING']))
+        service.transitionStockMovement(new StockMovement(id: 'sm'), new org.grails.web.json.JSONObject(payload))
 
         then:
         thrown(UnsupportedOperationException)
+
+        where:
+        payload << [[status: 'PENDING'], [status: 'CHECKING'], [:], [rollback: false]]
     }
 
     void 'the history includes rollbacks, and the latest item is its first'() {

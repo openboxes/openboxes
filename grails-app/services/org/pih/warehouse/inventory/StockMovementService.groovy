@@ -147,7 +147,14 @@ class StockMovementService {
     void transitionShipmentBasedStockMovement(StockMovement stockMovement, JSONObject jsonObject) {
         RequisitionStatus status =
                 jsonObject.containsKey("status") ? jsonObject.status as RequisitionStatus : null
-        if (status == RequisitionStatus.ISSUED) {
+        Boolean rollback =
+                jsonObject.containsKey("rollback") ? jsonObject.getBoolean("rollback") : false
+
+        if (rollback) {
+            rollbackStockMovement(stockMovement.id)
+        }
+        // The inbound wizard sends DISPATCHED (the stock movement name of ISSUED)
+        else if (status in [RequisitionStatus.ISSUED, RequisitionStatus.DISPATCHED]) {
             issueShipmentBasedStockMovement(stockMovement.id)
         }
         else {
