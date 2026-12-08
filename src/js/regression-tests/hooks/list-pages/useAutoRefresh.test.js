@@ -68,7 +68,6 @@ const renderAutoRefresh = (initialProps) => renderHook(
       enabled: true,
       refresh: jest.fn().mockResolvedValue({ ok: true }),
       isBlocked: () => false,
-      retryOnError: false,
       ...initialProps,
     },
   },
@@ -122,7 +121,7 @@ describe('useAutoRefresh', () => {
     const refresh = jest.fn().mockResolvedValue({ ok: true });
     const { rerender } = renderAutoRefresh({ refresh });
     rerender({
-      enabled: false, refresh, isBlocked: () => false, retryOnError: false,
+      enabled: false, refresh, isBlocked: () => false,
     });
     await advance(AUTO_REFRESH_INTERVAL_MS * 2);
     expect(refresh).not.toHaveBeenCalled();
@@ -193,13 +192,15 @@ describe('useAutoRefresh', () => {
     expect(result.current.failure).toBeNull();
   });
 
-  it('on failure without retryOnError stops ticking and sets failure other', async () => {
+  it('on failure sets failure other and keeps ticking', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: false, status: 500 });
     const { result } = renderAutoRefresh({ refresh });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(result.current.failure).toBe('other');
-    await advance(AUTO_REFRESH_INTERVAL_MS * 3);
-    expect(refresh).toHaveBeenCalledTimes(1);
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(3);
+    expect(result.current.failure).toBe('other');
   });
 
   it('sets failure auth on a 401', async () => {
@@ -218,7 +219,7 @@ describe('useAutoRefresh', () => {
 
   it('treats a rejected refresh as a failure and keeps working', async () => {
     const refresh = jest.fn().mockRejectedValue(new Error('boom'));
-    const { result } = renderAutoRefresh({ refresh, retryOnError: true });
+    const { result } = renderAutoRefresh({ refresh });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(result.current.failure).toBe('other');
     await advance(AUTO_REFRESH_INTERVAL_MS);
@@ -227,28 +228,28 @@ describe('useAutoRefresh', () => {
 
   it('treats a throwing refresh as a failure', async () => {
     const refresh = jest.fn().mockImplementation(() => { throw new Error('boom'); });
-    const { result } = renderAutoRefresh({ refresh, retryOnError: true });
+    const { result } = renderAutoRefresh({ refresh });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(result.current.failure).toBe('other');
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('does not refresh on visible while backed off after a failure', async () => {
+  it('refreshes on visible after a failure', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: false, status: 500 });
     renderAutoRefresh({ refresh });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     setVisibility('hidden');
     setVisibility('visible');
     await flushPromises();
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('on failure with retryOnError keeps ticking and a later success clears failure and resets the guard', async () => {
+  it('recovers from a failure without user input: the next tick clears failure and resets the guard', async () => {
     const refresh = jest.fn()
       .mockResolvedValueOnce({ ok: false, status: 500 })
       .mockResolvedValue({ ok: true });
-    const { result } = renderAutoRefresh({ refresh, retryOnError: true });
+    const { result } = renderAutoRefresh({ refresh });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(result.current.failure).toBe('other');
     resetQuietErrorGuard.mockClear();
@@ -260,7 +261,7 @@ describe('useAutoRefresh', () => {
 
   it('turning enabled off and on clears failure, resets the guard and ticks again', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: false, status: 500 });
-    const props = { isBlocked: () => false, retryOnError: false };
+    const props = { isBlocked: () => false };
     const { result, rerender } = renderAutoRefresh({ refresh });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(result.current.failure).toBe('other');
@@ -275,16 +276,16 @@ describe('useAutoRefresh', () => {
 
   it('does not fetch at once when enabled', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: true });
-    const props = { isBlocked: () => false, retryOnError: false };
+    const props = { isBlocked: () => false };
     const { rerender } = renderAutoRefresh({ enabled: false, refresh });
     rerender({ enabled: true, refresh, ...props });
     await flushPromises();
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('resumes after a failure when resumeSignal changes', async () => {
+  it('clears a failure when resumeSignal changes and keeps ticking', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: false, status: 500 });
-    const props = { isBlocked: () => false, retryOnError: false };
+    const props = { isBlocked: () => false };
     const { result, rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(result.current.failure).toBe('other');
@@ -294,15 +295,13 @@ describe('useAutoRefresh', () => {
     });
     expect(result.current.failure).toBeNull();
     expect(resetQuietErrorGuard).toHaveBeenCalledTimes(1);
-    // The effect that restarts the timer is flushed by the next act()
-    act(() => {});
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it('marks the data fresh on a resumeSignal change without restarting the interval or refreshing', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: true });
-    const props = { isBlocked: () => false, retryOnError: false };
+    const props = { isBlocked: () => false };
     const { result, rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
     await advance(AUTO_REFRESH_INTERVAL_MS - 1000);
     rerender({
@@ -317,7 +316,7 @@ describe('useAutoRefresh', () => {
 
   it('restarts the stale clock when resumeSignal changes', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: true, skipped: true });
-    const props = { isBlocked: () => false, retryOnError: false };
+    const props = { isBlocked: () => false };
     const { result, rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
     await advance(AUTO_REFRESH_STALE_AFTER_MS - 1000);
     act(() => {
@@ -331,9 +330,9 @@ describe('useAutoRefresh', () => {
     expect(result.current.isStale).toBe(true);
   });
 
-  it('is no longer stale after the manual fetch that resumes a backed-off timer', async () => {
+  it('is no longer stale or failed after a manual fetch', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: false, status: 500 });
-    const props = { isBlocked: () => false, retryOnError: false };
+    const props = { isBlocked: () => false };
     const { result, rerender } = renderAutoRefresh({ refresh, resumeSignal: 'a' });
     await advance(AUTO_REFRESH_STALE_AFTER_MS);
     expect(result.current.failure).toBe('other');
@@ -349,7 +348,7 @@ describe('useAutoRefresh', () => {
 
   it('ignores a resumeSignal change while disabled', () => {
     const refresh = jest.fn().mockResolvedValue({ ok: true });
-    const props = { isBlocked: () => false, retryOnError: false };
+    const props = { isBlocked: () => false };
     const { result, rerender } = renderAutoRefresh({ enabled: false, refresh, resumeSignal: 'a' });
     rerender({
       enabled: false, refresh, resumeSignal: 'b', ...props,
@@ -359,7 +358,7 @@ describe('useAutoRefresh', () => {
 
   it('forgets the last update time when turned off and on again', async () => {
     const refresh = jest.fn().mockResolvedValue({ ok: true });
-    const props = { isBlocked: () => false, retryOnError: false };
+    const props = { isBlocked: () => false };
     const { result, rerender } = renderAutoRefresh({ refresh });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     expect(result.current.lastUpdated).not.toBeNull();
@@ -373,7 +372,7 @@ describe('useAutoRefresh', () => {
     const refresh = jest.fn().mockImplementation(() => new Promise((resolve) => {
       resolveRefresh = resolve;
     }));
-    const props = { isBlocked: () => false, retryOnError: false };
+    const props = { isBlocked: () => false };
     const { rerender } = renderAutoRefresh({ refresh });
     await advance(AUTO_REFRESH_INTERVAL_MS);
     const [{ shouldApply }] = refresh.mock.calls[0];
@@ -421,6 +420,27 @@ describe('useAutoRefresh', () => {
     });
   });
 
+  it.each([[0], [500], [undefined]])('never ticks faster than every 5 s (configured %p)', async (configured) => {
+    store = createStore((state) => state, {
+      session: { autoRefreshInterval: configured },
+      connection: { online: true },
+    });
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    renderAutoRefresh({ refresh });
+    await advance(4999);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('uses 30 s when the app configuration gives no interval', async () => {
+    store = createStore((state) => state, { session: {}, connection: { online: true } });
+    const refresh = jest.fn().mockResolvedValue({ ok: true });
+    renderAutoRefresh({ refresh });
+    await advance(AUTO_REFRESH_INTERVAL_MS - 1);
+    expect(refresh).not.toHaveBeenCalled();
+    await advance(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('follows the interval from the app configuration', async () => {
     store = createStore((state) => state, {
       session: { autoRefreshInterval: 5000 },
@@ -441,7 +461,6 @@ describe('useAutoRefresh', () => {
         enabled: true,
         refresh: () => calls(n),
         isBlocked: () => false,
-        retryOnError: false,
       }),
       { wrapper, initialProps: 0 },
     );
@@ -498,7 +517,7 @@ describe('useAutoRefresh', () => {
       }, {
         wrapper,
         initialProps: {
-          enabled: true, refresh, isBlocked: () => false, retryOnError: false,
+          enabled: true, refresh, isBlocked: () => false,
         },
       });
 

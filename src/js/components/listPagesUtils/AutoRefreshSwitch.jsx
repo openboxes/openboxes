@@ -28,7 +28,6 @@ const AutoRefreshSwitch = ({
     enabled: checked,
     refresh,
     isBlocked,
-    retryOnError: false,
     resumeSignal,
   });
 

@@ -143,12 +143,11 @@ describe('Outbound list auto-refresh switch', () => {
     }
   });
 
-  it('wires the hook to the background refresh without retrying on error', () => {
+  it('wires the hook to the background refresh', () => {
     renderTable();
 
     const args = lastHookArgs();
     expect(args.refresh).toBe(refreshInBackground);
-    expect(args.retryOnError).toBe(false);
     expect(args.resumeSignal).toBe(tableData);
     expect(args.isBlocked()).toBe(false);
 
@@ -161,6 +160,22 @@ describe('Outbound list auto-refresh switch', () => {
       openMenu.remove();
     }
     expect(args.isBlocked()).toBe(false);
+  });
+
+  it('blocks the refresh for 2 s after the pointer was used over the rows', () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(100000);
+    renderTable();
+    expect(lastHookArgs().isBlocked()).toBe(false);
+
+    fireEvent.pointerMove(screen.getByTestId('outbound-list-rows'));
+    expect(lastHookArgs().isBlocked()).toBe(true);
+    now.mockReturnValue(101999);
+    expect(lastHookArgs().isBlocked()).toBe(true);
+    now.mockReturnValue(102000);
+    expect(lastHookArgs().isBlocked()).toBe(false);
+
+    fireEvent.pointerDown(screen.getByTestId('outbound-list-rows'));
+    expect(lastHookArgs().isBlocked()).toBe(true);
   });
 
   it('blocks the refresh while a manual fetch is loading', () => {

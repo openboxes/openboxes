@@ -285,20 +285,40 @@ describe('useTableData', () => {
       expect(onFetchedData).not.toHaveBeenCalled();
     });
 
-    it('swaps in empty data when nothing is left', async () => {
+    it('moves to the first page when nothing is left while on a later page', async () => {
       table.state = tableState();
+      const { result } = renderTableData();
+      act(() => { result.current.onFetchHandler(tableState()); });
+      await flushPromises();
+      const before = result.current.tableData;
+      onFetchedData.mockClear();
+      table.onPageChange.mockClear();
+      apiClient.get.mockResolvedValue({ data: { data: [], totalCount: 0 } });
+
+      const outcome = await refresh(result);
+
+      expect(outcome).toEqual({ ok: true, skipped: true });
+      expect(table.onPageChange).toHaveBeenCalledTimes(1);
+      expect(table.onPageChange).toHaveBeenCalledWith(0);
+      expect(result.current.tableData).toBe(before);
+      expect(onFetchedData).not.toHaveBeenCalled();
+    });
+
+    it('swaps in empty data when nothing is left on the first page', async () => {
+      table.state = tableState({ page: 0 });
       apiClient.get.mockResolvedValue({ data: { data: [], totalCount: 0 } });
       const { result } = renderTableData();
       table.onPageChange.mockClear();
 
-      await refresh(result);
+      const outcome = await refresh(result);
 
+      expect(outcome).toEqual({ ok: true });
       expect(table.onPageChange).not.toHaveBeenCalled();
       expect(result.current.tableData).toEqual({
         data: [],
         totalCount: 0,
         pages: 0,
-        currentParams: { offset: 20, sort: 'identifier', order: 'desc' },
+        currentParams: { offset: 0, sort: 'identifier', order: 'desc' },
       });
     });
 

@@ -139,10 +139,11 @@ const useTableData = ({
         return { ok: true, skipped: true };
       }
       const pages = Math.ceil(res.data.totalCount / tableState.pageSize);
-      if (res.data.totalCount > 0 && tableState.page >= pages) {
-        // The page the user was on no longer exists: let the table fetch the last one. Nothing
-        // was refreshed yet; that fetch reports its own outcome.
-        tableRef.current.onPageChange(pages - 1);
+      if (tableState.page > 0 && tableState.page >= Math.max(pages, 1)) {
+        // The page the user was on no longer exists: let the table fetch the last one (the
+        // first one when nothing is left). Nothing was refreshed yet; that fetch reports its
+        // own outcome.
+        tableRef.current.onPageChange(Math.max(pages - 1, 0));
         return { ok: true, skipped: true };
       }
       setTableData({

@@ -23,9 +23,11 @@ import ShipmentIdentifier from 'components/stock-movement/common/ShipmentIdentif
 import RejectRequestModal from 'components/stock-movement/modals/RejectRequestModal';
 import ActivityCode from 'consts/activityCode';
 import { STOCK_MOVEMENT_URL, STOCK_TRANSFER_URL } from 'consts/applicationUrls';
+import { AUTO_REFRESH_POINTER_QUIET_MS } from 'consts/autoRefresh';
 import DateFormat from 'consts/dateFormat';
 import RequisitionStatus from 'consts/requisitionStatus';
 import useOutboundListTableData from 'hooks/list-pages/outbound/useOutboundListTableData';
+import useRecentPointerActivity from 'hooks/list-pages/useRecentPointerActivity';
 import ContextMenu from 'utils/ContextMenu';
 import isRefreshBlocked from 'utils/isRefreshBlocked';
 import { getShipmentTypeTooltip } from 'utils/list-utils';
@@ -60,7 +62,10 @@ const StockMovementOutboundTable = ({
     rejectRequest,
     rollbackRequest,
   } = useOutboundListTableData(filterParams);
-  const isAutoRefreshBlocked = () => loading || isRefreshBlocked();
+  const { markPointerActivity, isPointerActive } = useRecentPointerActivity(
+    AUTO_REFRESH_POINTER_QUIET_MS,
+  );
+  const isAutoRefreshBlocked = () => loading || isRefreshBlocked() || isPointerActive();
   const [isOpenRejectionModal, setIsOpenRejectionModal] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const getStatusTooltip = (status) => translate(
@@ -197,7 +202,7 @@ const StockMovementOutboundTable = ({
         label: 'react.stockMovement.action.delete.label',
         leftIcon: <RiDeleteBinLine />,
         variant: 'danger',
-        onClick: deleteConfirmAlert,
+        onClick: (id) => deleteConfirmAlert(id, row.original.identifier),
       };
       // deleting returns should only be available to admin or higher
       if (!isReturn || (isReturn && isUserAdmin)) {
@@ -408,8 +413,7 @@ const StockMovementOutboundTable = ({
             storageKey="outboundList.autoRefresh"
             refresh={refreshInBackground}
             isBlocked={isAutoRefreshBlocked}
-            // Changes identity only when a fetch succeeds: marks the list fresh and restarts
-            // a backed-off timer
+            // Changes identity only when a fetch succeeds: marks the list fresh
             resumeSignal={tableData}
           />
           <Button
@@ -434,22 +438,29 @@ const StockMovementOutboundTable = ({
             </a>
           </div>
         </div>
-        <DataTable
-          manual
-          sortable
-          ref={tableRef}
-          columns={columns}
-          data={tableData.data}
-          loading={loading}
-          defaultPageSize={10}
-          pages={tableData.pages}
-          totalData={tableData.totalCount}
-          onFetchData={onFetchHandler}
-          noDataText={translate(
-            'react.stockMovement.empty.list.label',
-            'No Stock Movements match the given criteria',
-          )}
-        />
+        {/* Rows are not swapped under a pointer that is on its way to one of them */}
+        <div
+          data-testid="outbound-list-rows"
+          onPointerMove={markPointerActivity}
+          onPointerDown={markPointerActivity}
+        >
+          <DataTable
+            manual
+            sortable
+            ref={tableRef}
+            columns={columns}
+            data={tableData.data}
+            loading={loading}
+            defaultPageSize={10}
+            pages={tableData.pages}
+            totalData={tableData.totalCount}
+            onFetchData={onFetchHandler}
+            noDataText={translate(
+              'react.stockMovement.empty.list.label',
+              'No Stock Movements match the given criteria',
+            )}
+          />
+        </div>
       </div>
     </>
   );

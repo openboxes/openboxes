@@ -3,7 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { getAutoRefreshInterval, getOnline } from 'selectors';
 
-import AUTO_REFRESH_MISSED_TICKS_BEFORE_PAUSED from 'consts/autoRefresh';
+import {
+  AUTO_REFRESH_DEFAULT_INTERVAL_MS,
+  AUTO_REFRESH_MIN_INTERVAL_MS,
+  AUTO_REFRESH_MISSED_TICKS_BEFORE_PAUSED,
+} from 'consts/autoRefresh';
 import usePageVisibility from 'hooks/usePageVisibility';
 import { resetQuietErrorGuard } from 'utils/apiClient';
 
@@ -15,10 +19,13 @@ const useAutoRefresh = ({
   enabled,
   refresh,
   isBlocked,
-  retryOnError,
   resumeSignal,
 }) => {
-  const interval = useSelector(getAutoRefreshInterval);
+  const configuredInterval = useSelector(getAutoRefreshInterval);
+  const interval = Math.max(
+    configuredInterval || AUTO_REFRESH_DEFAULT_INTERVAL_MS,
+    AUTO_REFRESH_MIN_INTERVAL_MS,
+  );
   const online = useSelector(getOnline);
   const isVisible = usePageVisibility();
 
@@ -26,9 +33,9 @@ const useAutoRefresh = ({
   const [failure, setFailure] = useState(null);
   const [missedTicks, setMissedTicks] = useState(0);
 
-  // Without retryOnError a failure stops the timer until new data arrives another way
-  const isBackedOff = Boolean(failure) && !retryOnError;
-  const isRunning = enabled && isVisible && !isBackedOff;
+  // A failed refresh does not stop the timer: an unattended screen has to recover by itself
+  // once the server is back. The requests are quiet, so retrying raises no notifications.
+  const isRunning = enabled && isVisible;
 
   // The timer outlives the render that started it, so it reads the current values from here
   const latestRef = useRef({});
