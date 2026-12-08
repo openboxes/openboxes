@@ -10,6 +10,7 @@ import org.pih.warehouse.databinding.LocalDateValueConverter
 import org.pih.warehouse.databinding.ZonedDateTimeBindingEditor
 import org.pih.warehouse.databinding.ZonedDateTimeValueConverter
 import org.pih.warehouse.monitoring.SentryGrailsTracingFilter
+import org.pih.warehouse.quartzmonitor.QuartzMonitorJobFactory
 
 // This is where we can register spring-specific beans using the Spring Bean DSL.
 // Regular beans that conform to Grails conventions don't need to be registered here.
@@ -27,6 +28,11 @@ beans = {
     localDateStructuredBindingEditor(LocalDateBindingEditor)
     instantStructuredBindingEditor(InstantBindingEditor)
     zonedDateTimeStructuredBindingEditor(ZonedDateTimeBindingEditor)
+
+    // The /quartz/list page (vendored quartz-monitor) shows the last run of each job. To record it, our job factory
+    // wraps every job run. It replaces the grails-quartz plugin's job factory by using the same bean name: plugin beans
+    // are registered first and beans from this file override them.
+    quartzJobFactory(QuartzMonitorJobFactory)
 
     // Override Sentry's default tracing filters since Grails behaves slightly differently than SpringBoot.
     sentryTracingFilter(SentryGrailsTracingFilter)
