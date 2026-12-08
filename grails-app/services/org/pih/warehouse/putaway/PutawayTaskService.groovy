@@ -112,10 +112,7 @@ class PutawayTaskService {
                 le('dateCreated', createdBefore)
             }
             if (sortByWalkPath) {
-                Closure walkPathOrder = Location.orderByWalkPath('destination')
-                walkPathOrder.delegate = delegate
-                walkPathOrder.resolveStrategy = Closure.DELEGATE_FIRST
-                walkPathOrder()
+                Location.orderByWalkPath(delegate, 'destination')
                 order('dateCreated', 'asc')
                 order('id', 'asc')
             }

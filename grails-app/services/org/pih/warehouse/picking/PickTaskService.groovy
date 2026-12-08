@@ -140,10 +140,7 @@ class PickTaskService {
                 order("priority", "asc")
             }
             // Then the walk path: zone, then bin location, with unsequenced ones last
-            Closure walkPathOrder = Location.orderByWalkPath("location")
-            walkPathOrder.delegate = delegate
-            walkPathOrder.resolveStrategy = Closure.DELEGATE_FIRST
-            walkPathOrder()
+            Location.orderByWalkPath(delegate, "location")
             order("dateCreated", "asc")
             order("id", "asc")
         }

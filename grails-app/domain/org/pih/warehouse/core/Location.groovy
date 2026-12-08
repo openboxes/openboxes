@@ -158,17 +158,16 @@ class Location implements Comparable<Location>, java.io.Serializable {
     } as Comparator<Location>
 
     /**
-     * Criteria ordering along the walk path of the given location property, same order as WALK_PATH_ORDER.
-     * Has to be called with the criteria builder as its delegate.
+     * Adds ordering along the walk path of the given location property to the criteria, same order as WALK_PATH_ORDER.
+     * The aliases walkPathLocation and walkPathZone are fixed, so the criteria can't already have an alias
+     * for that property.
      */
-    static Closure orderByWalkPath(String locationProperty) {
-        return {
-            createAlias(locationProperty, "walkPathLocation", CriteriaSpecification.LEFT_JOIN)
-            createAlias("walkPathLocation.zone", "walkPathZone", CriteriaSpecification.LEFT_JOIN)
-            order(CriteriaOrder.asc("walkPathZone.sortOrder").nulls(NullPrecedence.LAST))
-            order(CriteriaOrder.asc("walkPathLocation.sortOrder").nulls(NullPrecedence.LAST))
-            order(CriteriaOrder.asc("walkPathLocation.name").nulls(NullPrecedence.LAST))
-        }
+    static void orderByWalkPath(def criteria, String locationProperty) {
+        criteria.createAlias(locationProperty, "walkPathLocation", CriteriaSpecification.LEFT_JOIN)
+        criteria.createAlias("walkPathLocation.zone", "walkPathZone", CriteriaSpecification.LEFT_JOIN)
+        criteria.order(CriteriaOrder.asc("walkPathZone.sortOrder").nulls(NullPrecedence.LAST))
+        criteria.order(CriteriaOrder.asc("walkPathLocation.sortOrder").nulls(NullPrecedence.LAST))
+        criteria.order(CriteriaOrder.asc("walkPathLocation.name").nulls(NullPrecedence.LAST))
     }
 
     private static int compareNullsLast(Comparable a, Comparable b) {
