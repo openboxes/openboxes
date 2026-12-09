@@ -29,7 +29,7 @@
     x-openboxes-action: lookup
     x-openboxes-source: explicit
     parameters:
-    - name: code
+    - name: searchTerm
       in: query
       description: The scanned or typed code, e.g. a product code, UPC or full printed part number.
       schema:
@@ -38,6 +38,8 @@
     responses:
       '200':
         $ref: ../components/responses.yaml#/StubSuccess
+      '400':
+        $ref: ../components/responses.yaml#/BadRequest
       default:
         $ref: ../components/responses.yaml#/Error
 /api/mobile/products/search:

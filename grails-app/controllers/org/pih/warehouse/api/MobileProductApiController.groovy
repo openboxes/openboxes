@@ -12,6 +12,7 @@ package org.pih.warehouse.api
 import grails.converters.JSON
 import grails.gorm.transactions.Transactional
 import grails.core.GrailsApplication
+import grails.validation.ValidationException
 import org.grails.web.json.JSONObject
 import org.hibernate.ObjectNotFoundException
 import org.pih.warehouse.core.Document
@@ -210,11 +211,15 @@ class MobileProductApiController extends BaseDomainApiController {
     }
 
     /**
-     * Resolves a scanned code to every product it identifies, using the same rules as all other scan lookups.
-     * Responds with an empty list (not an error) when the code identifies no product.
+     * Resolves a scanned code (the searchTerm param) to every product it identifies, using the same rules as all
+     * other scan lookups. Responds with an empty list (not an error) when the code identifies no product, and with
+     * a validation error when no searchTerm is given.
      */
-    def lookup() {
-        List<Product> products = productLookupService.findProductsByCode(params.code)
+    def lookup(ProductLookupCommand command) {
+        if (command.hasErrors()) {
+            throw new ValidationException("Invalid product lookup", command.errors)
+        }
+        List<Product> products = productLookupService.findProductsByCode(command.searchTerm)
         render([data: products] as JSON)
     }
 
