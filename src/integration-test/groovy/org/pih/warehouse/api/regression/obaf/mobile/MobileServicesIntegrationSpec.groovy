@@ -362,7 +362,8 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         found.size() == 4
         found[0] == byCode
         found[1] == byIdentifier
-        found[2..3] as Set == [byUpc1, byUpc2] as Set
+        and: 'products sharing the upc are ordered by product code'
+        found[2..3] == tx { [Product.get(byUpc1), Product.get(byUpc2)].sort { it.productCode }*.id }
 
         and:
         inFacility(dc) { productCodeResolver.findProductByCode(value).id } == byCode
