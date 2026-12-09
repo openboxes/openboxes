@@ -26,7 +26,7 @@ import org.pih.warehouse.inventory.Transaction
 import org.pih.warehouse.order.Order
 import org.pih.warehouse.order.OrderStatus
 import org.pih.warehouse.product.Product
-import org.pih.warehouse.product.ProductLookupService
+import org.pih.warehouse.product.ProductCodeResolver
 import org.pih.warehouse.product.ProductService
 import org.pih.warehouse.requisition.Requisition
 import org.pih.warehouse.shipping.Container
@@ -51,7 +51,7 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
     ProductService productService
 
     @Autowired
-    ProductLookupService productLookupService
+    ProductCodeResolver productCodeResolver
 
     /** globalSearch as the Scan screen calls it: the session facility bound as the current location. */
     Object scan(String depotId, String identifier) {
@@ -262,7 +262,7 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         searchedAmong(n, fixtures, true) == ['twoSpace', 'oneSpace'] as Set
     }
 
-    // ------------------------------------------------------------------ ProductLookupService (OBLS-1100)
+    // ------------------------------------------------------------------ ProductCodeResolver (OBLS-1100)
 
     /** A full printed part number, with the slash and space real labels carry. */
     static String partNumber() {
@@ -298,7 +298,7 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
     }
 
     List<String> lookup(String code, String depotId) {
-        return inFacility(depotId) { productLookupService.findProductsByCode(code)*.id } as List<String>
+        return inFacility(depotId) { productCodeResolver.findProductsByCode(code)*.id } as List<String>
     }
 
     void 'lookup: a product is identified exactly by its code, its upc or its inventory level identifier in the facility'() {
@@ -365,7 +365,7 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         found[2..3] as Set == [byUpc1, byUpc2] as Set
 
         and:
-        inFacility(dc) { productLookupService.findProductByCode(value).id } == byCode
+        inFacility(dc) { productCodeResolver.findProductByCode(value).id } == byCode
     }
 
     void 'globalSearch resolves a full printed part number (an inventory level identifier) to its product'() {
