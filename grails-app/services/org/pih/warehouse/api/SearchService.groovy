@@ -33,7 +33,7 @@ class SearchService {
     }
 
     private Product findProduct(String identifier) {
-        return productLookupService.findProductByCode(identifier, AuthService.currentLocation)
+        return productLookupService.findProductByCode(identifier)
     }
 
     private Location findLocation(String identifier) {

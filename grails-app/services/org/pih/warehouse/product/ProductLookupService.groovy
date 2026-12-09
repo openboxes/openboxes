@@ -10,6 +10,7 @@
 package org.pih.warehouse.product
 
 import grails.gorm.transactions.Transactional
+import org.pih.warehouse.auth.AuthService
 import org.pih.warehouse.core.Location
 
 /**
@@ -17,7 +18,7 @@ import org.pih.warehouse.core.Location
  *
  * A code identifies a product when it exactly matches (case-insensitively, via the database collation) one of:
  *  1. product.product_code
- *  2. inventory_level.identifier of an inventory level in the given facility (e.g. a full printed part number)
+ *  2. inventory_level.identifier of an inventory level in the current facility (e.g. a full printed part number)
  *  3. product.upc
  *
  * Matches are returned in that priority order, without duplicates. Exact equality is used on purpose so that
@@ -27,16 +28,19 @@ import org.pih.warehouse.core.Location
 class ProductLookupService {
 
     /**
+     * Identifiers are searched among the inventory levels of the current facility ({@link AuthService#getCurrentLocation()},
+     * the session facility of the request); without a current facility they are skipped.
+     *
      * @param code the scanned or typed code
-     * @param facility the facility whose inventory levels are searched by identifier; when null, identifiers are skipped
      * @return all products identified by the code, ordered by match priority; empty when nothing matches
      */
-    List<Product> findProductsByCode(String code, Location facility) {
+    List<Product> findProductsByCode(String code) {
         String value = code?.trim()
         if (!value) {
             return []
         }
 
+        Location facility = AuthService.currentLocation
         List<Product> products = []
         products.addAll(Product.findAllByProductCode(value))
 
@@ -55,10 +59,10 @@ class ProductLookupService {
 
     /**
      * @return the highest-priority product identified by the code, or null when nothing matches
-     * @see #findProductsByCode(String, Location)
+     * @see #findProductsByCode(String)
      */
-    Product findProductByCode(String code, Location facility) {
-        List<Product> products = findProductsByCode(code, facility)
+    Product findProductByCode(String code) {
+        List<Product> products = findProductsByCode(code)
         return products ? products.first() : null
     }
 }
