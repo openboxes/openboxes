@@ -1,5 +1,5 @@
 
-<%@ page import="org.pih.warehouse.core.Person" %>
+<%@ page import="org.hibernate.Hibernate; org.pih.warehouse.core.Person" %>
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
@@ -66,7 +66,7 @@
 	                                    <label for="title" title="${g.message(code: 'person.title.tooltip.label')}"><warehouse:message code="person.title.label" default="Title" /></label>
 	                                </td>
 	                                <td valign="top" class="value ${hasErrors(bean: personInstance, field: 'title', 'errors')}">
-	                                    <g:textField name="title" value="${personInstance?.title}" />
+	                                    <g:textField name="title" value="${Hibernate.unproxy(personInstance)?.title}" />
 	                                </td>
 	                            </tr>
 

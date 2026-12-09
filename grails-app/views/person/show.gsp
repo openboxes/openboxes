@@ -1,5 +1,5 @@
 
-<%@ page import="org.pih.warehouse.core.Person" %>
+<%@ page import="org.hibernate.Hibernate; org.pih.warehouse.core.Person" %>
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
@@ -58,7 +58,7 @@
                         <tr class="prop">
                             <td valign="top" class="name"><warehouse:message code="person.title.label" default="Title" /></td>
 
-                            <td valign="top" class="value">${fieldValue(bean: personInstance, field: "title")}</td>
+                            <td valign="top" class="value">${fieldValue(bean: Hibernate.unproxy(personInstance), field: "title")}</td>
 
                         </tr>
 
