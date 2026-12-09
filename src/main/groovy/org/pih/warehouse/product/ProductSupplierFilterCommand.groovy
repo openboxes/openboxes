@@ -2,7 +2,7 @@ package org.pih.warehouse.product
 
 import org.pih.warehouse.core.dtos.ListRequest
 
-class ProductSupplierFilterCommand implements ListRequest {
+class ProductSupplierFilterCommand implements ListRequest<ProductSupplier, ProductSupplier> {
 
     String product
 
@@ -32,5 +32,12 @@ class ProductSupplierFilterCommand implements ListRequest {
         searchTerm nullable: true
         sort nullable: true
         order nullable: true
+    }
+
+    @Override
+    boolean isPaginationRequired() {
+        // TODO: switch ProductSupplierApiController.list to return a TabularSerializable DTO object
+        //       (ProductSupplierApiController will need to extend BaseApiController) then remove this method.
+        return false
     }
 }

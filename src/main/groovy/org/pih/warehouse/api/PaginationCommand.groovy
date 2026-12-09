@@ -4,7 +4,7 @@ import grails.validation.Validateable
 import org.pih.warehouse.core.PaginationParams
 
 /**
- * @deprecated Replaced with {@link org.pih.warehouse.core.dtos.Paginates}
+ * @deprecated Replaced with {@link org.pih.warehouse.core.pagination.Paginates}
  */
 @Deprecated
 class PaginationCommand extends PaginationParams implements Validateable {
