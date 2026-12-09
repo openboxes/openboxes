@@ -130,7 +130,7 @@ class Invoice implements Serializable {
         def referenceNumberType = ReferenceNumberType.findById(id)
         if (referenceNumberType) {
             for (referenceNumber in referenceNumbers) {
-                if (referenceNumber.referenceNumberType == referenceNumberType) {
+                if (referenceNumber.referenceNumberType?.id == referenceNumberType.id) {
                     return referenceNumber
                 }
             }
