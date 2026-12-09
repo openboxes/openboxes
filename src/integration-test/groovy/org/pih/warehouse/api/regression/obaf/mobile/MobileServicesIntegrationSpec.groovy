@@ -284,8 +284,20 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         }
     }
 
+    /** Runs the closure with the depot bound as the current location, as SecurityInterceptor binds the session facility. */
+    Object inFacility(String depotId, Closure closure) {
+        return tx {
+            authService.setCurrentLocation(depotId ? Location.get(depotId) : null)
+            try {
+                return closure.call()
+            } finally {
+                authService.setCurrentLocation(null)
+            }
+        }
+    }
+
     List<String> lookup(String code, String depotId) {
-        return tx { productLookupService.findProductsByCode(code, depotId ? Location.get(depotId) : null)*.id } as List<String>
+        return inFacility(depotId) { productLookupService.findProductsByCode(code)*.id } as List<String>
     }
 
     void 'lookup: a product is identified exactly by its code, its upc or its inventory level identifier in the facility'() {
@@ -352,7 +364,7 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         found[2..3] as Set == [byUpc1, byUpc2] as Set
 
         and:
-        tx { productLookupService.findProductByCode(value, Location.get(dc)).id } == byCode
+        inFacility(dc) { productLookupService.findProductByCode(value).id } == byCode
     }
 
     void 'globalSearch resolves a full printed part number (an inventory level identifier) to its product'() {
@@ -383,6 +395,8 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
             tx {
                 if (facility) {
                     web.session.setAttribute('warehouse', Location.get(facility))
+                    // As SecurityInterceptor does for a real request
+                    authService.setCurrentLocation(Location.get(facility))
                 }
                 if (username) {
                     web.session.setAttribute('user', User.findByUsername(username))
@@ -394,6 +408,7 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
             try { parsed = body ? new JsonSlurper().parseText(body) : null } catch (Exception ignored) { }
             return [status: web.currentResponse.status, body: body, json: parsed]
         } finally {
+            authService.setCurrentLocation(null)
             RequestContextHolder.resetRequestAttributes()
         }
     }
