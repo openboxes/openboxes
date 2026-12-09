@@ -23,6 +23,7 @@ import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.RoleType
 import org.pih.warehouse.core.User
 import org.pih.warehouse.product.Product
+import org.pih.warehouse.product.ProductCodeResolver
 import org.pih.warehouse.requisition.RequisitionType
 import org.springframework.boot.info.GitProperties
 import org.springframework.http.HttpStatus
@@ -42,7 +43,7 @@ class ApiController {
     def megamenuService
     def messageSource
     def searchService
-    def productLookupService
+    ProductCodeResolver productCodeResolver
     GitProperties gitProperties
 
     def login() {
@@ -328,7 +329,7 @@ class ApiController {
     }
 
     def barcodes() {
-        Product product = productLookupService.findProductByCode(params.id)
+        Product product = productCodeResolver.findProductByCode(params.id)
         if (!product) {
             throw new ApiException("Product ${params.id} not found")
             // FIXME We should be able to render a not found error here since the API specs

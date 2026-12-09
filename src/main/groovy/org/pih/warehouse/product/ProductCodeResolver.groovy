@@ -9,7 +9,8 @@
  **/
 package org.pih.warehouse.product
 
-import grails.gorm.transactions.Transactional
+import org.springframework.stereotype.Component
+
 import org.pih.warehouse.auth.AuthService
 import org.pih.warehouse.core.Location
 
@@ -24,8 +25,8 @@ import org.pih.warehouse.core.Location
  * Matches are returned in that priority order, without duplicates. Exact equality is used on purpose so that
  * the lookups can use the indexes on these columns.
  */
-@Transactional(readOnly = true)
-class ProductLookupService {
+@Component
+class ProductCodeResolver {
 
     /**
      * Identifiers are searched among the inventory levels of the current facility ({@link AuthService#getCurrentLocation()},
