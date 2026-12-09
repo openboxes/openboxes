@@ -22,8 +22,9 @@ import org.pih.warehouse.core.Location
  *  2. inventory_level.identifier of an inventory level in the current facility (e.g. a full printed part number)
  *  3. product.upc
  *
- * Matches are returned in that priority order, without duplicates. Exact equality is used on purpose so that
- * the lookups can use the indexes on these columns.
+ * Matches are returned in that priority order, without duplicates. Product code and identifier are unique, so each
+ * identifies at most one product; a UPC can be shared, and products sharing one are ordered by product code.
+ * Exact equality is used on purpose so that the lookups can use the indexes on these columns.
  */
 @Component
 class ProductCodeResolver {
@@ -42,20 +43,19 @@ class ProductCodeResolver {
         }
 
         Location facility = AuthService.currentLocation
-        List<Product> products = []
-        products.addAll(Product.findAllByProductCode(value))
 
-        if (facility) {
-            products.addAll(Product.executeQuery("""
+        // Product code and inventory level identifier are unique, so each identifies at most one product
+        Product byCode = Product.findByProductCode(value)
+        Product byIdentifier = facility ? Product.executeQuery("""
                 select il.product from InventoryLevel il
                 where il.identifier = :identifier
                 and il.inventory.warehouse = :facility
-            """, [identifier: value, facility: facility]))
-        }
+            """, [identifier: value, facility: facility])[0] : null
+        // A UPC can be shared by several products; list them in a stable order
+        List<Product> byUpc = Product.findAllByUpc(value, [sort: "productCode", order: "asc"])
 
-        products.addAll(Product.findAllByUpc(value, [sort: "productCode", order: "asc"]))
-
-        return products.unique(false) { it.id }
+        // In priority order; a product matched more than one way is listed once, at its highest priority
+        return ([byCode, byIdentifier] + byUpc).findAll().unique(false) { it.id }
     }
 
     /**
