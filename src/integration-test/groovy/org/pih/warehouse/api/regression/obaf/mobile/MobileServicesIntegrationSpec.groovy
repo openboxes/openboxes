@@ -1,6 +1,7 @@
 package org.pih.warehouse.api.regression.obaf.mobile
 
 import grails.util.GrailsWebMockUtil
+import grails.validation.ValidationException
 import groovy.json.JsonSlurper
 import org.grails.web.servlet.mvc.GrailsWebRequest
 import org.springframework.beans.factory.annotation.Autowired
@@ -598,9 +599,9 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         identify(dc, p, part)
 
         when:
-        Map found = call('lookup', [code: part], null, 'admin', dc)
-        Map none = call('lookup', [code: "NOTHING-${uid()}".toString()], null, 'admin', dc)
-        Map elsewhere = call('lookup', [code: part], null, 'admin', depot('LK-API2'))
+        Map found = call('lookup', [searchTerm: part], null, 'admin', dc)
+        Map none = call('lookup', [searchTerm: "NOTHING-${uid()}".toString()], null, 'admin', dc)
+        Map elsewhere = call('lookup', [searchTerm: part], null, 'admin', depot('LK-API2'))
 
         then:
         found.status == 200
@@ -608,6 +609,20 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         none.status == 200
         none.json.data == []
         elsewhere.json.data == []
+    }
+
+    void 'lookup action: a missing or blank searchTerm is a validation error'() {
+        given:
+        String dc = depot('LK-API-BLANK')
+
+        when:
+        call('lookup', params, null, 'admin', dc)
+
+        then:
+        thrown(ValidationException)
+
+        where:
+        params << [[:], [searchTerm: ''], [searchTerm: '   ']]
     }
 
     void 'search action: exact matches (here an inventory level identifier) come first, before prefix matches'() {
