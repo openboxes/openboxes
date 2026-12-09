@@ -16,6 +16,7 @@ import org.pih.warehouse.core.DeliveryTypeCode
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Person
 import org.pih.warehouse.inventory.InventoryItem
+import org.pih.warehouse.picklist.PicklistItem
 import org.pih.warehouse.product.Product
 import org.pih.warehouse.requisition.FulfillmentPolicy
 import org.pih.warehouse.requisition.Requisition
@@ -148,6 +149,7 @@ class PickTask {
                 orderTotalTaskCount: orderTotalTaskCount,
                 orderOpenTaskCount : orderOpenTaskCount,
                 orderPickStatusCode: orderPickStatusCode?.name(),
+                orderStagedLocations: orderStagedLocations(),
                 dateCreated     : dateCreated,
                 lastUpdated     : lastUpdated,
                 hasStockIssue   : hasStockIssue,
@@ -161,5 +163,15 @@ class PickTask {
                         reconditioned      : product?.reconditioned ?: false,
                 ],
         ]
+    }
+
+    private List<Map> orderStagedLocations() {
+        Collection<PicklistItem> stagedItems = requisition?.picklist?.picklistItems?.findAll { PicklistItem item ->
+            item.status == PickTaskStatus.STAGED.name() && item.dateStaged && item.stagingLocation
+        } ?: []
+
+        return stagedItems.groupBy { it.stagingLocation.id }.values().collect { List<PicklistItem> items ->
+            [location: items.first().stagingLocation.toBaseJson(), taskCount: items.size()]
+        }.sort { Map a, Map b -> b.taskCount <=> a.taskCount ?: a.location.name <=> b.location.name }
     }
 }
