@@ -62,7 +62,9 @@ const StockMovementOutboundTable = ({
     rejectRequest,
     rollbackRequest,
   } = useOutboundListTableData(filterParams);
-  const { markPointerActivity, isPointerActive } = useRecentPointerActivity(
+  const {
+    markPointerActivity, markPointerDown, markPointerUp, isPointerActive,
+  } = useRecentPointerActivity(
     AUTO_REFRESH_POINTER_QUIET_MS,
   );
   const isAutoRefreshBlocked = () => loading || isRefreshBlocked() || isPointerActive();
@@ -442,7 +444,11 @@ const StockMovementOutboundTable = ({
         <div
           data-testid="outbound-list-rows"
           onPointerMove={markPointerActivity}
-          onPointerDown={markPointerActivity}
+          onWheel={markPointerActivity}
+          onPointerDown={markPointerDown}
+          onPointerUp={markPointerUp}
+          onPointerCancel={markPointerUp}
+          onPointerLeave={markPointerUp}
         >
           <DataTable
             manual

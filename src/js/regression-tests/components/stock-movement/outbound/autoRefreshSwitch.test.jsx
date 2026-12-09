@@ -174,8 +174,29 @@ describe('Outbound list auto-refresh switch', () => {
     now.mockReturnValue(102000);
     expect(lastHookArgs().isBlocked()).toBe(false);
 
-    fireEvent.pointerDown(screen.getByTestId('outbound-list-rows'));
+    fireEvent.wheel(screen.getByTestId('outbound-list-rows'));
     expect(lastHookArgs().isBlocked()).toBe(true);
+  });
+
+  it('blocks the refresh while the pointer is pressed over the rows and for 2 s after', () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(100000);
+    renderTable();
+    const rows = screen.getByTestId('outbound-list-rows');
+
+    fireEvent.pointerDown(rows);
+    now.mockReturnValue(110000);
+    expect(lastHookArgs().isBlocked()).toBe(true);
+
+    fireEvent.pointerUp(rows);
+    now.mockReturnValue(111999);
+    expect(lastHookArgs().isBlocked()).toBe(true);
+    now.mockReturnValue(112000);
+    expect(lastHookArgs().isBlocked()).toBe(false);
+
+    fireEvent.pointerDown(rows);
+    fireEvent.pointerLeave(rows);
+    now.mockReturnValue(114000);
+    expect(lastHookArgs().isBlocked()).toBe(false);
   });
 
   it('blocks the refresh while a manual fetch is loading', () => {
@@ -261,7 +282,7 @@ describe('Outbound list auto-refresh switch', () => {
     expect(screen.queryByText('Not updating')).toBeNull();
   });
 
-  it('announces that it is not updating when the refresh has backed off', () => {
+  it('announces that it is not updating when the last refresh failed', () => {
     window.localStorage.setItem(STORAGE_KEY, 'true');
     hookState = { lastUpdated: new Date(2026, 11, 5, 9, 10, 5), failure: 'other', isStale: false };
 

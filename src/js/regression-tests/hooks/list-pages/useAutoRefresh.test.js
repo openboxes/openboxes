@@ -420,19 +420,24 @@ describe('useAutoRefresh', () => {
     });
   });
 
-  it.each([[0], [500], [undefined]])('never ticks faster than every 5 s (configured %p)', async (configured) => {
+  it('raises a configured interval below 5 s to 5 s', async () => {
     store = createStore((state) => state, {
-      session: { autoRefreshInterval: configured },
+      session: { autoRefreshInterval: 500 },
       connection: { online: true },
     });
     const refresh = jest.fn().mockResolvedValue({ ok: true });
     renderAutoRefresh({ refresh });
     await advance(4999);
     expect(refresh).not.toHaveBeenCalled();
+    await advance(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('uses 30 s when the app configuration gives no interval', async () => {
-    store = createStore((state) => state, { session: {}, connection: { online: true } });
+  it.each([[0], [undefined]])('uses 30 s when the app configuration gives no interval (configured %p)', async (configured) => {
+    store = createStore((state) => state, {
+      session: { autoRefreshInterval: configured },
+      connection: { online: true },
+    });
     const refresh = jest.fn().mockResolvedValue({ ok: true });
     renderAutoRefresh({ refresh });
     await advance(AUTO_REFRESH_INTERVAL_MS - 1);

@@ -207,6 +207,7 @@ describe('useTableData', () => {
       expect(url).toBe(URL);
       expect(config.params).toEqual({ offset: 20, sort: 'identifier', order: 'desc' });
       expect(config.quietErrors).toBe(true);
+      expect(config.timeout).toBe(25000);
       expect(config.paramsSerializer({ a: [1, 2] })).toBe(queryString.stringify({ a: [1, 2] }));
       expect(result.current.tableData).toEqual({
         data: [{ id: 'a' }],

@@ -48,4 +48,24 @@ describe('useRecentPointerActivity', () => {
     rerender();
     expect(result.current.isPointerActive()).toBe(true);
   });
+
+  it('stays active for as long as the pointer is pressed', () => {
+    const { result } = renderHook(() => useRecentPointerActivity(2000));
+
+    result.current.markPointerDown();
+    now.mockReturnValue(60000);
+    expect(result.current.isPointerActive()).toBe(true);
+  });
+
+  it('starts the quiet time when the press ends', () => {
+    const { result } = renderHook(() => useRecentPointerActivity(2000));
+
+    result.current.markPointerDown();
+    now.mockReturnValue(60000);
+    result.current.markPointerUp();
+    now.mockReturnValue(61999);
+    expect(result.current.isPointerActive()).toBe(true);
+    now.mockReturnValue(62000);
+    expect(result.current.isPointerActive()).toBe(false);
+  });
 });

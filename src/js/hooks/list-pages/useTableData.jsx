@@ -8,6 +8,7 @@ import queryString from 'query-string';
 import { getTranslate } from 'react-localize-redux';
 import { useSelector } from 'react-redux';
 
+import { AUTO_REFRESH_REQUEST_TIMEOUT_MS } from 'consts/autoRefresh';
 import apiClient from 'utils/apiClient';
 import { translateWithDefaultMessage } from 'utils/Translate';
 
@@ -131,6 +132,7 @@ const useTableData = ({
         paramsSerializer,
         cancelToken: token,
         quietErrors: true,
+        timeout: AUTO_REFRESH_REQUEST_TIMEOUT_MS,
       });
       if (seq !== requestSeqRef.current || token.reason) {
         return { ok: true, skipped: true };
