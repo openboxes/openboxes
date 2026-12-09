@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react-hooks';
 
+import { LOT_NUMBER_MAX_LENGTH, LOT_NUMBER_TOO_LONG_ERROR } from 'consts/lotNumber';
 import useEditLineItemValidation, {
   EditLineItemErrorMessage,
 } from 'hooks/receiving/v2/useEditLineItemValidation';
@@ -142,6 +143,25 @@ describe('useEditLineItemValidation', () => {
 
     it('should accept the first day of 2000', () => {
       expect(validate([buildRow({ expirationDate: '01/Jan/2000' })])).toEqual({});
+    });
+  });
+
+  describe('lot number length', () => {
+    it('should accept a lot number of the maximum length', () => {
+      expect(validate([buildRow({ lotNumber: 'A'.repeat(LOT_NUMBER_MAX_LENGTH) })])).toEqual({});
+    });
+
+    it('should reject a too long lot number', () => {
+      expect(validate([buildRow({ lotNumber: 'A'.repeat(LOT_NUMBER_MAX_LENGTH + 1) })])).toEqual({
+        '0.lotNumber': [LOT_NUMBER_TOO_LONG_ERROR.defaultMessage],
+      });
+    });
+
+    it('should ignore a too long lot number of the original line', () => {
+      expect(validate([buildRow({
+        isSplitItem: false,
+        lotNumber: 'A'.repeat(LOT_NUMBER_MAX_LENGTH + 1),
+      })])).toEqual({});
     });
   });
 

@@ -2,9 +2,11 @@ import { isBefore, parse } from 'date-fns';
 import _ from 'lodash';
 import { z } from 'zod';
 
+import { LOT_NUMBER_TOO_LONG_ERROR } from 'consts/lotNumber';
 import { DateFormatDateFns } from 'consts/timeFormat';
 import useQuantityReceivingValidation from 'hooks/receiving/v2/useQuantityReceivingValidation';
 import useTranslate from 'hooks/useTranslate';
+import isLotNumberTooLong from 'utils/lotNumberUtils';
 
 export const EditLineItemErrorMessage = {
   LOT_NUMBER_REQUIRED: {
@@ -97,6 +99,18 @@ const useEditLineItemValidation = () => {
     });
   };
 
+  const checkLotNumberLength = (row, ctx) => {
+    if (!row.isSplitItem || !isLotNumberTooLong(row.lotNumber)) {
+      return;
+    }
+
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: translateMessage(LOT_NUMBER_TOO_LONG_ERROR),
+      path: ['lotNumber'],
+    });
+  };
+
   const checkDuplicatedLines = (lineItems, ctx) => {
     const message = translateMessage(EditLineItemErrorMessage.DUPLICATED_LINE);
     const rowsWithProduct = lineItems.filter((row) => row.product?.id);
@@ -137,7 +151,8 @@ const useEditLineItemValidation = () => {
     // the parsed row - without passthrough they wouldn't see the product, lot, recipient, bin etc.
     .passthrough()
     .superRefine(checkLotAndExpiryRequired)
-    .superRefine(checkExpirationDateWithoutLot);
+    .superRefine(checkExpirationDateWithoutLot)
+    .superRefine(checkLotNumberLength);
 
   const validationSchema = z.object({
     lineItems: z.array(lineItemSchema)

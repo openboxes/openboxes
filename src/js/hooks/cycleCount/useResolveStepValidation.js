@@ -23,6 +23,7 @@ const useResolveStepValidation = ({ tableData }) => {
     checkProductsWithLotAndExpiryControl,
     checkDifferentExpirationDatesForTheSameLot,
     checkLotNumberRequireness,
+    checkLotNumberLength,
   } = useInventoryValidation({ tableData });
 
   const rowValidationSchema = z.object({
@@ -81,7 +82,8 @@ const useResolveStepValidation = ({ tableData }) => {
     .array(rowValidationSchema)
     .superRefine(checkDuplicatedLotNumber)
     .superRefine(checkDifferentExpirationDatesForTheSameLot)
-    .superRefine(checkProductsWithLotAndExpiryControl);
+    .superRefine(checkProductsWithLotAndExpiryControl)
+    .superRefine(checkLotNumberLength);
 
   const triggerValidation = () => {
     const errors = tableData.current.reduce((acc, cycleCount) => {

@@ -37,12 +37,14 @@ import TextField from 'components/form-elements/TextField';
 import ConfirmExpirationDateModal from 'components/modals/ConfirmExpirationDateModal';
 import CombinedShipmentItemsModal from 'components/stock-movement-wizard/modals/CombinedShipmentItemsModal';
 import { ORDER_URL, STOCK_MOVEMENT_URL } from 'consts/applicationUrls';
+import { LOT_NUMBER_TOO_LONG_ERROR } from 'consts/lotNumber';
 import requisitionStatus from 'consts/requisitionStatus';
 import AlertMessage from 'utils/AlertMessage';
 import apiClient from 'utils/apiClient';
 import { renderFormField, setColumnValue } from 'utils/form-utils';
 import { formatProductSupplierSubtext } from 'utils/form-values-utils';
 import Input from 'utils/Input';
+import isLotNumberTooLong from 'utils/lotNumberUtils';
 import { debounceProductsFetch } from 'utils/option-utils';
 import Select from 'utils/Select';
 import Translate, { translateWithDefaultMessage } from 'utils/Translate';
@@ -555,6 +557,12 @@ class AddItemsPage extends Component {
             errors.lineItems[key] = { lotNumber: LOT_AND_EXPIRY_ERROR };
           }
         }
+      }
+      if (isLotNumberTooLong(item.lotNumber)) {
+        errors.lineItems[key] = {
+          ...errors.lineItems[key],
+          lotNumber: LOT_NUMBER_TOO_LONG_ERROR.id,
+        };
       }
     });
 

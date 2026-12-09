@@ -2,7 +2,10 @@ import _ from 'lodash';
 import moment from 'moment/moment';
 import { z } from 'zod';
 
+import { NEW_ROW } from 'consts/cycleCount';
+import { LOT_NUMBER_TOO_LONG_ERROR } from 'consts/lotNumber';
 import useTranslate from 'hooks/useTranslate';
+import isLotNumberTooLong from 'utils/lotNumberUtils';
 
 const useInventoryValidation = ({ tableData }) => {
   const translate = useTranslate();
@@ -103,11 +106,25 @@ const useInventoryValidation = ({ tableData }) => {
   const checkLotNumberRequireness = (data) =>
     data?.inventoryItem?.lotNumber?.trim() || !data?.inventoryItem?.expirationDate;
 
+  const checkLotNumberLength = (arr, ctx) => {
+    arr.forEach((row, index) => {
+      if (!row?.id.includes(NEW_ROW) || !isLotNumberTooLong(row?.inventoryItem?.lotNumber)) {
+        return;
+      }
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: translate(LOT_NUMBER_TOO_LONG_ERROR.id, LOT_NUMBER_TOO_LONG_ERROR.defaultMessage),
+        path: [index, 'inventoryItem.lotNumber'],
+      });
+    });
+  };
+
   return {
     checkDuplicatedLotNumber,
     checkProductsWithLotAndExpiryControl,
     checkDifferentExpirationDatesForTheSameLot,
     checkLotNumberRequireness,
+    checkLotNumberLength,
   };
 };
 

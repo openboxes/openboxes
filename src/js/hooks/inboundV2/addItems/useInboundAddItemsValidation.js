@@ -1,6 +1,7 @@
 import { isBefore } from 'date-fns';
 import { z } from 'zod';
 
+import { LOT_NUMBER_MAX_LENGTH, LOT_NUMBER_TOO_LONG_ERROR } from 'consts/lotNumber';
 import useTranslate from 'hooks/useTranslate';
 
 const useInboundAddItemsV2Validation = () => {
@@ -15,7 +16,12 @@ const useInboundAddItemsV2Validation = () => {
       label: z.string(),
       lotAndExpiryControl: z.boolean().optional().nullable(),
     }).optional().nullable(),
-    lotNumber: z.string().optional(),
+    lotNumber: z.string()
+      .max(
+        LOT_NUMBER_MAX_LENGTH,
+        translate(LOT_NUMBER_TOO_LONG_ERROR.id, LOT_NUMBER_TOO_LONG_ERROR.defaultMessage),
+      )
+      .optional(),
     expirationDate: z
       .string()
       .optional()

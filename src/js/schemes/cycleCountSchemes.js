@@ -3,8 +3,10 @@ import _ from 'lodash';
 import { z } from 'zod';
 
 import { NEW_ROW } from 'consts/cycleCount';
+import { LOT_NUMBER_TOO_LONG_ERROR } from 'consts/lotNumber';
 import { DateFormatDateFns } from 'consts/timeFormat';
 import { formatDateToString } from 'utils/dateUtils';
+import isLotNumberTooLong from 'utils/lotNumberUtils';
 
 // Normalize date to 'MM/DD/YYYY' format for comparison
 const normalizeDate = (raw) => {
@@ -132,6 +134,19 @@ const checkLotNumberRequireness = (items, ctx) => {
   });
 };
 
+const checkLotNumberLength = (items, ctx, translate) => {
+  items.forEach((row, index) => {
+    if (!row?.id.includes(NEW_ROW) || !isLotNumberTooLong(row?.inventoryItem?.lotNumber)) {
+      return;
+    }
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: translate(LOT_NUMBER_TOO_LONG_ERROR.id, LOT_NUMBER_TOO_LONG_ERROR.defaultMessage),
+      path: ['cycleCountItems', index, 'inventoryItem.lotNumber'],
+    });
+  });
+};
+
 const getRowValidationSchema = (translate) => z.object({
   id: z
     .string(),
@@ -179,6 +194,7 @@ const getCountEntitySchema = (translate) => z.object({
   checkDifferentExpirationDatesForTheSameLot(cycleCountItems, ctx);
   checkProductsWithLotAndExpiryControl(cycleCountItems, ctx);
   checkLotNumberRequireness(cycleCountItems, ctx);
+  checkLotNumberLength(cycleCountItems, ctx, translate);
 });
 
 const getCountStepValidationSchema = (translate) => z.record(getCountEntitySchema(translate));
