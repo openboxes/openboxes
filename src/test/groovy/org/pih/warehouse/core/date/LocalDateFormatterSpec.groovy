@@ -26,6 +26,7 @@ class LocalDateFormatterSpec extends Specification {
         datePatternLocalizerStub = Stub(DatePatternLocalizer)
         localDateFormatter.datePatternLocalizer = datePatternLocalizerStub
         localeManagerStub = Stub(LocaleManager)
+        localeManagerStub.getLocalizationModeLocale() >> new Locale('ach')
         localDateFormatter.localeManager = localeManagerStub
     }
 
@@ -111,7 +112,7 @@ class LocalDateFormatterSpec extends Specification {
         Locale.ITALIAN || 'gen-01-2000'  | 'DATE style localization in non-english'
     }
 
-    void 'format falls back to the default pattern when the localized pattern is unusable for scenario: #scenario'() {
+    void 'format falls back to the default pattern when the localized pattern is blank for scenario: #scenario'() {
         given:
         localeManagerStub.getCurrentLocale() >> Locale.ENGLISH
 
@@ -122,10 +123,39 @@ class LocalDateFormatterSpec extends Specification {
         localDateFormatter.format(JAN_1ST_2000) == '01/Jan/2000'
 
         where:
+        localizedPattern | scenario
+        null             | 'missing pattern'
+        ''               | 'blank pattern'
+    }
+
+    void 'format uses the default pattern in localization mode'() {
+        given:
+        Locale localizationModeLocale = new Locale('ach')
+        localeManagerStub.getCurrentLocale() >> localizationModeLocale
+
+        and:
+        datePatternLocalizerStub.localizePattern(DateDisplayStyle.DATE, localizationModeLocale) >> 'crwdns24390:0crwdne24390:0'
+
+        expect:
+        localDateFormatter.format(JAN_1ST_2000) == '01/Jan/2000'
+    }
+
+    void 'format throws when the localized pattern is invalid outside localization mode for scenario: #scenario'() {
+        given:
+        localeManagerStub.getCurrentLocale() >> Locale.ENGLISH
+
+        and:
+        datePatternLocalizerStub.localizePattern(DateDisplayStyle.DATE, Locale.ENGLISH) >> localizedPattern
+
+        when:
+        localDateFormatter.format(JAN_1ST_2000)
+
+        then:
+        thrown(IllegalArgumentException)
+
+        where:
         localizedPattern             | scenario
         'crwdns24390:0crwdne24390:0' | 'localization mode placeholder'
         'default.date.only.format'   | 'unresolved message code'
-        null                         | 'missing pattern'
-        ''                           | 'blank pattern'
     }
 }

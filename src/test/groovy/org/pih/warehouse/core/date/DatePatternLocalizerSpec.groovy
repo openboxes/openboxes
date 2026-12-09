@@ -17,12 +17,18 @@ class DatePatternLocalizerSpec extends Specification {
         datePatternLocalizer = new DatePatternLocalizer(messageLocalizer: messageLocalizerStub)
     }
 
-    void 'localizePattern returns the localized pattern'() {
+    void 'localizePattern returns the localized pattern for scenario: #scenario'() {
         given:
         messageLocalizerStub.localize('default.date.only.format', null, Locale.ENGLISH) >> 'dd/MMM/yyyy'
+        messageLocalizerStub.localize('default.date.only.format', null, Locale.FRENCH) >> 'dd.MM.yyyy'
 
         expect:
-        datePatternLocalizer.localizePattern(DateDisplayStyle.DATE, Locale.ENGLISH) == 'dd/MMM/yyyy'
+        datePatternLocalizer.localizePattern(DateDisplayStyle.DATE, locale) == expectedPattern
+
+        where:
+        locale         || expectedPattern | scenario
+        Locale.ENGLISH || 'dd/MMM/yyyy'   | 'english'
+        Locale.FRENCH  || 'dd.MM.yyyy'    | 'french'
     }
 
     void 'localizePattern returns null when the localized pattern is blank for scenario: #scenario'() {
