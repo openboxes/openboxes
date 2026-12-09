@@ -61,7 +61,9 @@ class LocationService {
             location.locationNumber = locationNumber
             location.locationType = locationType
             location.parentLocation = parentLocation
-            location.save(failOnError: true)
+            // Flushed so a second lookup in the same transaction finds it instead of creating a duplicate (auto-receipt
+            // looks the bin up twice, and the session may not auto-flush before the second criteria query)
+            location.save(failOnError: true, flush: true)
         }
         return location
     }
