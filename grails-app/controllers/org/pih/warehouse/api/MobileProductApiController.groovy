@@ -203,7 +203,10 @@ class MobileProductApiController extends BaseDomainApiController {
             // manufacturer prefix is found. A value that finds products by prefix keeps exactly those results.
             products = productService.searchProducts(terms, [], false, true)
         }
-        render([data: (exactMatches + (products ?: [])).unique(false) { it.id }] as JSON)
+
+        // An exact match is usually also found by the search; list every product once, exact matches first
+        List<Product> results = (exactMatches + products).unique(false) { it.id }
+        render([data: results] as JSON)
     }
 
     /**
