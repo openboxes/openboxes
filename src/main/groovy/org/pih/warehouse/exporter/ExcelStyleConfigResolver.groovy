@@ -23,6 +23,7 @@ class ExcelStyleConfigResolver {
 
     /**
      * The resolved config of each style. Lazily populated as each style is first requested.
+     * The resolved config is built from app code and config, and so this "cache" only repopulates on server restart.
      */
     private final Map<ExcelStyle, ExcelStyleConfig> resolvedConfigs = new ConcurrentHashMap<>()
 
@@ -34,7 +35,10 @@ class ExcelStyleConfigResolver {
      * @return The default config of the given style, with any overrides from the application config applied.
      */
     ExcelStyleConfig getConfig(ExcelStyle excelStyle) {
-        return resolvedConfigs.computeIfAbsent(excelStyle) { ExcelStyle style -> resolveConfig(style) }
+        // We assume that a null style means no style.
+        ExcelStyle styleToUse = excelStyle ?: ExcelStyle.PLAIN
+
+        return resolvedConfigs.computeIfAbsent(styleToUse) { ExcelStyle style -> resolveConfig(style) }
     }
 
     private ExcelStyleConfig resolveConfig(ExcelStyle excelStyle) {

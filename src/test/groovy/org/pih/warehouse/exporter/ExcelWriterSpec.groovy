@@ -343,7 +343,7 @@ class ExcelWriterSpec extends Specification {
         Cell cell = workbook.getSheetAt(0).getRow(0).getCell(0)
         assert getCellValue(cell) == expectedValue
 
-        and: "Excel uses the date formats that we set in ExcelCellStyles"
+        and: "Excel uses the date formats that we set in CellStyleProvider"
         assert cell.cellStyle.dataFormatString == expectedFormat
 
         and: "Excel recognizes the cell as a date"

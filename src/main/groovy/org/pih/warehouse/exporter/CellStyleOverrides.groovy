@@ -7,7 +7,7 @@ import org.apache.poi.ss.usermodel.VerticalAlignment
  * Changes to apply on top of a base {@link org.apache.poi.ss.usermodel.CellStyle}.
  * These are overrides. A null means leave that particular setting unchanged.
  *
- * Each field here must be applied to the style in {@link ExcelCellStyles#applyOverrides}.
+ * Each field here must be applied to the style in {@link CellStyleProvider#applyOverrides}.
  */
 @Immutable
 class CellStyleOverrides {

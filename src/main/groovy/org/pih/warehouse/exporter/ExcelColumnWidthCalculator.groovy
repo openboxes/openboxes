@@ -17,7 +17,7 @@ import org.apache.poi.ss.usermodel.Sheet
  * comparison checks for every single character in the sheet (which is also why the class is statically compiled).
  */
 @CompileStatic
-class ExcelColumnWidths {
+class ExcelColumnWidthCalculator {
 
     /**
      * POI's Sheet.setColumnWidth takes widths in 1/256ths of a char unit, so this converts char units to POI units.
@@ -112,7 +112,7 @@ class ExcelColumnWidths {
     private final double[] headerWidths
     private final double[] dataWidths
 
-    ExcelColumnWidths(int columnCount) {
+    ExcelColumnWidthCalculator(int columnCount) {
         headerWidths = new double[columnCount]
         dataWidths = new double[columnCount]
     }

@@ -11,7 +11,7 @@ class ExcelColumnWidthsSpec extends Specification {
 
     void "measureText measures a #scenario"() {
         expect:
-        assert ExcelColumnWidths.measureText(text) == expectedWidth
+        assert ExcelColumnWidthCalculator.measureText(text) == expectedWidth
 
         where:
         scenario                                  | text          || expectedWidth
@@ -23,14 +23,14 @@ class ExcelColumnWidthsSpec extends Specification {
 
     void "measureText measures characters by their width in the default font"() {
         expect: "narrow characters are narrower than digits, which are narrower than wide characters"
-        assert ExcelColumnWidths.measureText("iiii") < ExcelColumnWidths.measureText("0000")
-        assert ExcelColumnWidths.measureText("0000") < ExcelColumnWidths.measureText("WWWW")
+        assert ExcelColumnWidthCalculator.measureText("iiii") < ExcelColumnWidthCalculator.measureText("0000")
+        assert ExcelColumnWidthCalculator.measureText("0000") < ExcelColumnWidthCalculator.measureText("WWWW")
 
         and: "upper case text is wider than lower case text"
-        assert ExcelColumnWidths.measureText("abcdef") < ExcelColumnWidths.measureText("ABCDEF")
+        assert ExcelColumnWidthCalculator.measureText("abcdef") < ExcelColumnWidthCalculator.measureText("ABCDEF")
 
         and: "CJK characters are roughly twice as wide as digits"
-        assert ExcelColumnWidths.measureText("测试") == 3.6d  // WIDE_CHAR_WIDTH (1.8d) * 2
+        assert ExcelColumnWidthCalculator.measureText("测试") == 3.6d  // WIDE_CHAR_WIDTH (1.8d) * 2
     }
 
     // This is a real world example that I encountered that ends up being right near our 75 char line size limit.
@@ -39,7 +39,7 @@ class ExcelColumnWidthsSpec extends Specification {
         String text = "Rapid test, S/P/WB, Hepatitis B antigen (HbsAg WB), SD Bioline, 1 test (Abbott 01FK10W)"
 
         when:
-        double width = ExcelColumnWidths.measureText(text)
+        double width = ExcelColumnWidthCalculator.measureText(text)
 
         then:
         assert width >= 76d
@@ -48,7 +48,7 @@ class ExcelColumnWidthsSpec extends Specification {
 
     void "estimateWrappedLineCount counts #expectedLines lines for #scenario"() {
         given: "a column that is 10 digits wide"
-        ExcelColumnWidths widths = new ExcelColumnWidths(1)
+        ExcelColumnWidthCalculator widths = new ExcelColumnWidthCalculator(1)
         widths.trackHeader(0, "0" * 10, false, false)
 
         expect:
@@ -68,7 +68,7 @@ class ExcelColumnWidthsSpec extends Specification {
 
     void "applyTo caps wide columns and isTruncated reports them"() {
         given:
-        ExcelColumnWidths widths = new ExcelColumnWidths(3)
+        ExcelColumnWidthCalculator widths = new ExcelColumnWidthCalculator(3)
         // Header smaller than data
         widths.trackHeader(0, "Short", false, false)
         widths.trackData(0, "0" * 100)

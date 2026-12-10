@@ -7,11 +7,13 @@ import org.apache.poi.ss.usermodel.IndexedColors
 import org.apache.poi.ss.usermodel.Workbook
 
 /**
- * Holds the configuration for styling the individual cells of an Excel file.
+ * Builds and caches the POI {@link CellStyle}s that we use to style the individual cells of an Excel file.
  *
- * Cell styles are always associated with a workbook (they cannot exist in isolation) so we can't make them static.
+ * These cell styles are only cached for the duration of the export because styles are associated with a specific
+ * workbook instance (they cannot exist in isolation). This is why the CellStyleProvider is not a component. Instead
+ * we expect a new instance to be created for each workbook.
  */
-class ExcelCellStyles {
+class CellStyleProvider {
 
     // We standardize on ISO strings for dates, so that they display the same for every user regardless
     // of their timezone, locale, or the configuration of their Excel install.
@@ -26,7 +28,7 @@ class ExcelCellStyles {
     private static final String DATE_TIME_FORMAT = "yyyy-mm-dd hh:mm:ss"
 
     /**
-     * Excel's built-in "Text" format. Cells with this format keep whatever the user types into them as-is, so if\
+     * Excel's built-in "Text" format. Cells with this format keep whatever the user types into them as-is, so if
      * a user edits a value like "00123", Excel won't convert it to the number 123 and drop the leading zeroes.
      */
     private static final String TEXT_FORMAT = "@"
@@ -53,7 +55,7 @@ class ExcelCellStyles {
      */
     private final MultiKeyMap<Object, CellStyle> derivedStyles = new MultiKeyMap<>()
 
-    ExcelCellStyles(Workbook workbook) {
+    CellStyleProvider(Workbook workbook) {
         this.workbook = workbook
     }
 

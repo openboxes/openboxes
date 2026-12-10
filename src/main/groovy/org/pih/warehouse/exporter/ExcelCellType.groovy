@@ -2,7 +2,9 @@ package org.pih.warehouse.exporter
 
 /**
  * Enumerates the possible types of values that an Excel cell can hold.
- * These types are mapped one-to-one to a cell style. See {@link ExcelCellStyles#getStyle}
+ *
+ * These types are mapped one-to-one to a {@link org.apache.poi.ss.usermodel.CellStyle}.
+ * See {@link CellStyleProvider#getStyle} for details.
  */
 enum ExcelCellType {
 

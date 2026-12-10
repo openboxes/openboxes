@@ -7,10 +7,10 @@ import org.apache.poi.ss.usermodel.VerticalAlignment
 import org.apache.poi.ss.usermodel.Workbook
 import spock.lang.Specification
 
-class ExcelCellStylesSpec extends Specification {
+class CellStyleProviderSpec extends Specification {
 
     Workbook workbook = new HSSFWorkbook()
-    ExcelCellStyles cellStyles = new ExcelCellStyles(workbook)
+    CellStyleProvider cellStyleProvider = new CellStyleProvider(workbook)
 
     void cleanup() {
         workbook.close()
@@ -18,7 +18,7 @@ class ExcelCellStylesSpec extends Specification {
 
     void "getDerivedStyle applies every override"() {
         when:
-        CellStyle style = cellStyles.getDerivedStyle(null, new CellStyleOverrides(
+        CellStyle style = cellStyleProvider.getDerivedStyle(null, new CellStyleOverrides(
                 wrapText: true,
                 verticalAlignment: VerticalAlignment.TOP,
                 tableBorders: true,
@@ -35,13 +35,13 @@ class ExcelCellStylesSpec extends Specification {
 
     void "getDerivedStyle keeps the original style's settings when not overwritten"() {
         given:
-        CellStyle originalStyle = cellStyles.getStyle(ExcelCellType.TEXT)
+        CellStyle originalStyle = cellStyleProvider.getStyle(ExcelCellType.TEXT)
         boolean textStyleWrapText = originalStyle.wrapText
         VerticalAlignment textStyleAlignment = originalStyle.verticalAlignmentEnum
         String textStyleDataFormat = originalStyle.dataFormatString
 
         when:
-        CellStyle overridingStyle = cellStyles.getDerivedStyle(originalStyle, CellStyleOverrides.WRAP_TEXT)
+        CellStyle overridingStyle = cellStyleProvider.getDerivedStyle(originalStyle, CellStyleOverrides.WRAP_TEXT)
 
         then: "overrides are applied"
         assert overridingStyle.wrapText
@@ -58,14 +58,14 @@ class ExcelCellStylesSpec extends Specification {
 
     void "getDerivedStyle reuses style overrides when the same overrides are specified"() {
         given:
-        CellStyle originalStyle = cellStyles.getStyle(ExcelCellType.TEXT)
-        CellStyle overridingStyle = cellStyles.getDerivedStyle(originalStyle, CellStyleOverrides.WRAP_TEXT)
+        CellStyle originalStyle = cellStyleProvider.getStyle(ExcelCellType.TEXT)
+        CellStyle overridingStyle = cellStyleProvider.getDerivedStyle(originalStyle, CellStyleOverrides.WRAP_TEXT)
 
         expect: "a separate but equal overrides instance reuses the existing derived style"
-        assert cellStyles.getDerivedStyle(originalStyle, CellStyleOverrides.WRAP_TEXT).is(overridingStyle)
+        assert cellStyleProvider.getDerivedStyle(originalStyle, CellStyleOverrides.WRAP_TEXT).is(overridingStyle)
 
         and: "different overrides or base styles create a new derived style"
-        assert !cellStyles.getDerivedStyle(originalStyle, CellStyleOverrides.ALIGN_TOP).is(overridingStyle)
-        assert !cellStyles.getDerivedStyle(null, CellStyleOverrides.WRAP_TEXT).is(overridingStyle)
+        assert !cellStyleProvider.getDerivedStyle(originalStyle, CellStyleOverrides.ALIGN_TOP).is(overridingStyle)
+        assert !cellStyleProvider.getDerivedStyle(null, CellStyleOverrides.WRAP_TEXT).is(overridingStyle)
     }
 }

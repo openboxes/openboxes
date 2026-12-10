@@ -42,8 +42,8 @@ class ExcelSheetStyler {
     private final Sheet sheet
     private final int columnCount
     private final ExcelStyleConfig styleConfig
-    private final ExcelCellStyles cellStyles
-    private final ExcelColumnWidths columnWidths
+    private final CellStyleProvider cellStyleProvider
+    private final ExcelColumnWidthCalculator columnWidthCalculator
 
     /**
      * The style of each column. The index into the array represents the column index.
@@ -61,8 +61,8 @@ class ExcelSheetStyler {
         this.workbook = sheet.workbook
         this.columnCount = columnCount
         this.styleConfig = styleConfig
-        this.cellStyles = new ExcelCellStyles(workbook)
-        this.columnWidths = new ExcelColumnWidths(columnCount)
+        this.cellStyleProvider = new CellStyleProvider(workbook)
+        this.columnWidthCalculator = new ExcelColumnWidthCalculator(columnCount)
         this.columnStyles = new CellStyle[columnCount]
     }
 
@@ -101,7 +101,8 @@ class ExcelSheetStyler {
         }
 
         if (styleConfig.fitToContent) {
-            columnWidths.trackHeader(cell.columnIndex, headerText, styleConfig.boldHeader, styleConfig.filterableHeader)
+            columnWidthCalculator.trackHeader(
+                    cell.columnIndex, headerText, styleConfig.boldHeader, styleConfig.filterableHeader)
         }
     }
 
@@ -119,13 +120,13 @@ class ExcelSheetStyler {
                 getStyleForType(excelCellValue.type)
 
         if (styleConfig.fitToContent && !trackFixedWidth(cell.columnIndex, style)) {
-            columnWidths.trackData(cell.columnIndex, excelCellValue.value)
+            columnWidthCalculator.trackData(cell.columnIndex, excelCellValue.value)
         }
 
         // Borders are added to the individual table cells (as opposed to the column styles) so that
         // we don't draw them for the entire column, which would go beyond the end of the table.
         if (styleConfig.borders) {
-            style = cellStyles.getDerivedStyle(style, CellStyleOverrides.TABLE_BORDERS)
+            style = cellStyleProvider.getDerivedStyle(style, CellStyleOverrides.TABLE_BORDERS)
         }
 
         if (style) {
@@ -148,7 +149,7 @@ class ExcelSheetStyler {
 
         int firstDataRow = hasHeaderRow ? 1 : 0
         if (styleConfig.fitToContent) {
-            columnWidths.applyTo(sheet)
+            columnWidthCalculator.applyTo(sheet)
             fitRowHeights(firstDataRow)
         }
         if (styleConfig.banding) {
@@ -166,9 +167,9 @@ class ExcelSheetStyler {
      * @return The style to apply, or null if cells of the given type don't need styling
      */
     private CellStyle getStyleForType(ExcelCellType type) {
-        CellStyle style = cellStyles.getStyle(type)
+        CellStyle style = cellStyleProvider.getStyle(type)
         return styleConfig.fitToContent && type == ExcelCellType.TEXT ?
-                cellStyles.getDerivedStyle(style, CellStyleOverrides.WRAP_TEXT) :
+                cellStyleProvider.getDerivedStyle(style, CellStyleOverrides.WRAP_TEXT) :
                 style
     }
 
@@ -208,11 +209,11 @@ class ExcelSheetStyler {
      * @return true if the width was tracked, false if the width depends on the cell value.
      */
     private boolean trackFixedWidth(int column, CellStyle style) {
-        Integer fixedChars = cellStyles.getFixedDisplayChars(style)
+        Integer fixedChars = cellStyleProvider.getFixedDisplayChars(style)
         if (fixedChars == null) {
             return false
         }
-        columnWidths.trackDataWidth(column, fixedChars)
+        columnWidthCalculator.trackDataWidth(column, fixedChars)
         return true
     }
 
@@ -226,7 +227,7 @@ class ExcelSheetStyler {
         // Text only spans multiple lines if it is too wide for its column or contains a line break.
         boolean[] truncatedColumns = new boolean[columnCount]
         for (int column = 0; column < columnCount; column++) {
-            truncatedColumns[column] = columnWidths.isTruncated(column)
+            truncatedColumns[column] = columnWidthCalculator.isTruncated(column)
         }
 
         float lineHeight = sheet.defaultRowHeightInPoints
@@ -245,7 +246,7 @@ class ExcelSheetStyler {
 
             // We opt to align the cells of multi-line rows to the top. (Excel aligns to the bottom by default.)
             for (Cell cell : row) {
-                cell.setCellStyle(cellStyles.getDerivedStyle(cell.cellStyle, CellStyleOverrides.ALIGN_TOP))
+                cell.setCellStyle(cellStyleProvider.getDerivedStyle(cell.cellStyle, CellStyleOverrides.ALIGN_TOP))
             }
         }
     }
@@ -263,7 +264,7 @@ class ExcelSheetStyler {
             int column = cell.columnIndex
             String text = cell.stringCellValue
             if (truncatedColumns[column] || text.indexOf('\n') >= 0) {
-                lineCount = Math.max(lineCount, columnWidths.estimateWrappedLineCount(column, text))
+                lineCount = Math.max(lineCount, columnWidthCalculator.estimateWrappedLineCount(column, text))
             }
         }
         return lineCount
@@ -287,7 +288,7 @@ class ExcelSheetStyler {
         }
 
         headerStyle = styleConfig.borders ?
-                cellStyles.getDerivedStyle(baseStyle, CellStyleOverrides.TABLE_BORDERS) :
+                cellStyleProvider.getDerivedStyle(baseStyle, CellStyleOverrides.TABLE_BORDERS) :
                 baseStyle
 
         return headerStyle
