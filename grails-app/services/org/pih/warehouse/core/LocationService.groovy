@@ -130,6 +130,8 @@ class LocationService {
             log.info("Employee location ${locationNumber} was created by a concurrent request, using that one")
         }
 
+        // Re-read on every path, not only after a conflict: the location saved above belongs to the inner
+        // transaction's closed session, and the caller's snapshot cannot see it without this locking read.
         Location location = (Location) Location.withSession { Session session ->
             session.createQuery("""select distinct l from Location l left join fetch l.supportedActivities
                     where l.parentLocation = :facility and l.locationNumber = :locationNumber""")
