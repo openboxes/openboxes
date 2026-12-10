@@ -26,8 +26,8 @@ class ShipmentEventService {
 
             switch (event.eventType) {
                 case WebhookEventType.SHIPMENT_RECEIVED:
-                    log.info "Creating putaway tasks for receipt ${shipment.receipt}"
                     if (shipment.destination?.supports(ActivityCode.AUTOMATED_PUTAWAY_CREATION)) {
+                        log.info "Creating putaway tasks for receipt ${shipment.receipt}"
                         inboundSortationService.createPutawayOrdersFromReceipt(shipment.receipt)
                     }
 

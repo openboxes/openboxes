@@ -230,6 +230,36 @@ class StockMovementServiceInboundIntegrationSpec extends ServiceIntegrationSpec 
         asAdminAt(depot) { Shipment.get(id) } == null
     }
 
+    void 'an inbound stock movement rolled back from the wizard is sent again as dispatched (OBLS-1103)'() {
+        given:
+        String id = createInbound()
+        asAdminAt(depot) {
+            Shipment shipment = Shipment.get(id)
+            shipment.expectedShippingDate = new Date() - 1
+            shipment.save(flush: true)
+        }
+
+        when:
+        // The inbound wizard sends DISPATCHED, rolls back with {rollback: true}, then sends DISPATCHED again
+        asAdminAt(depot) {
+            stockMovementService.transitionStockMovement(stockMovementService.getStockMovement(id), new JSONObject([status: 'DISPATCHED']))
+        }
+        ShipmentStatusCode sent = asAdminAt(depot) { Shipment.get(id).currentStatus }
+        asAdminAt(depot) {
+            stockMovementService.transitionStockMovement(stockMovementService.getStockMovement(id), new JSONObject([rollback: true]))
+        }
+        ShipmentStatusCode rolledBack = asAdminAt(depot) { Shipment.get(id).currentStatus }
+        asAdminAt(depot) {
+            stockMovementService.transitionStockMovement(stockMovementService.getStockMovement(id), new JSONObject([status: 'DISPATCHED']))
+        }
+        ShipmentStatusCode resent = asAdminAt(depot) { Shipment.get(id).currentStatus }
+
+        then:
+        sent == ShipmentStatusCode.SHIPPED
+        rolledBack == ShipmentStatusCode.PENDING
+        resent == ShipmentStatusCode.SHIPPED
+    }
+
     void 'the inbound list of a depot filters and sorts its stock movements'() {
         given:
         String description = uniqueName('Listed inbound')
