@@ -65,7 +65,7 @@
 
                             <tr class="prop">
                                 <td valign="top" class="name">
-                                    <label for="title" title="${g.message(code: 'person.title.tooltip.label')}"><warehouse:message code="user.title.label" /></label>
+                                    <label for="title" title="${g.message(code: 'person.title.tooltip.label')}"><g:message code="user.title.label" /></label>
                                 </td>
                                 <td valign="top" class="value ${hasErrors(bean: userInstance, field: 'title', 'errors')}">
                                     <g:textField name="title" value="${userInstance?.title}" class="text" />

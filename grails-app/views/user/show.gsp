@@ -42,7 +42,7 @@
 						</tr>
 
 						<tr class="prop">
-							<td valign="top" class="name"><label><warehouse:message
+							<td valign="top" class="name"><label><g:message
 									code="user.title.label" /></label></td>
 							<td valign="top" class="value">
 								${fieldValue(bean: userInstance, field: "title")}

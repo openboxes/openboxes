@@ -43,7 +43,7 @@
 
                                 <g:sortableColumn property="lastName" title="${warehouse.message(code: 'default.name.label')}" params="${params}" />
 
-                                <g:sortableColumn property="title" title="${warehouse.message(code: 'person.title.label')}" params="${params}" />
+                                <g:sortableColumn property="title" title="${g.message(code: 'person.title.label')}" params="${params}" />
 
                                 <g:sortableColumn property="type" title="${warehouse.message(code: 'person.type.label')}" params="${params}" />
 

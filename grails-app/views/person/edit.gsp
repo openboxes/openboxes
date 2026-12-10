@@ -77,7 +77,7 @@
 	                            </tr>
 	                            <tr class="prop">
 	                                <td valign="top" class="name">
-	                                  <label for="title" title="${g.message(code: 'person.title.tooltip.label')}"><warehouse:message code="person.title.label" default="Title" /></label>
+	                                  <label for="title" title="${g.message(code: 'person.title.tooltip.label')}"><g:message code="person.title.label" default="Title" /></label>
 	                                </td>
 	                                <td valign="top" class="value ${hasErrors(bean: personInstance, field: 'title', 'errors')}">
 	                                    <g:textField name="title" value="${Hibernate.unproxy(personInstance)?.title}" />

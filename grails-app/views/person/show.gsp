@@ -56,7 +56,7 @@
                         </tr>
 
                         <tr class="prop">
-                            <td valign="top" class="name"><warehouse:message code="person.title.label" default="Title" /></td>
+                            <td valign="top" class="name"><g:message code="person.title.label" default="Title" /></td>
 
                             <td valign="top" class="value">${fieldValue(bean: Hibernate.unproxy(personInstance), field: "title")}</td>
 
