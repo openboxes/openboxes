@@ -1,5 +1,4 @@
 <%@ page import="org.pih.warehouse.order.OrderItemStatusCode" %>
-<%@ page import="org.pih.warehouse.order.OrderType" %>
 <%@ page import="org.pih.warehouse.order.OrderTypeCode" %>
 <%@ page import="org.pih.warehouse.core.Constants;" %>
 
@@ -23,7 +22,7 @@
     <h2>
         <warehouse:message code="order.itemDetails.label" default="Item Details"/>
     </h2>
-    <g:if test="${orderInstance.orderType != OrderType.findByCode(Constants.PUTAWAY_ORDER)}">
+    <g:if test="${orderInstance.orderType?.code != Constants.PUTAWAY_ORDER}">
         <input type="text" id="orderItemsDetailsFilter" class="text large" placeholder="${g.message(code: 'order.filterByProductOrSupplier.label', default: 'Filter by product name, code, or supplier code')}"/>
     </g:if>
     <g:if test="${orderInstance?.orderItems }">
@@ -47,7 +46,7 @@
             <tbody>
             <g:each var="orderItem" in="${orderInstance?.orderItems?.sort { a,b -> a.dateCreated <=> b.dateCreated ?: a.orderIndex <=> b.orderIndex }}" status="i">
                 <g:set var="isItemCanceled" value="${orderItem.orderItemStatusCode == OrderItemStatusCode.CANCELED}"/>
-                <g:if test="${!isItemCanceled || orderInstance?.orderType==OrderType.findByCode(OrderTypeCode.PURCHASE_ORDER.name())}">
+                <g:if test="${!isItemCanceled || orderInstance?.orderType?.code == OrderTypeCode.PURCHASE_ORDER.name()}">
                     <tr class="order-item ${(i % 2) == 0 ? 'even' : 'odd'} dataRowItemDetails" style="${isItemCanceled ? 'background-color: #ffcccb;' : ''}">
                         <td data-testid="product-code">
                             ${orderItem?.product?.productCode?:""}
