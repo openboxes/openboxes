@@ -3,19 +3,18 @@
 <%@ page import="org.pih.warehouse.core.Location" %>
 <%@ page import="org.pih.warehouse.core.RoleType" %>
 <%@ page import="org.pih.warehouse.order.OrderStatus" %>
-<%@ page import="org.pih.warehouse.order.OrderType" %>
 <%@ page import="org.pih.warehouse.order.OrderTypeCode" %>
 <g:if test="${orderInstance?.id }">
-	<g:set var="PURCHASE_ORDER" value="${OrderType.findByCode(OrderTypeCode.PURCHASE_ORDER.name())}"/>
-	<g:set var="PUTAWAY_ORDER" value="${OrderType.findByCode(Constants.PUTAWAY_ORDER)}"/>
+	<g:set var="isPurchaseOrder" value="${orderInstance?.orderType?.code == OrderTypeCode.PURCHASE_ORDER.name()}"/>
+	<g:set var="isPutawayOrder" value="${orderInstance?.orderType?.code == Constants.PUTAWAY_ORDER}"/>
 	<span id="shipment-action-menu" class="action-menu">
 		<button class="action-btn">
 			<img src="${resource(dir: 'images/icons/silk', file: 'bullet_arrow_down.png')}" />
 		</button>
 		<div class="actions" style="min-width: 200px;">
-			<g:if test="${!request.request.requestURL.toString().contains('order/list') && orderInstance?.orderType != PUTAWAY_ORDER}">
+			<g:if test="${!request.request.requestURL.toString().contains('order/list') && !isPutawayOrder}">
 				<div class="action-menu-item">
-					<g:if test="${orderInstance?.orderType == PURCHASE_ORDER}">
+					<g:if test="${isPurchaseOrder}">
 						<g:link controller="purchaseOrder" action="list">
 							<img src="${resource(dir:'images/icons/silk',file:'application_view_list.png')}" alt="View orders" style="vertical-align: middle" />
 							&nbsp;${warehouse.message(code: 'order.list.label')}
@@ -39,7 +38,7 @@
 					&nbsp;${warehouse.message(code: 'order.viewDetails.label')}
 				</g:link>
 			</div>
-			<g:if test="${orderInstance?.orderType != PURCHASE_ORDER || Location.load(session?.warehouse?.id).supports(ActivityCode.PLACE_ORDER)}">
+			<g:if test="${!isPurchaseOrder || Location.load(session?.warehouse?.id).supports(ActivityCode.PLACE_ORDER)}">
 				<div class="action-menu-item" data-testid="add-comment-item">
 					<g:link controller="order" action="addComment" id="${orderInstance?.id}">
 						<img src="${resource(dir: 'images/icons/silk', file: 'comment_add.png')}" />
@@ -53,7 +52,7 @@
 					</g:link>
 				</div>
 			</g:if>
-			<g:if test="${orderInstance?.orderType == PURCHASE_ORDER}">
+			<g:if test="${isPurchaseOrder}">
 				<g:supports activityCode="${ActivityCode.PLACE_ORDER}">
 					<g:if test="${orderInstance?.isPending()}">
 						<div class="action-menu-item" data-testid="edit-details-item">
@@ -93,7 +92,7 @@
 					</g:if>
 				</g:supports>
 			</g:if>
-			<g:elseif test="${orderInstance?.orderType == PUTAWAY_ORDER}">
+			<g:elseif test="${isPutawayOrder}">
 				<div class="action-menu-item" data-testid="generate-pdf-item">
 					<g:link controller="putAway" action="generatePdf" id="${orderInstance?.id}" target="_blank">
 						<img src="${resource(dir: 'images/icons', file: 'pdf.png')}" class="middle"/>
@@ -101,7 +100,7 @@
 					</g:link>
 				</div>
 			</g:elseif>
-			<g:if test="${orderInstance?.orderType == PURCHASE_ORDER}">
+			<g:if test="${isPurchaseOrder}">
 				<g:supports activityCode="${ActivityCode.PLACE_ORDER}">
 					<g:isSuperuser>
 						<div class="action-menu-item">
@@ -141,7 +140,7 @@
 					</g:isUserInRole>
 				</g:supports>
 			</g:if>
-			<g:elseif test="${orderInstance?.orderType == PUTAWAY_ORDER && orderInstance?.status != OrderStatus.COMPLETED}">
+			<g:elseif test="${isPutawayOrder && orderInstance?.status != OrderStatus.COMPLETED}">
 				<g:isUserInRole roles="[RoleType.ROLE_ASSISTANT]">
 					<div class="action-menu-item" data-testid="delete-order-item">
 						<g:link controller="order" action="remove" id="${orderInstance?.id}"

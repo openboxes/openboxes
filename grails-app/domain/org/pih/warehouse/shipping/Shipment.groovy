@@ -386,7 +386,7 @@ class Shipment implements Comparable, Serializable, Historizable {
         def referenceNumberType = ReferenceNumberType.findByName(typeName)
         if (referenceNumberType) {
             for (referenceNumber in referenceNumbers) {
-                if (referenceNumber.referenceNumberType == referenceNumberType) {
+                if (referenceNumber.referenceNumberType?.id == referenceNumberType.id) {
                     return referenceNumber
                 }
             }

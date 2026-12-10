@@ -2,7 +2,6 @@
 <%@ page import="org.pih.warehouse.core.Constants" %>
 <%@ page import="org.pih.warehouse.core.DocumentCode" %>
 <%@ page import="org.pih.warehouse.order.OrderStatus" %>
-<%@ page import="org.pih.warehouse.order.OrderType" %>
 <%@ page import="org.pih.warehouse.order.OrderTypeCode" %>
 <%@ page import="org.pih.warehouse.shipping.ShipmentStatusCode" %>
 
@@ -83,7 +82,7 @@
             <g:if test="${!hasRoleInvoice}">
                 <g:set var="disabledInvoiceMessage" value="${g.message(code:'errors.noPermissions.label')}"/>
             </g:if>
-            <g:if test="${orderInstance?.orderType == OrderType.findByCode(Constants.PUTAWAY_ORDER)}">
+            <g:if test="${orderInstance?.orderType?.code == Constants.PUTAWAY_ORDER}">
                 <g:link controller="order" action="list" class="button" params="[orderType: Constants.PUTAWAY_ORDER]">
                     <img src="${resource(dir: 'images/icons/silk', file: 'application_view_list.png')}" />&nbsp;
                     <warehouse:message code="default.list.label" args="[g.message(code: 'orders.label')]" default="List orders"/>
