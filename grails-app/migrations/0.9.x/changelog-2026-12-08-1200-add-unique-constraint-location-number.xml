@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog/1.9"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog/1.9 http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-1.9.xsd">
+
+    <!-- location.location_number was only unique through Grails validation, which two concurrent saves can both
+     pass. The 0.7.x changelog declared it unique, but databases that already had the column never got the
+     constraint, and the consolidated install changelogs do not have it either. -->
+
+    <changeSet author="abalcerzak" id="081220261200-0">
+        <comment>Normalize blank location numbers to NULL so they don't collide under the unique constraint</comment>
+        <sql>UPDATE location SET location_number = NULL WHERE location_number IS NOT NULL AND TRIM(location_number) = ''</sql>
+    </changeSet>
+
+    <changeSet author="abalcerzak" id="081220261200-1">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <sqlCheck expectedResult="0">
+                    SELECT COUNT(*) FROM (
+                        SELECT location_number FROM location
+                        WHERE location_number IS NOT NULL
+                        GROUP BY location_number
+                        HAVING COUNT(*) > 1
+                    ) duplicates
+                </sqlCheck>
+            </not>
+        </preConditions>
+        <comment>Resolve existing duplicate location numbers before adding the unique constraint. The oldest location
+            keeps its number (ordered by date_created, since ids are UUIDs), because that is the one lookups such as
+            receiving bins by shipment number and employee locations have been finding. The others get a random
+            suffix based on -NNNLLL format, e.g. ABC -> ABC, ABC-945NRW, ABC-368FXX. The number is cut to 248
+            characters first so that the 7-character suffix still fits VARCHAR(255).</comment>
+        <sql>
+            UPDATE location original_location
+            JOIN (
+                SELECT id, ROW_NUMBER() OVER (PARTITION BY location_number ORDER BY date_created, id) AS row_number_within_duplicate_group
+                FROM location
+                WHERE location_number IS NOT NULL
+            ) location_with_row_numbers ON original_location.id = location_with_row_numbers.id
+            SET original_location.location_number = CONCAT(
+                LEFT(original_location.location_number, 248), '-',
+                LPAD(FLOOR(RAND() * 1000), 3, '0'),
+                CHAR(65 + FLOOR(RAND() * 26)),
+                CHAR(65 + FLOOR(RAND() * 26)),
+                CHAR(65 + FLOOR(RAND() * 26))
+            )
+            WHERE location_with_row_numbers.row_number_within_duplicate_group > 1
+        </sql>
+    </changeSet>
+
+    <!-- uniqueConstraintExists is not supported in Liquibase schema 1.9.
+     Using indexExists instead, since addUniqueConstraint also creates
+     an index with the same name as the constraint. -->
+    <changeSet author="abalcerzak" id="081220261200-2">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists indexName="uc_location_location_number"/>
+            </not>
+        </preConditions>
+        <addUniqueConstraint tableName="location"
+                             columnNames="location_number"
+                             constraintName="uc_location_location_number"/>
+    </changeSet>
+
+</databaseChangeLog>

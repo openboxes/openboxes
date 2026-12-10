@@ -1,12 +1,20 @@
 package org.pih.warehouse.api.regression.platform.core
 
 import spock.lang.PendingFeature
+import java.util.concurrent.Callable
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import org.hibernate.Session
 
 
 
 import spock.lang.Ignore
 import org.pih.warehouse.core.*
 import grails.validation.ValidationException
+import org.apache.commons.lang3.exception.ExceptionUtils
 import org.apache.poi.hssf.usermodel.HSSFRow
 import org.apache.poi.hssf.usermodel.HSSFSheet
 import org.apache.poi.hssf.usermodel.HSSFWorkbook
@@ -20,6 +28,9 @@ class LocationServiceIntegrationSpec extends ServiceIntegrationSpec {
 
     public static final String RECEIVING_LOCATION_TYPE_ID = 'ff8081816482352b01648249e8cc0001'
     public static final String DISPENSARY_LOCATION_TYPE_ID = '3'
+    private static final Set<String> EMPLOYEE_LOCATION_ACTIVITIES = (
+            [ActivityCode.OUTBOUND_CONTAINER, ActivityCode.HOLD_STOCK, ActivityCode.EMPLOYEE_LOCATION] +
+                    DeliveryTypeCode.values()*.activityCode.findAll())*.name() as Set
 
     LocationService locationService
 
@@ -357,5 +368,163 @@ class LocationServiceIntegrationSpec extends ServiceIntegrationSpec {
         IllegalArgumentException noLocation = thrown()
         noLocation.message == 'location.cannotImportBinLocationsWithoutParentLocation.message'
 
+    }
+
+    void 'the database rejects a duplicate location number, but not several without one'() {
+        given:
+        String number = uniqueName('N')
+        committed { newInternal(uniqueName('First'), number) }
+
+        when:
+        committed { newInternal(uniqueName('Second'), number) }
+
+        then:
+        Exception e = thrown()
+        ExceptionUtils.getRootCauseMessage(e).contains('uc_location_location_number')
+
+        when:
+        List<Location> unnumbered = committed { [newInternal(uniqueName('U'), null), newInternal(uniqueName('U'), null)] }
+
+        then:
+        unnumbered.every { it.id }
+    }
+
+    void 'an employee location is created once per person and facility'() {
+        given:
+        Person picker = newPicker()
+
+        when:
+        Map result = asAdminAt(depot) {
+            Location created = locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
+            // Read before the caller commits: its snapshot predates the insert made in a separate transaction
+            Set<String> activities = created.supportedActivities as Set
+            boolean picksStock = created.supports(ActivityCode.PICK_STOCK)
+            Location found = locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
+            [created: created.id, found: found.id, number: created.locationNumber, activities: activities, picksStock: picksStock]
+        }
+
+        then:
+        result.created == result.found
+        committed { Location.countByLocationNumber(result.number) } == 1
+        result.activities == EMPLOYEE_LOCATION_ACTIVITIES
+        !result.picksStock
+    }
+
+    void 'an employee location created by a concurrent request is used instead of a duplicate'() {
+        given:
+        Person picker = newPicker()
+
+        when: 'a request that missed the lookup goes on to create the location another request has just committed'
+        Map result = asAdminAt(depot) {
+            Location.count() // the losing request's snapshot is taken before the winner commits
+            Location existing = committed {
+                locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
+            }
+            Location created = locationService.createEmployeeLocation(Location.get(depot.id), Person.get(picker.id),
+                    existing.locationNumber)
+            [existing  : existing.id, created: created.id, number: existing.locationNumber,
+             activities: created.supportedActivities as Set, picksStock: created.supports(ActivityCode.PICK_STOCK)]
+        }
+
+        then:
+        result.created == result.existing
+        committed { Location.countByLocationNumber(result.number) } == 1
+        result.activities == EMPLOYEE_LOCATION_ACTIVITIES
+        !result.picksStock
+    }
+
+    void 'an employee location inserted concurrently: the losing insert waits on the unique index and uses the winner location'() {
+        given:
+        Person picker = newPicker()
+        String number = uniqueName('EMP')
+        CountDownLatch inserted = new CountDownLatch(1)
+        CountDownLatch releaseWinner = new CountDownLatch(1)
+        ExecutorService executor = Executors.newFixedThreadPool(2)
+
+        when: 'the winner has inserted but not committed, and the loser passes validation and blocks on its insert'
+        Map winner
+        Map loser
+        boolean loserBlocked
+        try {
+            Future<Map> winnerFuture = executor.submit({
+                Location.withNewTransaction {
+                    Location location = newEmployeeLocation(Location.get(depot.id), number)
+                    inserted.countDown()
+                    if (!releaseWinner.await(30, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException('the winner was never released')
+                    }
+                    [id: location.id]
+                }
+            } as Callable<Map>)
+            assert inserted.await(30, TimeUnit.SECONDS)
+
+            Future<Map> loserFuture = executor.submit({
+                Location.withNewTransaction {
+                    Location.count() // the loser's snapshot is taken before the winner commits
+                    Location location = locationService.createEmployeeLocation(Location.get(depot.id), Person.get(picker.id), number)
+                    [id        : location.id, activities: location.supportedActivities as Set,
+                     picksStock: location.supports(ActivityCode.PICK_STOCK)]
+                }
+            } as Callable<Map>)
+
+            loserBlocked = waitForBlockedLocationInsert()
+            releaseWinner.countDown()
+            winner = winnerFuture.get(30, TimeUnit.SECONDS)
+            loser = loserFuture.get(30, TimeUnit.SECONDS)
+        } finally {
+            releaseWinner.countDown()
+            executor.shutdownNow()
+            executor.awaitTermination(30, TimeUnit.SECONDS)
+        }
+
+        then: 'both transactions committed, and the loser uses the winner location with its own activities'
+        loserBlocked
+        loser.id == winner.id
+        loser.activities == EMPLOYEE_LOCATION_ACTIVITIES
+        !loser.picksStock
+        committed { Location.countByLocationNumber(number) } == 1
+    }
+
+    /** Waits, bounded, until another connection of the same user is waiting on an insert into location. */
+    private boolean waitForBlockedLocationInsert() {
+        long deadline = System.currentTimeMillis() + 10000
+        while (System.currentTimeMillis() < deadline) {
+            Number waiting = (Number) committed {
+                Location.withSession { Session session ->
+                    session.createNativeQuery("""select count(*) from information_schema.processlist
+                            where lower(info) like 'insert into location (%'""").uniqueResult()
+                }
+            }
+            if (waiting > 0) {
+                return true
+            }
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    /** The location a concurrent request creates: validated and flushed, so it holds the unique index entry. */
+    private static Location newEmployeeLocation(Location facility, String number) {
+        Location location = new Location(name: number, locationNumber: number, parentLocation: facility,
+                locationType: LocationType.findByName(Constants.OUTBOUND_CONTAINER_LOCATION_TYPE_NAME))
+        location.supportedActivities = EMPLOYEE_LOCATION_ACTIVITIES
+        return location.save(failOnError: true, flush: true)
+    }
+
+    /** Saved without validation, so only the database can reject a duplicate number. */
+    private Location newInternal(String name, String number) {
+        return new Location(name: name, locationNumber: number, parentLocation: Location.get(depot.id),
+                locationType: LocationType.get('HOLD_LOCATION'), active: true).save(validate: false, failOnError: true, flush: true)
+    }
+
+    /** A person without a user account, and the location type employee locations are created with. */
+    private Person newPicker() {
+        return committed {
+            if (!LocationType.findByName(Constants.OUTBOUND_CONTAINER_LOCATION_TYPE_NAME)) {
+                new LocationType(name: Constants.OUTBOUND_CONTAINER_LOCATION_TYPE_NAME,
+                        locationTypeCode: LocationTypeCode.INTERNAL).save(failOnError: true, flush: true)
+            }
+            new Person(firstName: uniqueName('Picker'), lastName: 'Tester').save(failOnError: true, flush: true)
+        }
     }
 }

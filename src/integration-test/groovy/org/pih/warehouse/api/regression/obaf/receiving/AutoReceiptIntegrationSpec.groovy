@@ -82,6 +82,7 @@ class AutoReceiptIntegrationSpec extends ObafTaskIntegrationSpec {
         shipmentStatus(shipment) == 'RECEIVED'
         tx { Shipment.get(shipment).receipts.first().receiptItems*.binLocation*.name } == ["R-${shipmentNumber}".toString()]
         tx { Location.findByParentLocationAndName(Location.get(dc), "R-${shipmentNumber}".toString()).locationType.name } == 'Receiving'
+        tx { Location.countByParentLocationAndName(Location.get(dc), "R-${shipmentNumber}".toString()) } == 1
     }
 
     void 'not received: a shipment that has not shipped, or a facility without AUTO_RECEIVING (unless forced)'() {
