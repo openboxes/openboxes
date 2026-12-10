@@ -142,6 +142,15 @@ describe('useOutboundListTableData', () => {
     expect(spinnerActions()).toEqual([SHOW_SPINNER, HIDE_SPINNER]);
   });
 
+  it('names the movement in the delete confirmation when given its identifier', () => {
+    const { result } = renderTable();
+
+    result.current.deleteConfirmAlert('sm-1', 'ABC123');
+
+    expect(confirmAlert.mock.calls[0][0].message)
+      .toBe('Are you sure you want to delete this Stock Movement? (ABC123)');
+  });
+
   it('does not refresh when the delete returns another status', async () => {
     apiClient.delete.mockResolvedValue({ status: 200 });
     const { result } = renderTable();

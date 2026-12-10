@@ -20,6 +20,7 @@ const apiClientModule = () => {
     handleValidationErrors: actual('handleValidationErrors'),
     mapToEmptyString: actual('mapToEmptyString'),
     justRejectRequestError: actual('justRejectRequestError'),
+    resetQuietErrorGuard: jest.fn(),
   };
 };
 

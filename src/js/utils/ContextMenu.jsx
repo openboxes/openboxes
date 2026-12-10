@@ -85,6 +85,7 @@ const ContextMenu = ({
         data-testid="dropdown-toggle"
         className="action-dots dropdown-toggle d-flex align-items-center justify-content-center"
         type="button"
+        data-context-menu-open={isPopoverOpen ? 'true' : undefined}
         onClick={() => setIsPopoverOpen((isOpen) => !isOpen)}
       >
         <RiMoreLine />

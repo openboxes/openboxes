@@ -198,6 +198,7 @@ class ApiController {
         int autosaveMaxRetries = configService.getProperty("openboxes.client.autosave.maxRetries", Integer, 3)
         int autosaveRetryDelay = configService.getProperty("openboxes.client.autosave.retryDelay", Integer, 5000)
         int autosaveMaxRetryDelay = configService.getProperty("openboxes.client.autosave.maxRetryDelay", Integer, 40000)
+        int autoRefreshInterval = configService.getProperty("openboxes.client.autoRefresh.interval", Integer, 30000)
         int cycleCountMaxSelectedProducts = grailsApplication.config.openboxes.cycleCount.products.maxAmount
         def defaultLocale = new Locale(grailsApplication.config.openboxes.locale.defaultLocale ?: "en")
         def supportedLocales = locales.collect {
@@ -257,6 +258,7 @@ class ApiController {
                 autosaveMaxRetries            : autosaveMaxRetries,
                 autosaveRetryDelay            : autosaveRetryDelay,
                 autosaveMaxRetryDelay         : autosaveMaxRetryDelay,
+                autoRefreshInterval           : autoRefreshInterval,
                 cycleCountMaxSelectedProducts : cycleCountMaxSelectedProducts,
                 maxUploadFileSize             : maxUploadFileSize,
             ],

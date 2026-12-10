@@ -64,6 +64,7 @@ const useOutboundListTableData = (filterParams) => {
     loading,
     tableData,
     onFetchHandler,
+    refreshInBackground,
   } = useTableData({
     filterParams,
     url: STOCK_MOVEMENT_API,
@@ -108,7 +109,11 @@ const useOutboundListTableData = (filterParams) => {
     }
   };
 
-  const deleteConfirmAlert = (id) => {
+  const deleteConfirmAlert = (id, identifier) => {
+    const question = translate(
+      'react.stockMovement.areYouSure.label',
+      'Are you sure you want to delete this Stock Movement?',
+    );
     const confirmButton = {
       label: translate('react.default.yes.label', 'Yes'),
       onClick: () => deleteStockMovement(id),
@@ -118,10 +123,8 @@ const useOutboundListTableData = (filterParams) => {
     };
     confirmAlert({
       title: translate('react.default.areYouSure.label', 'Are you sure?'),
-      message: translate(
-        'react.stockMovement.areYouSure.label',
-        'Are you sure you want to delete this Stock Movement?',
-      ),
+      // Names the movement, so a row that moved under the cursor cannot be deleted unnoticed
+      message: identifier ? `${question} (${identifier})` : question,
       buttons: [confirmButton, cancelButton],
     });
   };
@@ -175,6 +178,7 @@ const useOutboundListTableData = (filterParams) => {
     tableRef,
     loading,
     onFetchHandler,
+    refreshInBackground,
     exportStockMovements,
     exportPendingShipmentItems,
     deleteConfirmAlert,

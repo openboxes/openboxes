@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react-hooks';
+import { act, renderHook } from '@testing-library/react-hooks';
 import queryString from 'query-string';
 import { useSelector } from 'react-redux';
 
@@ -185,5 +185,308 @@ describe('useTableData', () => {
     unmount();
 
     expect(cancel).not.toHaveBeenCalled();
+  });
+  describe('refreshInBackground', () => {
+    const tableState = (overrides = {}) => ({
+      page: 2, pageSize: 10, sorted: [{ id: 'identifier', desc: true }], ...overrides,
+    });
+    const refresh = async (result) => {
+      const outcome = await result.current.refreshInBackground();
+      await flushPromises();
+      return outcome;
+    };
+
+    it('keeps page, pageSize and sort', async () => {
+      table.state = tableState();
+      const { result } = renderTableData();
+
+      const outcome = await refresh(result);
+
+      expect(outcome).toEqual({ ok: true });
+      const [url, config] = apiClient.get.mock.calls[0];
+      expect(url).toBe(URL);
+      expect(config.params).toEqual({ offset: 20, sort: 'identifier', order: 'desc' });
+      expect(config.quietErrors).toBe(true);
+      expect(config.timeout).toBe(25000);
+      expect(config.paramsSerializer({ a: [1, 2] })).toBe(queryString.stringify({ a: [1, 2] }));
+      expect(result.current.tableData).toEqual({
+        data: [{ id: 'a' }],
+        totalCount: 25,
+        pages: 3,
+        currentParams: { offset: 20, sort: 'identifier', order: 'desc' },
+      });
+      expect(onFetchedData).toHaveBeenCalledWith({ data: [{ id: 'a' }], totalCount: 25 });
+    });
+
+    it('does not set loading', async () => {
+      table.state = tableState();
+      const seen = [];
+      const { result } = renderHook(() => {
+        const hook = useTableData({
+          filterParams: { status: 'PENDING' },
+          url: URL,
+          getParams,
+          defaultSorting: {},
+        });
+        hook.tableRef.current = table;
+        seen.push(hook.loading);
+        return hook;
+      });
+
+      await result.current.refreshInBackground();
+      await flushPromises();
+
+      expect(seen.every((value) => value === false)).toBe(true);
+      expect(result.current.loading).toBe(false);
+    });
+
+    it('uses the default sorting when the table is unsorted', async () => {
+      table.state = tableState({ page: 0, sorted: [] });
+      const { result } = renderTableData();
+
+      await refresh(result);
+
+      expect(apiClient.get.mock.calls[0][1].params).toEqual({ offset: 0, sort: 'dateCreated', order: 'desc' });
+    });
+
+    it('uses the current filter params and getParams after a rerender', async () => {
+      table.state = tableState({ page: 0 });
+      const { result, rerender } = renderTableData();
+      const newGetParams = jest.fn(() => ({ fresh: true }));
+
+      rerender({
+        filterParams: { status: 'SHIPPED' },
+        url: URL,
+        getParams: newGetParams,
+        defaultSorting: {},
+      });
+      await refresh(result);
+
+      expect(getParams).not.toHaveBeenCalled();
+      expect(apiClient.get.mock.calls[0][1].params).toEqual({ fresh: true });
+    });
+
+    it('clamps a vanished page and leaves the rows and freshness to the follow-up fetch', async () => {
+      table.state = tableState();
+      const { result } = renderTableData();
+      act(() => { result.current.onFetchHandler(tableState()); });
+      await flushPromises();
+      const before = result.current.tableData;
+      expect(before.data).toEqual([{ id: 'a' }]);
+      onFetchedData.mockClear();
+      table.onPageChange.mockClear();
+      apiClient.get.mockResolvedValue({ data: { data: [], totalCount: 15 } });
+
+      const outcome = await refresh(result);
+
+      expect(outcome).toEqual({ ok: true, skipped: true });
+      expect(table.onPageChange).toHaveBeenCalledTimes(1);
+      expect(table.onPageChange).toHaveBeenCalledWith(1);
+      expect(result.current.tableData).toBe(before);
+      expect(onFetchedData).not.toHaveBeenCalled();
+    });
+
+    it('moves to the first page when nothing is left while on a later page', async () => {
+      table.state = tableState();
+      const { result } = renderTableData();
+      act(() => { result.current.onFetchHandler(tableState()); });
+      await flushPromises();
+      const before = result.current.tableData;
+      onFetchedData.mockClear();
+      table.onPageChange.mockClear();
+      apiClient.get.mockResolvedValue({ data: { data: [], totalCount: 0 } });
+
+      const outcome = await refresh(result);
+
+      expect(outcome).toEqual({ ok: true, skipped: true });
+      expect(table.onPageChange).toHaveBeenCalledTimes(1);
+      expect(table.onPageChange).toHaveBeenCalledWith(0);
+      expect(result.current.tableData).toBe(before);
+      expect(onFetchedData).not.toHaveBeenCalled();
+    });
+
+    it('swaps in empty data when nothing is left on the first page', async () => {
+      table.state = tableState({ page: 0 });
+      apiClient.get.mockResolvedValue({ data: { data: [], totalCount: 0 } });
+      const { result } = renderTableData();
+      table.onPageChange.mockClear();
+
+      const outcome = await refresh(result);
+
+      expect(outcome).toEqual({ ok: true });
+      expect(table.onPageChange).not.toHaveBeenCalled();
+      expect(result.current.tableData).toEqual({
+        data: [],
+        totalCount: 0,
+        pages: 0,
+        currentParams: { offset: 0, sort: 'identifier', order: 'desc' },
+      });
+    });
+
+    it('resolves { ok: false, status: 401 } on a 401 and leaves tableData unchanged', async () => {
+      table.state = tableState();
+      apiClient.get.mockRejectedValue({ response: { status: 401 } });
+      const { result } = renderTableData();
+      const before = result.current.tableData;
+
+      const outcome = await refresh(result);
+
+      expect(outcome).toEqual({ ok: false, status: 401 });
+      expect(result.current.tableData).toBe(before);
+      expect(onFetchedData).not.toHaveBeenCalled();
+    });
+
+    it('resolves { ok: false, status: null } on a network error', async () => {
+      table.state = tableState();
+      apiClient.get.mockRejectedValue(new Error('Network Error'));
+      const { result } = renderTableData();
+
+      expect(await refresh(result)).toEqual({ ok: false, status: null });
+    });
+
+    it('skips without a request when the table is not attached or there are no filter params', async () => {
+      const detached = renderTableData();
+      detached.result.current.tableRef.current = null;
+      const detachedOutcome = await detached.result.current.refreshInBackground();
+      expect(detachedOutcome).toEqual({ ok: true, skipped: true });
+
+      const second = renderTableData({ filterParams: {} });
+      expect(await refresh(second.result)).toEqual({ ok: true, skipped: true });
+      expect(apiClient.get).not.toHaveBeenCalled();
+    });
+
+    it('discards the response when a manual fetch started after it', async () => {
+      table.state = tableState();
+      let resolveBackground;
+      apiClient.get.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveBackground = resolve;
+      }));
+      const { result } = renderTableData();
+
+      const pending = result.current.refreshInBackground();
+      apiClient.get.mockResolvedValueOnce({ data: { data: [{ id: 'manual' }], totalCount: 1 } });
+      result.current.onFetchHandler(tableState({ page: 0 }));
+      await flushPromises();
+      resolveBackground({ data: { data: [{ id: 'stale' }], totalCount: 25 } });
+      await flushPromises();
+
+      expect(await pending).toEqual({ ok: true, skipped: true });
+      expect(result.current.tableData.data).toEqual([{ id: 'manual' }]);
+      expect(onFetchedData).toHaveBeenCalledTimes(1);
+    });
+
+    it('discards the response when the filter params changed after it started', async () => {
+      table.state = tableState();
+      let resolveBackground;
+      apiClient.get.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveBackground = resolve;
+      }));
+      const { result, rerender } = renderTableData();
+
+      const pending = result.current.refreshInBackground();
+      rerender({
+        filterParams: { status: 'SHIPPED' }, url: URL, getParams, defaultSorting: {},
+      });
+      resolveBackground({ data: { data: [{ id: 'stale' }], totalCount: 25 } });
+      await flushPromises();
+
+      expect(await pending).toEqual({ ok: true, skipped: true });
+      expect(result.current.tableData.data).toEqual([]);
+    });
+
+    it('discards a failure when a manual fetch started after it', async () => {
+      table.state = tableState();
+      let rejectBackground;
+      apiClient.get.mockImplementationOnce(() => new Promise((resolve, reject) => {
+        rejectBackground = reject;
+      }));
+      const { result } = renderTableData();
+
+      const pending = result.current.refreshInBackground();
+      apiClient.get.mockResolvedValueOnce({ data: { data: [{ id: 'manual' }], totalCount: 1 } });
+      act(() => { result.current.onFetchHandler(tableState({ page: 0 })); });
+      await flushPromises();
+      rejectBackground({ response: { status: 500 } });
+      await flushPromises();
+
+      expect(await pending).toEqual({ ok: true, skipped: true });
+      expect(result.current.tableData.data).toEqual([{ id: 'manual' }]);
+    });
+
+    it('discards the response when shouldApply says no', async () => {
+      table.state = tableState();
+      const { result } = renderTableData();
+      const before = result.current.tableData;
+      table.onPageChange.mockClear();
+      const shouldApply = jest.fn(() => false);
+
+      const outcome = await result.current.refreshInBackground({ shouldApply });
+      await flushPromises();
+
+      expect(outcome).toEqual({ ok: true, skipped: true });
+      expect(shouldApply).toHaveBeenCalledTimes(1);
+      expect(result.current.tableData).toBe(before);
+      expect(onFetchedData).not.toHaveBeenCalled();
+      expect(table.onPageChange).not.toHaveBeenCalled();
+    });
+
+    it('does not move to another page when shouldApply says no', async () => {
+      table.state = tableState();
+      apiClient.get.mockResolvedValue({ data: { data: [], totalCount: 15 } });
+      const { result } = renderTableData();
+      table.onPageChange.mockClear();
+
+      const outcome = await result.current.refreshInBackground({ shouldApply: () => false });
+      await flushPromises();
+
+      expect(outcome).toEqual({ ok: true, skipped: true });
+      expect(table.onPageChange).not.toHaveBeenCalled();
+    });
+
+    it('applies the response when shouldApply says yes', async () => {
+      table.state = tableState();
+      const { result } = renderTableData();
+
+      const outcome = await result.current.refreshInBackground({ shouldApply: () => true });
+      await flushPromises();
+
+      expect(outcome).toEqual({ ok: true });
+      expect(result.current.tableData.data).toEqual([{ id: 'a' }]);
+    });
+
+    it('discards the response when the location changed after it started', async () => {
+      table.state = tableState();
+      let resolveBackground;
+      apiClient.get.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveBackground = resolve;
+      }));
+      const { result, rerender } = renderTableData();
+      const fetchesBefore = table.fireFetchData.mock.calls.length;
+
+      const pending = result.current.refreshInBackground();
+      session = { currentLocation: { id: 'loc-2', name: 'Other' } };
+      rerender();
+      resolveBackground({ data: { data: [{ id: 'stale' }], totalCount: 25 } });
+      await flushPromises();
+
+      // Same filter params, so only the location change can have invalidated the request
+      expect(table.fireFetchData.mock.calls.length).toBe(fetchesBefore);
+      expect(await pending).toEqual({ ok: true, skipped: true });
+      expect(result.current.tableData.data).toEqual([]);
+    });
+
+    it('is canceled on unmount and resolves as skipped', async () => {
+      table.state = tableState();
+      apiClient.get.mockImplementationOnce((url, config) => new Promise((resolve, reject) => {
+        config.cancelToken.promise.then((reason) => reject(reason));
+      }));
+      const { result, unmount } = renderTableData();
+
+      const pending = result.current.refreshInBackground();
+      unmount();
+
+      expect(apiClient.get.mock.calls[0][1].cancelToken).toBeDefined();
+      expect(await pending).toEqual({ ok: true, skipped: true });
+    });
   });
 });
