@@ -141,10 +141,9 @@ class LocationController {
                     return
                 }
             } else {
-                // Refresh to avoid saving binded, not validated data to the persisted object
-                // Refresh only if editing, not creating a brand new location, thus if has id
+                // Discard to avoid saving binded, not validated data, the form keeps the values the user entered
                 if (locationInstance?.id) {
-                    locationInstance.refresh()
+                    locationInstance.discard()
                 }
                 render(view: "edit", model: [locationInstance: locationInstance])
                 return
