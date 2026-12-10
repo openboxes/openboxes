@@ -65,7 +65,10 @@ class PickTask {
     // (see the pick_task DB view). Null/absent for any other search.
     Boolean hasStockIssue
 
-    static transients = ["hasStockIssue"]
+    // Set by PickTaskService.populateOrderStagedLocations(), null until then
+    List<Map> orderStagedLocations
+
+    static transients = ["hasStockIssue", "orderStagedLocations"]
     // Order level pick progress, aggregated across the whole requisition by the pick_task view.
     Integer orderTotalTaskCount
     Integer orderOpenTaskCount
@@ -148,6 +151,7 @@ class PickTask {
                 orderTotalTaskCount: orderTotalTaskCount,
                 orderOpenTaskCount : orderOpenTaskCount,
                 orderPickStatusCode: orderPickStatusCode?.name(),
+                orderStagedLocations: orderStagedLocations,
                 dateCreated     : dateCreated,
                 lastUpdated     : lastUpdated,
                 hasStockIssue   : hasStockIssue,
