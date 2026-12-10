@@ -21,6 +21,9 @@ class LocationServiceIntegrationSpec extends ServiceIntegrationSpec {
 
     public static final String RECEIVING_LOCATION_TYPE_ID = 'ff8081816482352b01648249e8cc0001'
     public static final String DISPENSARY_LOCATION_TYPE_ID = '3'
+    private static final Set<String> EMPLOYEE_LOCATION_ACTIVITIES = (
+            [ActivityCode.OUTBOUND_CONTAINER, ActivityCode.HOLD_STOCK, ActivityCode.EMPLOYEE_LOCATION] +
+                    DeliveryTypeCode.values()*.activityCode.findAll())*.name() as Set
 
     LocationService locationService
 
@@ -386,30 +389,41 @@ class LocationServiceIntegrationSpec extends ServiceIntegrationSpec {
         when:
         Map result = asAdminAt(depot) {
             Location created = locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
+            // Read before the caller commits: its snapshot predates the insert made in a separate transaction
+            Set<String> activities = created.supportedActivities as Set
+            boolean picksStock = created.supports(ActivityCode.PICK_STOCK)
             Location found = locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
-            [created: created.id, found: found.id, number: created.locationNumber]
+            [created: created.id, found: found.id, number: created.locationNumber, activities: activities, picksStock: picksStock]
         }
 
         then:
         result.created == result.found
         committed { Location.countByLocationNumber(result.number) } == 1
+        result.activities == EMPLOYEE_LOCATION_ACTIVITIES
+        !result.picksStock
     }
 
     void 'an employee location created by a concurrent request is used instead of a duplicate'() {
         given:
         Person picker = newPicker()
-        Location existing = asAdminAt(depot) {
-            locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
-        }
 
-        when: 'a request that missed the lookup goes on to create the same location'
-        Location created = asAdminAt(depot) {
-            locationService.createEmployeeLocation(Location.get(depot.id), Person.get(picker.id), existing.locationNumber)
+        when: 'a request that missed the lookup goes on to create the location another request has just committed'
+        Map result = asAdminAt(depot) {
+            Location.count() // the losing request's snapshot is taken before the winner commits
+            Location existing = committed {
+                locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
+            }
+            Location created = locationService.createEmployeeLocation(Location.get(depot.id), Person.get(picker.id),
+                    existing.locationNumber)
+            [existing  : existing.id, created: created.id, number: existing.locationNumber,
+             activities: created.supportedActivities as Set, picksStock: created.supports(ActivityCode.PICK_STOCK)]
         }
 
         then:
-        created.id == existing.id
-        committed { Location.countByLocationNumber(existing.locationNumber) } == 1
+        result.created == result.existing
+        committed { Location.countByLocationNumber(result.number) } == 1
+        result.activities == EMPLOYEE_LOCATION_ACTIVITIES
+        !result.picksStock
     }
 
     /** Saved without validation, so only the database can reject a duplicate number. */

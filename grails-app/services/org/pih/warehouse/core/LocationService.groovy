@@ -18,7 +18,9 @@ import org.apache.poi.hssf.usermodel.HSSFWorkbook
 import org.apache.poi.ss.usermodel.Cell
 import org.apache.poi.ss.usermodel.Row
 import grails.plugins.csv.CSVMapReader
+import org.hibernate.LockMode
 import org.hibernate.ObjectNotFoundException
+import org.hibernate.Session
 import org.hibernate.sql.JoinType
 import org.springframework.dao.DataIntegrityViolationException
 
@@ -82,6 +84,7 @@ class LocationService {
         String locationNumber = employeeLocationNumber(facility, person)
         Location location = Location.findByParentLocationAndLocationNumber(facility, locationNumber)
         if (location) {
+            assertEmployeeLocationActivities(location)
             return location
         }
 
@@ -93,8 +96,10 @@ class LocationService {
      * constraint on location_number lets only one insert through; the other one uses that location.
      *
      * The insert runs in its own transaction, so a duplicate key does not mark the caller's transaction
-     * rollback-only. The location is then re-read with a locking read: under REPEATABLE READ the caller's
-     * snapshot predates the insert (ours or the other request's), so a plain read would not see it.
+     * rollback-only. The location is then re-read, together with its supported activities, in one locking
+     * read: under REPEATABLE READ the caller's snapshot predates the insert (ours or the other request's), so
+     * a plain read would not see the location, and a lazily loaded collection would come back empty and make
+     * supports() fall back to the location type's activities.
      */
     protected Location createEmployeeLocation(Location facility, Person person, String locationNumber) {
         LocationType locationType = LocationType.findByName(Constants.OUTBOUND_CONTAINER_LOCATION_TYPE_NAME)
@@ -125,11 +130,31 @@ class LocationService {
             log.info("Employee location ${locationNumber} was created by a concurrent request, using that one")
         }
 
-        Location location = Location.findByParentLocationAndLocationNumber(facility, locationNumber, [lock: true])
+        Location location = (Location) Location.withSession { Session session ->
+            session.createQuery("""select distinct l from Location l left join fetch l.supportedActivities
+                    where l.parentLocation = :facility and l.locationNumber = :locationNumber""")
+                    .setParameter('facility', facility)
+                    .setParameter('locationNumber', locationNumber)
+                    .setLockMode('l', LockMode.PESSIMISTIC_WRITE)
+                    .uniqueResult()
+        }
         if (!location) {
             throw new IllegalStateException("Employee location ${locationNumber} could not be found after it was created")
         }
+        assertEmployeeLocationActivities(location)
         return location
+    }
+
+    // Checks the location's own activities, not supports(), which falls back to the location type when they
+    // are missing. Fails the caller's transaction rather than let picked stock land in a location that could
+    // be picked from again.
+    private static void assertEmployeeLocationActivities(Location location) {
+        Set<String> activities = (location.supportedActivities ?: []) as Set<String>
+        List<String> required = [ActivityCode.OUTBOUND_CONTAINER, ActivityCode.HOLD_STOCK, ActivityCode.EMPLOYEE_LOCATION]*.name()
+        if (!activities.containsAll(required) || activities.contains(ActivityCode.PICK_STOCK.name())) {
+            throw new IllegalStateException("Employee location ${location.locationNumber} must support ${required} " +
+                    "and not ${ActivityCode.PICK_STOCK}, but supports ${activities}")
+        }
     }
 
     // Username rather than Person.identifier: it is unique and never blank, where identifier is
