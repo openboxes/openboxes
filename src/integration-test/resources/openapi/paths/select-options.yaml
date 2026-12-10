@@ -65,6 +65,36 @@
         $ref: ../components/responses.yaml#/Forbidden
       default:
         $ref: ../components/responses.yaml#/Error
+/api/deliveryTypeCodeOptions:
+  get:
+    operationId: selectOptionsApi_deliveryTypeCodeOptions
+    summary: selectOptionsApi.deliveryTypeCodeOptions
+    tags:
+    - Select Options
+    x-doc-status: stub
+    x-openboxes-controller: selectOptionsApi
+    x-openboxes-action: deliveryTypeCodeOptions
+    x-openboxes-source: explicit
+    responses:
+      '200':
+        $ref: ../components/responses.yaml#/StubSuccess
+      default:
+        $ref: ../components/responses.yaml#/Error
+/api/fulfillmentPolicyOptions:
+  get:
+    operationId: selectOptionsApi_fulfillmentPolicyOptions
+    summary: selectOptionsApi.fulfillmentPolicyOptions
+    tags:
+    - Select Options
+    x-doc-status: stub
+    x-openboxes-controller: selectOptionsApi
+    x-openboxes-action: fulfillmentPolicyOptions
+    x-openboxes-source: explicit
+    responses:
+      '200':
+        $ref: ../components/responses.yaml#/StubSuccess
+      default:
+        $ref: ../components/responses.yaml#/Error
 /api/glAccountOptions:
   get:
     operationId: selectOptionsApi_glAccountOptions

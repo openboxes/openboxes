@@ -138,6 +138,16 @@ class UrlMappings {
             action = [GET: "priorityLevelOptions"]
         }
 
+        "/api/deliveryTypeCodeOptions" {
+            controller = { "selectOptionsApi" }
+            action = [GET: "deliveryTypeCodeOptions"]
+        }
+
+        "/api/fulfillmentPolicyOptions" {
+            controller = { "selectOptionsApi" }
+            action = [GET: "fulfillmentPolicyOptions"]
+        }
+
         "/api/stockMovements/shipmentStatusCodes" {
             controller = { "selectOptionsApi" }
             action = [GET: "shipmentStatusCodesOptions"]

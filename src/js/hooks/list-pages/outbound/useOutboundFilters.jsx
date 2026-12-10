@@ -11,6 +11,8 @@ import { STOCK_MOVEMENT_URL } from 'consts/applicationUrls';
 import useCommonFiltersCleaner from 'hooks/list-pages/useCommonFiltersCleaner';
 import { getParamList, transformFilterParams } from 'utils/list-utils';
 import {
+  fetchDeliveryTypeCodes,
+  fetchFulfillmentPolicies,
   fetchLocationById,
   fetchPriorityLevels,
   fetchUserById,
@@ -22,6 +24,8 @@ const useOutboundFilters = (sourceType) => {
   const [defaultFilterValues, setDefaultFilterValues] = useState({});
   const [filtersInitialized, setFiltersInitialized] = useState(false);
   const [priorityLevels, setPriorityLevels] = useState([]);
+  const [deliveryTypeCodes, setDeliveryTypeCodes] = useState([]);
+  const [fulfillmentPolicies, setFulfillmentPolicies] = useState([]);
 
   const history = useHistory();
   const dispatch = useDispatch();
@@ -32,6 +36,7 @@ const useOutboundFilters = (sourceType) => {
     currentLocale,
     shipmentTypes,
     availableApprovers,
+    outboundDefaultRequisitionStatuses,
   } = useSelector((state) => ({
     requisitionStatuses: state.requisitionStatuses.data,
     currentLocation: state.session.currentLocation,
@@ -39,6 +44,7 @@ const useOutboundFilters = (sourceType) => {
     currentLocale: state.session.activeLanguage,
     shipmentTypes: state.stockMovementCommon.shipmentTypes,
     availableApprovers: state.approvers.data,
+    outboundDefaultRequisitionStatuses: state.session.outboundDefaultRequisitionStatuses,
   }));
 
   useEffect(() => {
@@ -88,6 +94,12 @@ const useOutboundFilters = (sourceType) => {
     }
 
     const queryProps = queryString.parse(history.location.search);
+    const hasQueryFilters = Object.keys(queryProps).some((key) => key !== 'direction');
+    const isEnteringPage = !filtersInitialized && !hasQueryFilters;
+    if (sourceType !== 'ELECTRONIC' && isEnteringPage && outboundDefaultRequisitionStatuses?.length) {
+      defaultValues.requisitionStatusCode = outboundDefaultRequisitionStatuses.map((status) =>
+        requisitionStatuses.find(({ value }) => value === status) ?? { id: status, value: status });
+    }
     // IF VALUE IS IN A SEARCH QUERY SET DEFAULT VALUES
     if (queryProps.requisitionStatusCode) {
       const statuses = getParamList(queryProps.requisitionStatusCode);
@@ -104,6 +116,11 @@ const useOutboundFilters = (sourceType) => {
       defaultValues.requestedBy = queryProps.requestedBy === currentUser.id
         ? currentUser
         : await fetchUserById(queryProps.requestedBy);
+    }
+    if (queryProps.picker) {
+      defaultValues.picker = queryProps.picker === currentUser.id
+        ? currentUser
+        : await fetchUserById(queryProps.picker);
     }
     if (queryProps.createdBy) {
       defaultValues.createdBy = queryProps.createdBy === currentUser.id
@@ -127,10 +144,24 @@ const useOutboundFilters = (sourceType) => {
     }
     const priorityLevelOptions = await fetchPriorityLevels();
     setPriorityLevels(priorityLevelOptions);
-    if (queryProps.priorityLevel) {
+    if (sourceType === 'ELECTRONIC' && queryProps.priorityLevel) {
       const selectedPriorityLevels = getParamList(queryProps.priorityLevel);
       defaultValues.priorityLevel = priorityLevelOptions
         .filter(({ id }) => selectedPriorityLevels.includes(id));
+    }
+    const deliveryTypeCodeOptions = await fetchDeliveryTypeCodes();
+    setDeliveryTypeCodes(deliveryTypeCodeOptions);
+    if (queryProps.deliveryTypeCode) {
+      const selectedDeliveryTypeCodes = getParamList(queryProps.deliveryTypeCode);
+      defaultValues.deliveryTypeCode = deliveryTypeCodeOptions
+        .filter(({ id }) => selectedDeliveryTypeCodes.includes(id));
+    }
+    const fulfillmentPolicyOptions = await fetchFulfillmentPolicies();
+    setFulfillmentPolicies(fulfillmentPolicyOptions);
+    if (sourceType !== 'ELECTRONIC' && queryProps.fulfillmentPolicy) {
+      const selectedFulfillmentPolicies = getParamList(queryProps.fulfillmentPolicy);
+      defaultValues.fulfillmentPolicy = fulfillmentPolicyOptions
+        .filter(({ id }) => selectedFulfillmentPolicies.includes(id));
     }
     if (sourceType === 'ELECTRONIC' && queryProps.approver) {
       const approvers = getParamList(queryProps.approver);
@@ -178,6 +209,7 @@ const useOutboundFilters = (sourceType) => {
       sourceType: { name: 'sourceType' },
       destination: { name: 'destination', accessor: 'id' },
       requestedBy: { name: 'requestedBy', accessor: 'id' },
+      picker: { name: 'picker', accessor: 'id' },
       createdBy: { name: 'createdBy', accessor: 'id' },
       updatedBy: { name: 'updatedBy', accessor: 'id' },
       createdAfter: { name: 'createdAfter' },
@@ -187,6 +219,8 @@ const useOutboundFilters = (sourceType) => {
       shipmentType: { name: 'shipmentType', accessor: 'id' },
       approver: { name: 'approver', accessor: 'id' },
       priorityLevel: { name: 'priorityLevel', accessor: 'id' },
+      deliveryTypeCode: { name: 'deliveryTypeCode', accessor: 'id' },
+      fulfillmentPolicy: { name: 'fulfillmentPolicy', accessor: 'id' },
     };
 
     const transformedParams = transformFilterParams(values, filterAccessors);
@@ -204,6 +238,8 @@ const useOutboundFilters = (sourceType) => {
     setFilterValues,
     filterParams,
     priorityLevels,
+    deliveryTypeCodes,
+    fulfillmentPolicies,
   };
 };
 

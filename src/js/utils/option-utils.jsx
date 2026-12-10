@@ -353,6 +353,16 @@ export const fetchPriorityLevels = async () => {
   return data.data;
 };
 
+export const fetchDeliveryTypeCodes = async () => {
+  const { data } = await selectOptionsApi.getDeliveryTypeCodeOptions();
+  return data.data;
+};
+
+export const fetchFulfillmentPolicies = async () => {
+  const { data } = await selectOptionsApi.getFulfillmentPolicyOptions();
+  return data.data;
+};
+
 export const fetchProduct = async (id) => {
   const { data } = await productApi.getProduct(id);
   return data.data;

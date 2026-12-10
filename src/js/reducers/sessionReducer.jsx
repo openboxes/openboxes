@@ -89,6 +89,7 @@ const initialState = {
   autosaveRetryDelay: 5000,
   autosaveMaxRetryDelay: 40000,
   autoRefreshInterval: 30000,
+  outboundDefaultRequisitionStatuses: [],
   cycleCountMaxSelectedProducts: 50,
   maxUploadFileSize: 2097152,
 };
@@ -144,6 +145,7 @@ export default function (state = initialState, action) {
         autosaveRetryDelay: _.get(action, 'payload.data.data.autosaveRetryDelay', 5000),
         autosaveMaxRetryDelay: _.get(action, 'payload.data.data.autosaveMaxRetryDelay', 40000),
         autoRefreshInterval: _.get(action, 'payload.data.data.autoRefreshInterval', 30000),
+        outboundDefaultRequisitionStatuses: _.get(action, 'payload.data.data.outboundDefaultRequisitionStatuses', []),
         cycleCountMaxSelectedProducts: _.get(action, 'payload.data.data.cycleCountMaxSelectedProducts', 50),
         maxUploadFileSize: _.get(action, 'payload.data.data.maxUploadFileSize', 2097152),
       };

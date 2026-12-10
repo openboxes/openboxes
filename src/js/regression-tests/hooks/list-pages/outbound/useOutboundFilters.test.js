@@ -5,7 +5,13 @@ import { useHistory } from 'react-router-dom';
 import { fetchAvailableApprovers, fetchRequisitionStatusCodes, fetchShipmentTypes } from 'actions';
 import { STOCK_MOVEMENT_URL } from 'consts/applicationUrls';
 import useOutboundFilters from 'hooks/list-pages/outbound/useOutboundFilters';
-import { fetchLocationById, fetchPriorityLevels, fetchUserById } from 'utils/option-utils';
+import {
+  fetchDeliveryTypeCodes,
+  fetchFulfillmentPolicies,
+  fetchLocationById,
+  fetchPriorityLevels,
+  fetchUserById,
+} from 'utils/option-utils';
 
 jest.mock('react-redux', () => ({
   ...jest.requireActual('react-redux'),
@@ -24,6 +30,8 @@ jest.mock('actions', () => ({
 }));
 jest.mock('utils/option-utils', () => ({
   ...jest.requireActual('utils/option-utils'),
+  fetchDeliveryTypeCodes: jest.fn(),
+  fetchFulfillmentPolicies: jest.fn(),
   fetchLocationById: jest.fn(),
   fetchPriorityLevels: jest.fn(),
   fetchUserById: jest.fn(),
@@ -45,7 +53,7 @@ const EMPTY_FILTERS = {
   createdBy: '',
   updatedBy: '',
   requestType: '',
-  priorityLevel: '',
+  deliveryTypeCode: '',
   createdAfter: '',
   createdBefore: '',
 };
@@ -92,6 +100,8 @@ describe('useOutboundFilters', () => {
     fetchLocationById.mockResolvedValue({ id: 'dest-1', name: 'Clinic' });
     fetchUserById.mockImplementation(async (id) => ({ id, name: `User ${id}` }));
     fetchPriorityLevels.mockResolvedValue(priorityLevelOptions);
+    fetchDeliveryTypeCodes.mockResolvedValue([]);
+    fetchFulfillmentPolicies.mockResolvedValue([]);
   });
 
   it('fetches shipment types, requisition statuses for the source type and approvers on mount', () => {
@@ -111,6 +121,8 @@ describe('useOutboundFilters', () => {
 
     expect(result.current.defaultFilterValues).toEqual({
       ...EMPTY_FILTERS,
+      picker: '',
+      fulfillmentPolicy: '',
       origin: originOption,
       direction: 'OUTBOUND',
     });

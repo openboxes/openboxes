@@ -19,6 +19,8 @@ const StockMovementOutboundList = (props) => {
     setFilterValues,
     filterParams,
     priorityLevels,
+    deliveryTypeCodes,
+    fulfillmentPolicies,
   } = useOutboundFilters(props.sourceType);
 
   useTranslation('stockMovement', 'StockMovementType', 'reactTable');
@@ -38,11 +40,14 @@ const StockMovementOutboundList = (props) => {
           approvers: props.approvers,
           shipmentTypes: props.shipmentTypes,
           priorityLevels,
+          deliveryTypeCodes,
+          fulfillmentPolicies,
         }}
       />
       <StockMovementOutboundTable
         isRequestsOpen={isRequestsList}
         filterParams={filterParams}
+        deliveryTypeCodes={deliveryTypeCodes}
       />
     </div>
   );

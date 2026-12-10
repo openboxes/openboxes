@@ -25,6 +25,7 @@ import org.pih.warehouse.core.RoleType
 import org.pih.warehouse.core.User
 import org.pih.warehouse.core.history.Historizable
 import org.pih.warehouse.inventory.StockMovementStatusCode
+import org.pih.warehouse.requisition.FulfillmentPolicy
 import org.pih.warehouse.requisition.PriorityLevel
 import org.pih.warehouse.order.Order
 import org.pih.warehouse.order.OrderItemStatusCode
@@ -70,6 +71,9 @@ class StockMovement implements Validateable, Historizable {
     List<ShipmentStatusCode> receiptStatusCodes // For filtering
     List<RequisitionStatus> requisitionStatusCodes // For filtering
     List<PriorityLevel> priorityLevels // For filtering
+    List<DeliveryTypeCode> deliveryTypeCodes // For filtering
+    List<FulfillmentPolicy> fulfillmentPolicies // For filtering
+    Person picker // For filtering
     String trackingNumber
     String driverName
     String comments
@@ -152,6 +156,7 @@ class StockMovement implements Validateable, Historizable {
         sourceType(nullable: true)
         referenceDocument(nullable: true)
         deliveryTypeCode(nullable: true)
+        picker(nullable: true)
         allocationSourceStrategy(nullable: true)
         autoIssuanceRequested(nullable: true)
 

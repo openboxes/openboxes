@@ -10,6 +10,7 @@
 package org.pih.warehouse.api
 
 import grails.converters.JSON
+import org.pih.warehouse.core.DeliveryTypeCode
 import org.pih.warehouse.core.GlAccount
 import org.pih.warehouse.core.PaymentTerm
 import org.pih.warehouse.core.PreferenceType
@@ -23,6 +24,7 @@ import org.pih.warehouse.product.Category
 import org.pih.warehouse.product.ProductCatalog
 import org.pih.warehouse.product.ProductField
 import org.pih.warehouse.product.ProductGroup
+import org.pih.warehouse.requisition.FulfillmentPolicy
 import org.pih.warehouse.requisition.PriorityLevel
 import org.pih.warehouse.shipping.ShipmentService
 
@@ -167,5 +169,23 @@ class SelectOptionsApiController {
             [id: it.name(), value: it.name(), label: label]
         }
         render([data: priorityLevels] as JSON)
+    }
+
+    def deliveryTypeCodeOptions() {
+        List deliveryTypeCodes = DeliveryTypeCode.values().collect {
+            [id: it.name(), value: it.name(), label: g.message(code: "enum.DeliveryTypeCode.${it.name()}", default: it.name())]
+        }
+        render([data: deliveryTypeCodes] as JSON)
+    }
+
+    def fulfillmentPolicyOptions() {
+        // WHEN_LINE_COMPLETE is left out on purpose, nothing in the system sets it yet, so it would never match
+        List fulfillmentPolicies = [
+                FulfillmentPolicy.WHEN_REQUISITION_COMPLETE,
+                FulfillmentPolicy.AS_READY,
+        ].collect {
+            [id: it.name(), value: it.name(), label: g.message(code: "enum.FulfillmentPolicy.${it.name()}.option", default: it.name())]
+        }
+        render([data: fulfillmentPolicies] as JSON)
     }
 }

@@ -48,6 +48,7 @@ const StockMovementOutboundTable = ({
   isRequestsOpen,
   isUserAdmin,
   isUserRequestApprover,
+  deliveryTypeCodes,
 }) => {
   const {
     tableData,
@@ -74,6 +75,11 @@ const StockMovementOutboundTable = ({
     `react.stockMovement.status.${status.toLowerCase()}.description.label`,
     status.toLowerCase(),
   );
+
+  const getDeliveryTypeLabel = (deliveryTypeCode) => {
+    const code = deliveryTypeCode ?? 'DEFAULT';
+    return deliveryTypeCodes.find(({ id }) => id === code)?.label ?? code;
+  };
 
   const openRejectionModal = (request) => {
     setIsOpenRejectionModal(true);
@@ -333,16 +339,40 @@ const StockMovementOutboundTable = ({
       Cell: (row) => (<TableCell {...row} tooltip />),
     },
     {
+      Header: <Translate id="react.stockMovement.column.deliveryType.label" defaultMessage="Delivery Type" />,
+      accessor: 'deliveryTypeCode',
+      minWidth: 150,
+      sortable: false,
+      Cell: (row) => (<TableCell {...row} tooltip value={getDeliveryTypeLabel(row.value)} />),
+    },
+    {
       Header: <Translate id="react.stockMovement.stocklist.label" defaultMessage="Stocklist" />,
       accessor: 'stocklist.name',
       minWidth: 150,
+      show: isRequestsOpen,
       Cell: (row) => (<TableCell {...row} tooltip defaultValue="None" />),
     },
     {
       Header: <Translate id="react.stockMovement.column.priority.label" defaultMessage="Priority" />,
       accessor: 'priority',
       width: 100,
+      show: isRequestsOpen,
       Cell: (row) => (<TableCell {...row} defaultValue="0" />),
+    },
+    {
+      Header: <Translate id="react.stockMovement.column.comments.label" defaultMessage="Comments" />,
+      accessor: 'comments',
+      minWidth: 250,
+      sortable: false,
+      show: !isRequestsOpen,
+      Cell: (row) => (
+        <TableCell
+          {...row}
+          tooltip
+          defaultValue="None"
+          value={row.value?.map(({ comment }) => comment)?.join(' | ')}
+        />
+      ),
     },
     {
       Header: <Translate id="react.stockMovement.requestedBy.label" defaultMessage="Requested by" />,
@@ -350,6 +380,14 @@ const StockMovementOutboundTable = ({
       minWidth: 250,
       sortable: false,
       Cell: (row) => (<TableCell {...row} defaultValue="None" />),
+    },
+    {
+      Header: <Translate id="react.stockMovement.column.picker.label" defaultMessage="Picker" />,
+      accessor: 'picker.name',
+      minWidth: 250,
+      sortable: false,
+      show: !isRequestsOpen,
+      Cell: (row) => (<TableCell {...row} defaultValue="Unassigned" />),
     },
     {
       Header: <Translate id="react.stockMovement.request.approvers.label" defaultMessage="Approvers" />,
@@ -391,7 +429,7 @@ const StockMovementOutboundTable = ({
         />
       ),
     },
-  ], [requisitionStatuses, translate, isRequestsOpen]);
+  ], [requisitionStatuses, translate, isRequestsOpen, deliveryTypeCodes]);
 
   return (
     <>
@@ -484,6 +522,10 @@ const mapStateToProps = (state) => ({
 
 export default connect(mapStateToProps)(StockMovementOutboundTable);
 
+StockMovementOutboundTable.defaultProps = {
+  deliveryTypeCodes: [],
+};
+
 StockMovementOutboundTable.propTypes = {
   filterParams: PropTypes.shape({}).isRequired,
   translate: PropTypes.func.isRequired,
@@ -503,4 +545,8 @@ StockMovementOutboundTable.propTypes = {
     variant: PropTypes.string,
     label: PropTypes.string,
   })).isRequired,
+  deliveryTypeCodes: PropTypes.arrayOf(PropTypes.shape({
+    id: PropTypes.string,
+    label: PropTypes.string,
+  })),
 };
