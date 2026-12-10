@@ -13,7 +13,6 @@ import grails.core.GrailsApplication
 import grails.gorm.transactions.Transactional
 import grails.validation.ValidationException
 import org.hibernate.ObjectNotFoundException
-import org.hibernate.criterion.CriteriaSpecification
 import org.pih.warehouse.api.PickTaskStatus
 import org.pih.warehouse.api.picking.DropPickTaskCommand
 import org.pih.warehouse.api.picking.SearchPickTaskCommand
@@ -136,10 +135,14 @@ class PickTaskService {
                 }
             }
 
-            order("priority", "asc")
+            // Priority first, except in a batch whose orders were already chosen by priority
+            if (!command.ordersCount) {
+                order("priority", "asc")
+            }
+            // Then the walk path: zone, then bin location, with unsequenced ones last
+            Location.orderByWalkPath(delegate, "location")
             order("dateCreated", "asc")
-            createAlias("location", "l", CriteriaSpecification.LEFT_JOIN)
-            order("l.name", "asc")
+            order("id", "asc")
         }
 
         // PickTask is a denormalized snapshot (see the pick_task DB view), not live-linked to the stock

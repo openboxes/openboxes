@@ -10,6 +10,9 @@
 package org.pih.warehouse.core
 
 import grails.util.Holders
+import org.hibernate.NullPrecedence
+import org.hibernate.criterion.CriteriaSpecification
+import org.hibernate.criterion.Order as CriteriaOrder
 import org.hibernate.sql.JoinType
 import org.pih.warehouse.inventory.Inventory
 import org.pih.warehouse.inventory.InventorySnapshotEvent
@@ -142,6 +145,36 @@ class Location implements Comparable<Location>, java.io.Serializable {
      */
     int compareTo(Location location) {
         return sortOrder <=> location?.sortOrder ?: name <=> location?.name
+    }
+
+    /**
+     * Orders locations along the walk path: zone sort order, then sort order, then name and id, with blank values last.
+     */
+    static final Comparator<Location> WALK_PATH_ORDER = { Location a, Location b ->
+        compareNullsLast(a?.zone?.sortOrder, b?.zone?.sortOrder) ?:
+                compareNullsLast(a?.sortOrder, b?.sortOrder) ?:
+                compareNullsLast(a?.name?.toLowerCase(), b?.name?.toLowerCase()) ?:
+                compareNullsLast(a?.id, b?.id)
+    } as Comparator<Location>
+
+    /**
+     * Adds ordering along the walk path of the given location property to the criteria, same order as WALK_PATH_ORDER.
+     * The aliases walkPathLocation and walkPathZone are fixed, so the criteria can't already have an alias
+     * for that property.
+     */
+    static void orderByWalkPath(def criteria, String locationProperty) {
+        criteria.createAlias(locationProperty, "walkPathLocation", CriteriaSpecification.LEFT_JOIN)
+        criteria.createAlias("walkPathLocation.zone", "walkPathZone", CriteriaSpecification.LEFT_JOIN)
+        criteria.order(CriteriaOrder.asc("walkPathZone.sortOrder").nulls(NullPrecedence.LAST))
+        criteria.order(CriteriaOrder.asc("walkPathLocation.sortOrder").nulls(NullPrecedence.LAST))
+        criteria.order(CriteriaOrder.asc("walkPathLocation.name").nulls(NullPrecedence.LAST))
+    }
+
+    private static int compareNullsLast(Comparable a, Comparable b) {
+        if (a == null || b == null) {
+            return a == null ? (b == null ? 0 : 1) : -1
+        }
+        return a <=> b
     }
 
 
