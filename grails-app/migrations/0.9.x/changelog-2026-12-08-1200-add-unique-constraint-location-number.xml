@@ -28,7 +28,8 @@
         <comment>Resolve existing duplicate location numbers before adding the unique constraint. The oldest location
             keeps its number (ordered by date_created, since ids are UUIDs), because that is the one lookups such as
             receiving bins by shipment number and employee locations have been finding. The others get a random
-            suffix based on -NNNLLL format, e.g. ABC -> ABC, ABC-945NRW, ABC-368FXX</comment>
+            suffix based on -NNNLLL format, e.g. ABC -> ABC, ABC-945NRW, ABC-368FXX. The number is cut to 248
+            characters first so that the 7-character suffix still fits VARCHAR(255).</comment>
         <sql>
             UPDATE location original_location
             JOIN (
@@ -37,7 +38,7 @@
                 WHERE location_number IS NOT NULL
             ) location_with_row_numbers ON original_location.id = location_with_row_numbers.id
             SET original_location.location_number = CONCAT(
-                original_location.location_number, '-',
+                LEFT(original_location.location_number, 248), '-',
                 LPAD(FLOOR(RAND() * 1000), 3, '0'),
                 CHAR(65 + FLOOR(RAND() * 26)),
                 CHAR(65 + FLOOR(RAND() * 26)),
