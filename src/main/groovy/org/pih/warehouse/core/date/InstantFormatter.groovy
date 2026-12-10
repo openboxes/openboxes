@@ -30,7 +30,7 @@ class InstantFormatter extends AbstractDateFormatter<Instant> {
     @Override
     DateTimeFormatter getCsvFormatter() {
         /*
-         * We format CSV datetimes in the same way that we format dates for Excel (see ExcelCellStyles) because it
+         * We format CSV datetimes in the same way that we format dates for Excel (see CellStyleProvider) because it
          * ensures consistency when doing an import. Excel does not support including timezone in the date format,
          * so when this datetime is imported we assume it is in the user's timezone.
          */

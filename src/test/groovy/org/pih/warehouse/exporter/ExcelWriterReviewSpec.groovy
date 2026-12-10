@@ -43,7 +43,9 @@ class ExcelWriterReviewSpec extends Specification {
                 new DoubleParser(),
                 MessageLocalizerStub.MESSAGE_LOCALIZER_STUB,
                 Stub(SessionManager) { getTimezone() >> TimeZone.getDefault() },
-                Stub(ConfigService) { getProperty("openboxes.export.defaultSheetName") >> "Sheet1" })
+                Stub(ConfigService) { getProperty("openboxes.export.defaultSheetName") >> "Sheet1" },
+                // No style overrides
+                Stub(ExcelStyleConfigResolver) { getConfig(_ as ExcelStyle) >> { ExcelStyle style -> style.defaultConfig } })
     }
 
     void "write succeeds for content type XLS"() {

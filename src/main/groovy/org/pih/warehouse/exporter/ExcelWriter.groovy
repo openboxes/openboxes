@@ -8,8 +8,6 @@ import java.time.ZonedDateTime
 import org.apache.commons.lang.StringUtils
 import org.apache.poi.hssf.usermodel.HSSFWorkbook
 import org.apache.poi.ss.usermodel.Cell
-import org.apache.poi.ss.usermodel.CellStyle
-import org.apache.poi.ss.usermodel.Font
 import org.apache.poi.ss.usermodel.Row
 import org.apache.poi.ss.usermodel.Sheet
 import org.apache.poi.ss.usermodel.Workbook
@@ -36,6 +34,7 @@ class ExcelWriter extends BulkDataWriter<Workbook, ExcelWriterConfig> {
     final DoubleParser doubleParser
     final SessionManager sessionManager
     final ConfigService configService
+    final ExcelStyleConfigResolver styleConfigResolver
 
     // The component resolver is annotated with @Lazy because it wires in the writers, creating a circular dependency.
     // Fortunately the writer doesn't immediately use the component resolver so we can simply delay fetching it.
@@ -45,11 +44,13 @@ class ExcelWriter extends BulkDataWriter<Workbook, ExcelWriterConfig> {
                 final DoubleParser doubleParser,
                 final MessageLocalizer messageLocalizer,
                 final SessionManager sessionManager,
-                final ConfigService configService) {
+                final ConfigService configService,
+                final ExcelStyleConfigResolver styleConfigResolver) {
         super(context, componentResolver, defaultTypeFormatter, messageLocalizer)
         this.doubleParser = doubleParser
         this.sessionManager = sessionManager
         this.configService = configService
+        this.styleConfigResolver = styleConfigResolver
     }
 
     @Override
@@ -75,8 +76,18 @@ class ExcelWriter extends BulkDataWriter<Workbook, ExcelWriterConfig> {
             String sheetName = getSheetName(config.sheetName)
             Sheet sheet = workbook.createSheet(sheetName)
 
-            writeHeaderRow(rowsToWrite, config, workbook, sheet)
-            writeDataRows(rowsToWrite, config, sheet, new ExcelCellStyles(workbook))
+            List<BulkDataWriterFieldConfig> fieldConfigsOrdered = getOrderedFieldConfigs(rowsToWrite, config)
+
+            ExcelStyleConfig styleConfig = styleConfigResolver.getConfig(config.excelStyle)
+            ExcelSheetStyler styler = new ExcelSheetStyler(sheet, fieldConfigsOrdered.size(), styleConfig)
+
+            // Datetimes are written in the timezone of the requesting user. This mirrors how dates are bound on import.
+            ZoneId timezone = sessionManager.timezone.toZoneId()
+
+            initColumns(rowsToWrite, fieldConfigsOrdered, styler, timezone)
+            writeHeaderRow(rowsToWrite, config, sheet, styler)
+            writeDataRows(rowsToWrite, fieldConfigsOrdered, config, sheet, styler, timezone)
+            styler.finish(config.addHeaderRow)
 
             return new ExcelWriterResult(result: workbook)
 
@@ -98,59 +109,59 @@ class ExcelWriter extends BulkDataWriter<Workbook, ExcelWriterConfig> {
         return contentType == ContentType.XLSX ? new XSSFWorkbook() : new HSSFWorkbook()
     }
 
+    /**
+     * Gives the styler a sample value from each column so that it can style the column as a whole.
+     */
+    private void initColumns(List<Map<String, Object>> rowsToWrite,
+                             List<BulkDataWriterFieldConfig> fieldConfigsOrdered,
+                             ExcelSheetStyler styler,
+                             ZoneId timezone) {
+        for (int i = 0; i < fieldConfigsOrdered.size(); i++) {
+            BulkDataWriterFieldConfig fieldConfig = fieldConfigsOrdered.get(i)
+
+            // Find the first non-blank value for each field.
+            Object firstValue = rowsToWrite?.findResult { it.get(fieldConfig.fieldName) }
+
+            // Then convert the value to an Excel cell value so that we can determine the style to use
+            // for all cells in that column (we assume all cells of a column are styled the same).
+            ExcelCellValue sampleValue = toExcelCellValue(firstValue, fieldConfig, timezone)
+
+            styler.initColumn(i, fieldConfig, sampleValue)
+        }
+    }
+
     private void writeHeaderRow(List<Map<String, Object>> rowsToWrite,
                                 ExcelWriterConfig config,
-                                Workbook workbook,
-                                Sheet sheet) {
+                                Sheet sheet,
+                                ExcelSheetStyler styler) {
         if (!config.addHeaderRow) {
             return
         }
 
-        // Construct the header row
         List<String> headerRow = buildHeaderRow(rowsToWrite, config)
         Row excelRow = sheet.createRow(0)
         for (int i = 0; i < headerRow.size(); i++) {
-            Object headerValue = headerRow.get(i)
-            excelRow.createCell(i).setCellValue(formatCellValue(headerValue, null) as String)
-        }
+            String headerValue = formatCellValue(headerRow.get(i), null) as String
+            Cell cell = excelRow.createCell(i)
+            cell.setCellValue(headerValue)
 
-        // Apply any relevant styling to the header row
-        if (config.excelStyle == ExcelStyle.TABLE) {
-            styleHeaderRowForTable(excelRow, workbook, sheet)
-        }
-    }
-
-    private void styleHeaderRowForTable(Row excelRow, Workbook workbook, Sheet sheet) {
-        // Freeze the top row
-        sheet.createFreezePane(0, 1)
-
-        // Make the top row bold
-        Font headerFont = workbook.createFont()
-        headerFont.setBold(true)
-
-        CellStyle headerStyle = workbook.createCellStyle()
-        headerStyle.setFont(headerFont)
-
-        for (Cell cell in excelRow.cellIterator()) {
-            cell.setCellStyle(headerStyle)
+            styler.styleHeaderCell(cell, headerValue)
         }
     }
 
     private void writeDataRows(List<Map<String, Object>> rowsToWrite,
+                               List<BulkDataWriterFieldConfig> fieldConfigsOrdered,
                                ExcelWriterConfig config,
                                Sheet sheet,
-                               ExcelCellStyles cellStyles) {
+                               ExcelSheetStyler styler,
+                               ZoneId timezone) {
         if (!rowsToWrite) {
             return
         }
 
-        // Datetimes are written in the timezone of the requesting user. This mirrors how dates are bound on import.
-        ZoneId timezone = sessionManager.timezone.toZoneId()
-
-        List<BulkDataWriterFieldConfig> fieldConfigsOrdered = getOrderedFieldConfigs(rowsToWrite, config)
+        int rowOffset = config.addHeaderRow ? 1 : 0
         for (int i = 0; i < rowsToWrite.size(); i++) {
-            int rowIndex = config.addHeaderRow ? i + 1 : i
-            writeRow(rowIndex, rowsToWrite.get(i), sheet, fieldConfigsOrdered, cellStyles, timezone)
+            writeRow(i + rowOffset, rowsToWrite.get(i), sheet, fieldConfigsOrdered, styler, timezone)
         }
     }
 
@@ -158,7 +169,7 @@ class ExcelWriter extends BulkDataWriter<Workbook, ExcelWriterConfig> {
                          Map<String, Object> rowToWrite,
                          Sheet sheet,
                          List<BulkDataWriterFieldConfig> fieldConfigsOrdered,
-                         ExcelCellStyles cellStyles,
+                         ExcelSheetStyler styler,
                          ZoneId timezone) {
 
         Row excelRow = sheet.createRow(rowIndex)
@@ -166,37 +177,42 @@ class ExcelWriter extends BulkDataWriter<Workbook, ExcelWriterConfig> {
             BulkDataWriterFieldConfig fieldConfig = fieldConfigsOrdered.get(i)
             Object cellValue = rowToWrite.get(fieldConfig.fieldName)
 
-            // Convert ambiguous types to an unambiguous type (unless given a specific formatter to use) so that we
-            // know how to write and style them. For example, we convert a java.util.Date to either a LocalDate or
-            // Instant depending on whether it is a date-only or a datetime, since we style them differently in Excel.
-            Object valueToWrite = fieldConfig?.formatter == null ? normalizeValue(cellValue, fieldConfig) : cellValue
-            Object excelCellValue = formatCellValueForExcel(valueToWrite, fieldConfig, timezone)
+            ExcelCellValue excelCellValue = toExcelCellValue(cellValue, fieldConfig, timezone)
 
             Cell cell = excelRow.createCell(i)
-            cell.setCellValue(excelCellValue)
+            cell.setCellValue(excelCellValue.value)
 
-            CellStyle style = cellStyles.getStyleForValue(valueToWrite?.class)
-            if (style) {
-                cell.setCellStyle(style)
-            }
+            styler.styleDataCell(cell, excelCellValue)
         }
         return excelRow
     }
 
-    private def formatCellValueForExcel(Object value, BulkDataWriterFieldConfig config, ZoneId timezone) {
+    /**
+     * Converts a value into a form that POI can write to a cell, and determines the type of the resulting cell
+     * (which determines how the cell is styled).
+     */
+    private ExcelCellValue toExcelCellValue(Object cellValue, BulkDataWriterFieldConfig config, ZoneId timezone) {
+        if (cellValue == null) {
+            return new ExcelCellValue(emptyCellValue, ExcelCellType.BLANK)
+        }
 
         // If the config contains a specific Formatter to use for the field, use it.
-        if (value != null && config?.formatter != null) {
+        if (config?.formatter != null) {
             Formatter formatter = context.getBean(config.formatter)
-            return formatter.format(value, config.formatterContext)
+            return new ExcelCellValue(formatter.format(cellValue, config.formatterContext), ExcelCellType.TEXT)
         }
+
+        // Convert ambiguous types to an unambiguous type so that we know how to write and style them. For example,
+        // we convert a java.util.Date to either a LocalDate or Instant depending on whether it is a date-only or a
+        // datetime, since we style them differently in Excel.
+        Object value = normalizeValue(cellValue, config)
 
         switch (value) {
             // POI has some accepted types that it can automatically map to their associated types in Excel.
             case Number:
-                return doubleParser.parse(value)
+                return new ExcelCellValue(doubleParser.parse(value), ExcelCellType.NUMBER)
             case Boolean:
-                return value
+                return new ExcelCellValue(value, ExcelCellType.BOOLEAN)
 
             // POI only supports java.time in version 5.0+. Our version of POI can handle java.util.Date, but it
             // converts the resulting string to the server's timezone. We want the cell to display in the user's local
@@ -207,16 +223,22 @@ class ExcelWriter extends BulkDataWriter<Workbook, ExcelWriterConfig> {
                 // GregorianCalendar needs a ZonedDateTime. Since LocalDate has no time component, calling atStartOfDay
                 // will always result in midnight in the given timezone. POI ignores the timezone, and the time will get
                 // stripped off when we format the field to a string, so we can pick any non-changing timezone here.
-                return GregorianCalendar.from(value.atStartOfDay(ZoneOffset.UTC))
+                return new ExcelCellValue(
+                        GregorianCalendar.from(value.atStartOfDay(ZoneOffset.UTC)),
+                        ExcelCellType.DATE)
             case Instant:
-                return GregorianCalendar.from(ZonedDateTimeParser.asZonedDateTime(value, timezone))
+                return new ExcelCellValue(
+                        GregorianCalendar.from(ZonedDateTimeParser.asZonedDateTime(value, timezone)),
+                        ExcelCellType.DATE_TIME)
             case ZonedDateTime:
-                return GregorianCalendar.from(value.withZoneSameInstant(timezone))
+                return new ExcelCellValue(
+                        GregorianCalendar.from(value.withZoneSameInstant(timezone)),
+                        ExcelCellType.DATE_TIME)
 
-            // For all other types, simply use the default formatting behaviour.
+            // For all other types, simply use the default formatting behaviour (which always produces a String).
             // java.util.Date never reaches here. It is converted to a LocalDate or Instant by normalizeValue.
             default:
-                return formatCellValue(value, config)
+                return new ExcelCellValue(formatCellValue(value, config), ExcelCellType.TEXT)
         }
     }
 }

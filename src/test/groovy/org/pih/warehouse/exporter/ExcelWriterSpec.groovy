@@ -3,11 +3,16 @@ package org.pih.warehouse.exporter
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import org.apache.poi.hssf.usermodel.HSSFWorkbook
+import org.apache.poi.ss.usermodel.BorderStyle
 import org.apache.poi.ss.usermodel.Cell
+import org.apache.poi.ss.usermodel.CellStyle
 import org.apache.poi.ss.usermodel.CellType
 import org.apache.poi.ss.usermodel.DateUtil
+import org.apache.poi.ss.usermodel.IndexedColors
+import org.apache.poi.ss.usermodel.PatternFormatting
 import org.apache.poi.ss.usermodel.Row
 import org.apache.poi.ss.usermodel.Sheet
+import org.apache.poi.ss.usermodel.VerticalAlignment
 import org.apache.poi.ss.usermodel.Workbook
 import org.springframework.context.ApplicationContext
 import spock.lang.Shared
@@ -46,6 +51,9 @@ class ExcelWriterSpec extends Specification {
     @Shared
     ConfigService configServiceStub
 
+    // Tests can add to this to override the default config of an ExcelStyle. Keyed on the full property name.
+    Map<String, Object> styleOverrides = [:]
+
     // Tests can override this to change the timezone of the requesting user.
     TimeZone userTimezone = USER_TIMEZONE
 
@@ -63,6 +71,7 @@ class ExcelWriterSpec extends Specification {
 
         configServiceStub = Stub(ConfigService) {
             getProperty("openboxes.export.defaultSheetName") >> "Sheet1"
+            getProperty(_ as String, _ as Class) >> { String property, Class type -> styleOverrides[property] }
         }
 
         writer = new ExcelWriter(
@@ -73,7 +82,9 @@ class ExcelWriterSpec extends Specification {
                 new DoubleParser(),
                 MessageLocalizerStub.MESSAGE_LOCALIZER_STUB,
                 sessionManagerStub,
-                configServiceStub)
+                configServiceStub,
+                // Use a real resolver so that we can test that the writer applies the style overrides.
+                new ExcelStyleConfigResolver(configServiceStub))
     }
 
     void cleanup() {
@@ -332,7 +343,7 @@ class ExcelWriterSpec extends Specification {
         Cell cell = workbook.getSheetAt(0).getRow(0).getCell(0)
         assert getCellValue(cell) == expectedValue
 
-        and: "Excel uses the date formats that we set in ExcelCellStyles"
+        and: "Excel uses the date formats that we set in CellStyleProvider"
         assert cell.cellStyle.dataFormatString == expectedFormat
 
         and: "Excel recognizes the cell as a date"
@@ -639,6 +650,227 @@ class ExcelWriterSpec extends Specification {
         ExcelStyle.TABLE  || true
     }
 
+    void "write wraps text (including in the column style) only when using the TABLE style: #excelStyle"() {
+        given:
+        List<Map> toWrite = [
+                [string: "A", number: 1, date: LocalDate.parse("2000-01-02")],
+                [string: null, number: null, date: null],
+        ]
+
+        and: "a valid config"
+        ExcelWriterConfig config = initConfig(true, new ExcelWriterConfig(
+                excelStyle: excelStyle,
+                addHeaderRow: false,
+                fields: [
+                        new BulkDataWriterFieldConfig(fieldName: "string"),
+                        new BulkDataWriterFieldConfig(fieldName: "number"),
+                        new BulkDataWriterFieldConfig(fieldName: "date"),
+                ],
+        ))
+
+        when:
+        BulkDataWriterResult<Workbook> result = writer.write(toWrite, ContentType.XLS, config)
+
+        then:
+        Workbook workbook = reopenWorkbook(result)
+        Sheet sheet = workbook.getSheetAt(0)
+
+        and: "text cells, blank text cells, and the column itself all wrap"
+        assert sheet.getRow(0).getCell(0).cellStyle.wrapText == expectTextWrapped
+        assert sheet.getRow(1).getCell(0).cellStyle.wrapText == expectTextWrapped
+        assert (sheet.getColumnStyle(0)?.wrapText ?: false) == expectTextWrapped
+
+        and: "numbers and dates never wrap"
+        assert !sheet.getRow(0).getCell(1).cellStyle.wrapText
+        assert !sheet.getRow(0).getCell(2).cellStyle.wrapText
+
+        cleanup:
+        workbook?.close()
+
+        where:
+        excelStyle       || expectTextWrapped
+        ExcelStyle.PLAIN || false
+        ExcelStyle.TABLE || true
+    }
+
+    void "write draws borders around every table cell (but not the columns) only when using the TABLE style: #excelStyle"() {
+        given:
+        List<Map> toWrite = [
+                [string: "A", number: 1, date: LocalDate.parse("2000-01-02")],
+                [string: null, number: null, date: null],
+                [string: "B", number: 2, date: LocalDate.parse("2000-01-03")],
+        ]
+
+        and: "a valid config"
+        ExcelWriterConfig config = initConfig(true, new ExcelWriterConfig(
+                excelStyle: excelStyle,
+                addHeaderRow: true,
+                fields: [
+                        new BulkDataWriterFieldConfig(fieldName: "string"),
+                        new BulkDataWriterFieldConfig(fieldName: "number"),
+                        new BulkDataWriterFieldConfig(fieldName: "date"),
+                ],
+        ))
+
+        when:
+        BulkDataWriterResult<Workbook> result = writer.write(toWrite, ContentType.XLS, config)
+
+        then:
+        Workbook workbook = reopenWorkbook(result)
+        Sheet sheet = workbook.getSheetAt(0)
+
+        and: "every cell, including the header, blank cells, and banded rows, has borders"
+        for (int rowIndex = 0; rowIndex <= 3; rowIndex++) {
+            for (int column = 0; column < 3; column++) {
+                assert hasBorders(sheet.getRow(rowIndex).getCell(column)) == expectBorders
+            }
+        }
+
+        and: "the column styles don't have borders, so they aren't drawn below the table"
+        for (int column = 0; column < 3; column++) {
+            assert sheet.getColumnStyle(column)?.borderTopEnum in [null, BorderStyle.NONE]
+        }
+
+        cleanup:
+        workbook?.close()
+
+        where:
+        excelStyle       || expectBorders
+        ExcelStyle.PLAIN || false
+        ExcelStyle.TABLE || true
+    }
+
+    void "write sets the height of TABLE rows to fit #scenario text, and aligns them to the top"() {
+        given:
+        List<Map> toWrite = [
+                [string: "A", number: 1],
+                [string: multiLineText, number: 2],
+        ]
+
+        and: "a valid config"
+        ExcelWriterConfig config = initConfig(true, new ExcelWriterConfig(
+                excelStyle: ExcelStyle.TABLE,
+                addHeaderRow: false,
+                fields: [
+                        new BulkDataWriterFieldConfig(fieldName: "string"),
+                        new BulkDataWriterFieldConfig(fieldName: "number"),
+                ],
+        ))
+
+        when:
+        BulkDataWriterResult<Workbook> result = writer.write(toWrite, ContentType.XLS, config)
+
+        then:
+        Workbook workbook = reopenWorkbook(result)
+        Sheet sheet = workbook.getSheetAt(0)
+        Row singleLineRow = sheet.getRow(0)
+        Row multiLineRow = sheet.getRow(1)
+
+        and: "single-line rows keep the default height and alignment"
+        assert singleLineRow.heightInPoints == sheet.defaultRowHeightInPoints
+        assert singleLineRow.getCell(0).cellStyle.verticalAlignmentEnum == VerticalAlignment.BOTTOM
+
+        and: "multi-line rows fit their text, and all their cells are aligned to the top"
+        assert multiLineRow.heightInPoints > sheet.defaultRowHeightInPoints
+        assert multiLineRow.getCell(0).cellStyle.verticalAlignmentEnum == VerticalAlignment.TOP
+        assert multiLineRow.getCell(1).cellStyle.verticalAlignmentEnum == VerticalAlignment.TOP
+
+        and: "aligning to the top keeps the text wrapped"
+        assert multiLineRow.getCell(0).cellStyle.wrapText
+
+        cleanup:
+        workbook?.close()
+
+        where:
+        scenario                  | multiLineText
+        "line breaks in"          | "A\nB"
+        "too wide for the column" | "word " * 100
+    }
+
+    void "write applies application config overrides on top of the default config of the #excelStyle style"() {
+        given:
+        List<Map> toWrite = [
+                [string: "A"],
+                [string: "B"],
+        ]
+
+        and: "overrides that flip some, but not all, of the style's default options"
+        overrides.each { option, value ->
+            String key = "${ExcelStyleConfigResolver.OVERRIDE_PROPERTY_PREFIX}.${excelStyle.name()}.${option}"
+            styleOverrides[key] = value
+        }
+
+        and: "a valid config"
+        ExcelWriterConfig config = initConfig(true, new ExcelWriterConfig(
+                excelStyle: excelStyle,
+                addHeaderRow: true,
+                fields: [
+                        new BulkDataWriterFieldConfig(fieldName: "string"),
+                ],
+        ))
+
+        when:
+        BulkDataWriterResult<Workbook> result = writer.write(toWrite, ContentType.XLS, config)
+
+        then:
+        Workbook workbook = reopenWorkbook(result)
+        Sheet sheet = workbook.getSheetAt(0)
+        assert isBold(workbook, sheet.getRow(0).getCell(0)) == expectBold
+        assert (sheet.paneInformation?.isFreezePane() ?: false) == expectFrozen
+        assert (sheet.sheetConditionalFormatting.numConditionalFormattings > 0) == expectBanding
+
+        cleanup:
+        workbook?.close()
+
+        where:
+        excelStyle       | overrides                                || expectBold | expectFrozen | expectBanding
+        ExcelStyle.TABLE | [:]                                      || true       | true         | true
+        ExcelStyle.TABLE | [banding: false, frozenHeader: false]    || true       | false        | false
+        ExcelStyle.PLAIN | [:]                                      || false      | false        | false
+        ExcelStyle.PLAIN | [boldHeader: true, banding: true]        || true       | false        | true
+    }
+
+    void "write bands rows using the #scenario colour"() {
+        given:
+        List<Map> toWrite = [
+                [string: "A"],
+                [string: "B"],
+        ]
+
+        and:
+        if (colorOverride) {
+            String key = "${ExcelStyleConfigResolver.OVERRIDE_PROPERTY_PREFIX}.TABLE.bandingColor"
+            styleOverrides[key] = colorOverride
+        }
+
+        and: "a valid config"
+        ExcelWriterConfig config = initConfig(true, new ExcelWriterConfig(
+                excelStyle: ExcelStyle.TABLE,
+                addHeaderRow: false,
+                fields: [
+                        new BulkDataWriterFieldConfig(fieldName: "string"),
+                ],
+        ))
+
+        when:
+        BulkDataWriterResult<Workbook> result = writer.write(toWrite, ContentType.XLS, config)
+
+        then:
+        Workbook workbook = reopenWorkbook(result)
+        Sheet sheet = workbook.getSheetAt(0)
+        PatternFormatting fill = sheet.sheetConditionalFormatting.getConditionalFormattingAt(0).getRule(0).patternFormatting
+        assert fill.fillBackgroundColor == expectedColor.index
+        assert fill.fillForegroundColor == expectedColor.index
+
+        cleanup:
+        workbook?.close()
+
+        where:
+        scenario     | colorOverride             || expectedColor
+        "default"    | null                      || ExcelStyleConfig.DEFAULT_BANDING_COLOR
+        "overridden" | IndexedColors.LIGHT_GREEN || IndexedColors.LIGHT_GREEN
+    }
+
     void "write fails for unsupported content type #contentType"() {
         given:
         List<Map> toWrite = [
@@ -657,6 +889,106 @@ class ExcelWriterSpec extends Specification {
 
         then:
         thrown(IllegalArgumentException)
+    }
+
+    void "write gives String cells the Text format, which preserves leading zeroes"() {
+        given:
+        List<Map> toWrite = [
+                [code: "00123"],
+        ]
+
+        and: "a valid config"
+        ExcelWriterConfig config = initConfig(true, new ExcelWriterConfig(
+                addHeaderRow: false,
+                fields: [
+                        new BulkDataWriterFieldConfig(fieldName: "code"),
+                ],
+        ))
+
+        when:
+        BulkDataWriterResult<Workbook> result = writer.write(toWrite, ContentType.XLS, config)
+
+        then:
+        Workbook workbook = reopenWorkbook(result)
+        Row row = workbook.getSheetAt(0).getRow(0)
+        assert row.getCell(0).cellTypeEnum == CellType.STRING
+        assert row.getCell(0).stringCellValue == "00123"
+        assert row.getCell(0).cellStyle.dataFormatString == "@"
+
+        cleanup:
+        workbook?.close()
+    }
+
+    void "write infers the style of #scenario columns from their first non-null value"() {
+        given:
+        List<Map> toWrite = values.collect { [value: it] }
+
+        and: "a valid config"
+        ExcelWriterConfig config = initConfig(true, new ExcelWriterConfig(
+                addHeaderRow: false,
+                fields: [
+                        new BulkDataWriterFieldConfig(
+                                fieldName: "value",
+                                dateFieldType: dateFieldType,
+                        ),
+                ],
+        ))
+
+        when:
+        BulkDataWriterResult<Workbook> result = writer.write(toWrite, ContentType.XLS, config)
+
+        then:
+        Workbook workbook = reopenWorkbook(result)
+        Sheet sheet = workbook.getSheetAt(0)
+        assert sheet.getColumnStyle(0)?.dataFormatString == expectedFormat
+
+        and: "all cells use the column's style"
+        for (int i = 0; i < values.size(); i++) {
+            assert sheet.getRow(i).getCell(0).cellStyle.dataFormatString == expectedFormat
+        }
+
+        cleanup:
+        workbook?.close()
+
+        where:
+        scenario               | values                                                  | dateFieldType            || expectedFormat
+        "LocalDate"            | [null, LocalDate.parse("2000-01-02")]                   | null                     || "yyyy-mm-dd"
+        "ZonedDateTime"        | [null, ZonedDateTime.parse("2000-01-02T06:30:00Z")]     | null                     || "yyyy-mm-dd hh:mm:ss"
+        "Instant"              | [null, InstantParser.asInstant("2000-01-02T06:30:00Z")] | null                     || "yyyy-mm-dd hh:mm:ss"
+        "String"               | [null, "A"]                                             | null                     || "@"
+        // Date columns determine the style from the dateFieldType and so can set the style even if no values are given
+        "empty date-only Date" | []                                                      | DateFieldType.LOCAL_DATE || "yyyy-mm-dd"
+        "empty datetime Date"  | []                                                      | DateFieldType.INSTANT    || "yyyy-mm-dd hh:mm:ss"
+    }
+
+    void "write gives a #scenario column the general styling"() {
+        given:
+        List<Map> toWrite = values.collect { [value: it] }
+
+        and: "a valid config"
+        ExcelWriterConfig config = initConfig(true, new ExcelWriterConfig(
+                addHeaderRow: false,
+                fields: [
+                        new BulkDataWriterFieldConfig(fieldName: "value"),
+                ],
+        ))
+
+        when:
+        BulkDataWriterResult<Workbook> result = writer.write(toWrite, ContentType.XLS, config)
+
+        then:
+        Workbook workbook = reopenWorkbook(result)
+        Sheet sheet = workbook.getSheetAt(0)
+        assert sheet.getColumnStyle(0)?.dataFormatString == null
+        assert sheet.getRow(0).getCell(0).cellStyle.dataFormatString == "General"
+
+        cleanup:
+        workbook?.close()
+
+        where:
+        scenario       | values
+        "number"       | [null, 1]
+        "unknown type" | [null]
     }
 
     private ExcelWriterConfig initConfig(boolean isValid, ExcelWriterConfig config) {
@@ -712,6 +1044,12 @@ class ExcelWriterSpec extends Specification {
             default:
                 throw new IllegalStateException("Unexpected cell type ${cell.cellTypeEnum}")
         }
+    }
+
+    private static boolean hasBorders(Cell cell) {
+        CellStyle style = cell.cellStyle
+        return [style.borderTopEnum, style.borderBottomEnum, style.borderLeftEnum, style.borderRightEnum]
+                .every { it == BorderStyle.THIN }
     }
 
     private static boolean isBold(Workbook workbook, Cell cell) {
