@@ -423,9 +423,16 @@ const useAutosave = ({
     return task;
   }, [setRows, recomputePending, enqueueTask]);
 
-  // Sends everything still unsaved and resolves once nothing is left (no dirty rows, no
-  // running requests)
-  const flush = useCallback(async () => {
+  /**
+   * Sends everything still unsaved and resolves once nothing is left (no dirty rows, no
+   * running requests)
+   *
+   * @param {boolean} params.rejectOnFailedValidation - Indicates whether rows that failed
+   * validation (INVALID) make the flush reject. When false, they are ignored and only rows
+   * whose save request failed (ERROR) make it reject. Defaults to true.
+   * @returns {Promise} - Rejects when some row could not be saved.
+   */
+  const flush = useCallback(async ({ rejectOnFailedValidation = true } = {}) => {
     clearTimeout(debounceTimerRef.current);
     cancelRetry();
     isFlushingRef.current = true;
@@ -446,8 +453,11 @@ const useAutosave = ({
     } finally {
       isFlushingRef.current = false;
     }
-    const hasUnsavedRows = Object.values(stateRef.current.entities)
-      .some(optionsRef.current.isRowUnsaved);
+    const rows = Object.values(stateRef.current.entities);
+    const rowsToCheck = rejectOnFailedValidation
+      ? rows
+      : rows.filter((row) => row.saveStatus !== RowSaveStatus.INVALID);
+    const hasUnsavedRows = rowsToCheck.some(optionsRef.current.isRowUnsaved);
     if (hasUnsavedRows) {
       throw new Error('Autosave failed: some rows could not be saved');
     }

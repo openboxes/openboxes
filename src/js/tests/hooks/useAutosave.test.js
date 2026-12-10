@@ -427,5 +427,50 @@ describe('useAutosave', () => {
       await flushPromises();
       expect(result.current.rows['row-1'].saveStatus).toBe(RowSaveStatus.ERROR);
     });
+
+    it('rejects when a row is invalid', async () => {
+      const { result } = renderUseAutosave({
+        rowOptions: { isRowValid: (row) => row.quantityReceiving >= 0 },
+      });
+
+      act(() => result.current.updateRow('row-1', { quantityReceiving: -1 }));
+
+      let flushPromise;
+      act(() => {
+        flushPromise = result.current.flush();
+      });
+      await expect(flushPromise).rejects.toThrow();
+    });
+
+    it('resolves with rejectOnFailedValidation false when a row is invalid', async () => {
+      const { result } = renderUseAutosave({
+        rowOptions: { isRowValid: (row) => row.quantityReceiving >= 0 },
+      });
+
+      act(() => result.current.updateRow('row-1', { quantityReceiving: -1 }));
+
+      let flushPromise;
+      act(() => {
+        flushPromise = result.current.flush({ rejectOnFailedValidation: false });
+      });
+      await expect(flushPromise).resolves.toBeUndefined();
+      expect(result.current.rows['row-1'].saveStatus).toBe(RowSaveStatus.INVALID);
+    });
+
+    it('still rejects with rejectOnFailedValidation false when a row failed to save', async () => {
+      const failingUpdateFn = jest.fn(() => Promise.reject(new Error('server error')));
+      const { result } = renderUseAutosave({
+        requests: { updateFn: failingUpdateFn },
+        retryOptions: { maxRetries: 0 },
+      });
+
+      act(() => result.current.updateRow('row-1', { quantityReceiving: 5 }));
+
+      let flushPromise;
+      act(() => {
+        flushPromise = result.current.flush({ rejectOnFailedValidation: false });
+      });
+      await expect(flushPromise).rejects.toThrow();
+    });
   });
 });

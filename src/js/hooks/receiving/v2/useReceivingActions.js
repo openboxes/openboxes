@@ -127,7 +127,9 @@ const useReceivingActions = ({ view, sort, sortOrder } = {}) => {
     try {
       // Push pending edits out before refetching (view switch, modal reload, sort change),
       // so the summary reflects them and nothing is lost when the autosave state resets.
-      await flush();
+      // Rows that failed validation are never sent, so they don't block the refetch
+      // and their unsaved values are dropped
+      await flush({ rejectOnFailedValidation: false });
       const receiptSummary = await ensureV2Receipt(await fetchSummary());
       setReceiptId(receiptSummary?.pendingReceiptId ?? null);
       setInitialRows(transformReceiptSummary(receiptSummary, view, _.keyBy(users, 'id')));
