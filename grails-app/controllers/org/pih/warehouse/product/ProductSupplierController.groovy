@@ -108,7 +108,7 @@ class ProductSupplierController {
             if (params.dialog) {
                 redirect(controller: "product", action: "edit", id: productSupplierInstance?.product?.id)
             } else {
-                redirect(action: "list", id: productSupplierInstance.id)
+                redirect(action: "list")
             }
         } else {
             render(view: "create", model: [productSupplierInstance: productSupplierInstance])
@@ -232,7 +232,7 @@ class ProductSupplierController {
                 if (params.dialog) {
                     redirect(controller: "product", action: "edit", id: productSupplierInstance?.product?.id)
                 } else {
-                    redirect(action: "list", id: productSupplierInstance.id)
+                    redirect(action: "list")
                 }
 
             } else {

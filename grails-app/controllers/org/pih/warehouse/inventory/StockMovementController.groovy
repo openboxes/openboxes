@@ -306,11 +306,10 @@ class StockMovementController {
         }
 
         // We need to set the correct parameter so stock movement list is displayed properly
-        params.direction = (currentLocation == stockMovement.origin) ? StockMovementDirection.OUTBOUND :
+        String direction = (currentLocation == stockMovement.origin) ? StockMovementDirection.OUTBOUND :
                 (currentLocation == stockMovement.destination) ? StockMovementDirection.INBOUND : "ALL"
 
-
-        redirect(action: "list", params: params << ["flash": flash as JSON])
+        redirect(action: "list", params: [direction: direction, flash: flash as JSON])
     }
 
     def requisition() {
