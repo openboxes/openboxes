@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog/1.9"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog/1.9 http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-1.9.xsd">
+
+    <changeSet author="slib" id="041220261300-0">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="person" columnName="name"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="person">
+            <column name="name" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet author="slib" id="041220261300-1">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="person" columnName="name"/>
+        </preConditions>
+        <sql>
+            UPDATE person SET name = CONCAT_WS(' ', TRIM(first_name), TRIM(last_name)) WHERE name IS NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet author="slib" id="041220261300-2">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="person" columnName="title"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="person">
+            <column name="title" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

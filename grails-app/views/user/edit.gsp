@@ -93,6 +93,14 @@
                                         </tr>
                                         <tr class="prop">
                                             <td valign="top" class="name">
+                                              <label for="title" title="${g.message(code: 'person.title.tooltip.label')}"><g:message code="user.title.label" /></label>
+                                            </td>
+                                            <td valign="top" class="value ${hasErrors(bean: userInstance, field: 'title', 'errors')}">
+                                                <g:textField name="title" value="${userInstance?.title}" class="text" size="40" />
+                                            </td>
+                                        </tr>
+                                        <tr class="prop">
+                                            <td valign="top" class="name">
                                               <label for="locale"><warehouse:message code="default.locale.label"/></label>
                                             </td>
                                             <td data-testid="locale-select" valign="top" class="value ${hasErrors(bean: userInstance, field: 'locale', 'errors')}">

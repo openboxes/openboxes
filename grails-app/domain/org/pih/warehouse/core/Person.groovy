@@ -10,6 +10,7 @@
 package org.pih.warehouse.core
 
 import grails.util.Holders
+import org.apache.commons.lang.WordUtils
 import util.StringUtil
 
 
@@ -18,6 +19,8 @@ class Person implements Comparable, Serializable {
     String id
     String firstName
     String lastName
+    String name
+    String title
     String email
     String phoneNumber
     Date dateCreated
@@ -30,14 +33,24 @@ class Person implements Comparable, Serializable {
         id generator: 'uuid'
     }
 
-    static transients = ["name", "lastInitial"]
+    static transients = ["lastInitial"]
 
     static constraints = {
         firstName(blank: false, maxSize: 255)
         lastName(blank: false, maxSize: 255)
+        name(nullable: true)
+        title(nullable: true, maxSize: 255)
         phoneNumber(nullable: true, maxSize: 255)
         email(nullable: true, email: true, maxSize: 255)
         active(nullable: true)
+    }
+
+    def beforeInsert() {
+        name = buildFullName()
+    }
+
+    def beforeUpdate() {
+        name = buildFullName()
     }
 
     int compareTo(Object obj) {
@@ -56,12 +69,20 @@ class Person implements Comparable, Serializable {
     }
 
     String toString() {
-        return "${name}"
+        return getName()
     }
 
     String getName() {
+        String fullName = name ?: buildFullName()
         Boolean anonymize = Holders.config.getProperty("openboxes.anonymize.enabled", Boolean.class, Boolean.FALSE)
-        return "$firstName ${anonymize ? lastInitial : lastName}"
+        if (anonymize) {
+            return WordUtils.initials(fullName)
+        }
+        return fullName
+    }
+
+    String buildFullName() {
+        return "${firstName?.trim()} ${lastName?.trim()}"
     }
 
     static Person findByNameOrEmail(String searchTerm) {
@@ -84,7 +105,7 @@ class Person implements Comparable, Serializable {
         Boolean anonymize = Holders.config.getProperty("openboxes.anonymize.enabled", Boolean.class, Boolean.FALSE)
         return [
                 "id"       : id,
-                "name"     : name,
+                "name"     : getName(),
                 "firstName": firstName,
                 "lastName" : (anonymize) ? lastInitial : lastName,
                 "email"    : anonymize ? StringUtil.mask(email) : email,

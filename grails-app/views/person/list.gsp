@@ -1,5 +1,5 @@
 
-<%@ page import="org.pih.warehouse.core.Person" %>
+<%@ page import="org.hibernate.Hibernate; org.pih.warehouse.core.Person" %>
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
@@ -43,6 +43,8 @@
 
                                 <g:sortableColumn property="lastName" title="${warehouse.message(code: 'default.name.label')}" params="${params}" />
 
+                                <g:sortableColumn property="title" title="${g.message(code: 'person.title.label')}" params="${params}" />
+
                                 <g:sortableColumn property="type" title="${warehouse.message(code: 'person.type.label')}" params="${params}" />
 
                                 <g:sortableColumn property="email" title="${warehouse.message(code: 'person.email.label')}" params="${params}" />
@@ -67,6 +69,8 @@
                                         ${fieldValue(bean: personInstance, field: "name")}
                                     </g:link>
                                 </td>
+
+                                <td>${fieldValue(bean: Hibernate.unproxy(personInstance), field: "title")}</td>
 
                                 <td>
                                     ${warehouse.message(code: (personInstance.class.simpleName.toLowerCase() + '.label'))}
