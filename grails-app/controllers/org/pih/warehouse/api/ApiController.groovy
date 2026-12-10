@@ -23,6 +23,7 @@ import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.RoleType
 import org.pih.warehouse.core.User
 import org.pih.warehouse.product.Product
+import org.pih.warehouse.requisition.RequisitionStatus
 import org.pih.warehouse.requisition.RequisitionType
 import org.springframework.boot.info.GitProperties
 import org.springframework.http.HttpStatus
@@ -199,6 +200,10 @@ class ApiController {
         int autosaveRetryDelay = configService.getProperty("openboxes.client.autosave.retryDelay", Integer, 5000)
         int autosaveMaxRetryDelay = configService.getProperty("openboxes.client.autosave.maxRetryDelay", Integer, 40000)
         int autoRefreshInterval = configService.getProperty("openboxes.client.autoRefresh.interval", Integer, 30000)
+        List<String> outboundDefaultRequisitionStatuses = configService
+                .getProperty("openboxes.client.outbound.defaultRequisitionStatuses", String, "")
+                .tokenize(",")*.trim()
+                .findAll { it in RequisitionStatus.values()*.name() }
         int cycleCountMaxSelectedProducts = grailsApplication.config.openboxes.cycleCount.products.maxAmount
         def defaultLocale = new Locale(grailsApplication.config.openboxes.locale.defaultLocale ?: "en")
         def supportedLocales = locales.collect {
@@ -259,6 +264,7 @@ class ApiController {
                 autosaveRetryDelay            : autosaveRetryDelay,
                 autosaveMaxRetryDelay         : autosaveMaxRetryDelay,
                 autoRefreshInterval           : autoRefreshInterval,
+                outboundDefaultRequisitionStatuses: outboundDefaultRequisitionStatuses,
                 cycleCountMaxSelectedProducts : cycleCountMaxSelectedProducts,
                 maxUploadFileSize             : maxUploadFileSize,
             ],

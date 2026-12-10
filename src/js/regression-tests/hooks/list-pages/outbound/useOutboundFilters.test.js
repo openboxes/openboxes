@@ -81,11 +81,7 @@ describe('useOutboundFilters', () => {
     jest.clearAllMocks();
     state = {
       requisitionStatuses: {
-        data: [
-          { id: 'PENDING', value: 'PENDING' },
-          { id: 'PICKING', value: 'PICKING' },
-          { id: 'ISSUED', value: 'ISSUED' },
-        ],
+        data: [{ id: 'PENDING', value: 'PENDING' }, { id: 'ISSUED', value: 'ISSUED' }],
       },
       session: {
         currentLocation: { id: 'loc-1', name: 'Main Depot' },
@@ -127,7 +123,6 @@ describe('useOutboundFilters', () => {
       ...EMPTY_FILTERS,
       picker: '',
       fulfillmentPolicy: '',
-      requisitionStatusCode: [{ id: 'PICKING', value: 'PICKING' }],
       origin: originOption,
       direction: 'OUTBOUND',
     });

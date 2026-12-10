@@ -8,7 +8,6 @@ import { useHistory } from 'react-router-dom';
 import { fetchAvailableApprovers, fetchRequisitionStatusCodes, fetchShipmentTypes } from 'actions';
 import filterFields from 'components/stock-movement/outbound/FilterFields';
 import { STOCK_MOVEMENT_URL } from 'consts/applicationUrls';
-import RequisitionStatus from 'consts/requisitionStatus';
 import useCommonFiltersCleaner from 'hooks/list-pages/useCommonFiltersCleaner';
 import { getParamList, transformFilterParams } from 'utils/list-utils';
 import {
@@ -37,6 +36,7 @@ const useOutboundFilters = (sourceType) => {
     currentLocale,
     shipmentTypes,
     availableApprovers,
+    outboundDefaultRequisitionStatuses,
   } = useSelector((state) => ({
     requisitionStatuses: state.requisitionStatuses.data,
     currentLocation: state.session.currentLocation,
@@ -44,6 +44,7 @@ const useOutboundFilters = (sourceType) => {
     currentLocale: state.session.activeLanguage,
     shipmentTypes: state.stockMovementCommon.shipmentTypes,
     availableApprovers: state.approvers.data,
+    outboundDefaultRequisitionStatuses: state.session.outboundDefaultRequisitionStatuses,
   }));
 
   useEffect(() => {
@@ -60,8 +61,7 @@ const useOutboundFilters = (sourceType) => {
     dispatch(fetchAvailableApprovers());
   }, [currentLocation.id]);
 
-  const isRequestsList = sourceType === 'ELECTRONIC';
-  const filters = filterFields(isRequestsList);
+  const filters = filterFields(sourceType === 'ELECTRONIC');
 
   const clearFilterValues = () => {
     const defaultValues = Object.keys(filters)
@@ -89,15 +89,16 @@ const useOutboundFilters = (sourceType) => {
 
     defaultValues.direction = 'OUTBOUND';
 
-    if (isRequestsList) {
+    if (sourceType === 'ELECTRONIC') {
       defaultValues.sourceType = 'ELECTRONIC';
     }
 
     const queryProps = queryString.parse(history.location.search);
     const hasQueryFilters = Object.keys(queryProps).some((key) => key !== 'direction');
-    if (!isRequestsList && !hasQueryFilters) {
-      defaultValues.requisitionStatusCode = requisitionStatuses
-        .filter(({ value }) => value === RequisitionStatus.PICKING);
+    const isEnteringPage = !filtersInitialized && !hasQueryFilters;
+    if (sourceType !== 'ELECTRONIC' && isEnteringPage && outboundDefaultRequisitionStatuses?.length) {
+      defaultValues.requisitionStatusCode = outboundDefaultRequisitionStatuses.map((status) =>
+        requisitionStatuses.find(({ value }) => value === status) ?? { id: status, value: status });
     }
     // IF VALUE IS IN A SEARCH QUERY SET DEFAULT VALUES
     if (queryProps.requisitionStatusCode) {
@@ -143,7 +144,7 @@ const useOutboundFilters = (sourceType) => {
     }
     const priorityLevelOptions = await fetchPriorityLevels();
     setPriorityLevels(priorityLevelOptions);
-    if (isRequestsList && queryProps.priorityLevel) {
+    if (sourceType === 'ELECTRONIC' && queryProps.priorityLevel) {
       const selectedPriorityLevels = getParamList(queryProps.priorityLevel);
       defaultValues.priorityLevel = priorityLevelOptions
         .filter(({ id }) => selectedPriorityLevels.includes(id));
@@ -157,12 +158,12 @@ const useOutboundFilters = (sourceType) => {
     }
     const fulfillmentPolicyOptions = await fetchFulfillmentPolicies();
     setFulfillmentPolicies(fulfillmentPolicyOptions);
-    if (!isRequestsList && queryProps.fulfillmentPolicy) {
+    if (sourceType !== 'ELECTRONIC' && queryProps.fulfillmentPolicy) {
       const selectedFulfillmentPolicies = getParamList(queryProps.fulfillmentPolicy);
       defaultValues.fulfillmentPolicy = fulfillmentPolicyOptions
         .filter(({ id }) => selectedFulfillmentPolicies.includes(id));
     }
-    if (isRequestsList && queryProps.approver) {
+    if (sourceType === 'ELECTRONIC' && queryProps.approver) {
       const approvers = getParamList(queryProps.approver);
       defaultValues.approver = availableApprovers.filter(({ id }) => approvers.includes(id));
       if (approvers.includes(selectNullOption.id)) {

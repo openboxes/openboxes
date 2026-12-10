@@ -179,6 +179,7 @@ class SelectOptionsApiController {
     }
 
     def fulfillmentPolicyOptions() {
+        // WHEN_LINE_COMPLETE is left out on purpose, nothing in the system sets it yet, so it would never match
         List fulfillmentPolicies = [
                 FulfillmentPolicy.WHEN_REQUISITION_COMPLETE,
                 FulfillmentPolicy.AS_READY,

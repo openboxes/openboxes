@@ -92,6 +92,9 @@ openboxes.client.autosave.maxRetryDelay = 40000
 // Auto-refresh of list pages (OBLS-1117), interval in ms
 openboxes.client.autoRefresh.interval = 30000
 
+// Comma-separated requisition statuses list selected by default on the Outbound Movement List
+openboxes.client.outbound.defaultRequisitionStatuses = ""
+
 // Backdata configuration (OBPIH-6332)
 openboxes.dashboard.backdatedShipments.daysOffset = 1
 openboxes.dashboard.backdatedShipments.monthsLimit = 6
