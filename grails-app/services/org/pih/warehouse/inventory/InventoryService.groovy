@@ -15,7 +15,6 @@ import grails.validation.ValidationException
 import org.apache.commons.collections.map.MultiKeyMap
 import org.hibernate.criterion.CriteriaSpecification
 import org.hibernate.sql.JoinType
-import org.pih.warehouse.CommandUtils
 import org.pih.warehouse.PaginatedList
 import org.pih.warehouse.api.AvailableItem
 import org.pih.warehouse.auth.AuthService
@@ -26,6 +25,7 @@ import org.pih.warehouse.core.LocationGroup
 import org.pih.warehouse.core.Tag
 import org.pih.warehouse.core.User
 import org.pih.warehouse.core.localization.MessageLocalizer
+import org.pih.warehouse.core.validation.ErrorsUtils
 import org.pih.warehouse.importer.CSVUtils
 import org.pih.warehouse.importer.ImportDataCommand
 import org.pih.warehouse.importer.ImporterUtil
@@ -1597,11 +1597,11 @@ class InventoryService implements ApplicationContextAware {
             }
 
             if (adjustmentTransaction.hasErrors() || !adjustmentTransaction.save()) {
-                CommandUtils.rejectWithErrorsOf(cmd.errors, adjustmentTransaction.errors)
+                ErrorsUtils.rejectWithErrorsOf(cmd.errors, adjustmentTransaction.errors)
                 return null
             }
         } catch (ValidationException e) {
-            CommandUtils.rejectWithErrorsOf(cmd.errors, e.errors)
+            ErrorsUtils.rejectWithErrorsOf(cmd.errors, e.errors)
         } catch (Exception e) {
             cmd.errors.reject("Error saving an inventory record to the database: " + e.message)
         }

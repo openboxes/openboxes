@@ -1,14 +1,16 @@
 import _ from 'lodash';
 import moment from 'moment/moment';
+import { useSelector } from 'react-redux';
+import { getLotNumberMaxLength } from 'selectors';
 import { z } from 'zod';
 
 import { NEW_ROW } from 'consts/cycleCount';
-import { LOT_NUMBER_TOO_LONG_ERROR } from 'consts/lotNumber';
+import LOT_NUMBER_TOO_LONG_MESSAGE from 'consts/lotNumber';
 import useTranslate from 'hooks/useTranslate';
-import isLotNumberTooLong from 'utils/lotNumberUtils';
 
 const useInventoryValidation = ({ tableData }) => {
   const translate = useTranslate();
+  const lotNumberMaxLength = useSelector(getLotNumberMaxLength);
 
   // Validation for already existing inventories and also newly added lines:
   // 1. The same lot in different bins should be accepted
@@ -108,12 +110,17 @@ const useInventoryValidation = ({ tableData }) => {
 
   const checkLotNumberLength = (arr, ctx) => {
     arr.forEach((row, index) => {
-      if (!row?.id.includes(NEW_ROW) || !isLotNumberTooLong(row?.inventoryItem?.lotNumber)) {
+      const lotNumberLength = row?.inventoryItem?.lotNumber?.length;
+      if (!row?.id.includes(NEW_ROW) || !(lotNumberLength > lotNumberMaxLength)) {
         return;
       }
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: translate(LOT_NUMBER_TOO_LONG_ERROR.id, LOT_NUMBER_TOO_LONG_ERROR.defaultMessage),
+        message: translate(
+          LOT_NUMBER_TOO_LONG_MESSAGE.id,
+          LOT_NUMBER_TOO_LONG_MESSAGE.defaultMessage,
+          [lotNumberMaxLength],
+        ),
         path: [index, 'inventoryItem.lotNumber'],
       });
     });

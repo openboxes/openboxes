@@ -1,11 +1,11 @@
-package org.pih.warehouse
+package org.pih.warehouse.core.validation
 
 import org.springframework.validation.BeanPropertyBindingResult
 import org.springframework.validation.Errors
 import org.springframework.validation.ObjectError
 import spock.lang.Specification
 
-class CommandUtilsSpec extends Specification {
+class ErrorsUtilsSpec extends Specification {
 
     void 'rejectWithErrorsOf should add every source error to the target keeping its codes and arguments'() {
         given:
@@ -14,7 +14,7 @@ class CommandUtilsSpec extends Specification {
         Errors target = new BeanPropertyBindingResult(new Object(), 'recordInventoryCommand')
 
         when:
-        CommandUtils.rejectWithErrorsOf(target, source)
+        ErrorsUtils.rejectWithErrorsOf(target, source)
 
         then:
         assert target.errorCount == 1

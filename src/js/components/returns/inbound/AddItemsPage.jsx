@@ -10,6 +10,7 @@ import { RiDeleteBinLine } from 'react-icons/ri';
 import { getTranslate } from 'react-localize-redux';
 import { connect } from 'react-redux';
 import { Tooltip } from 'react-tippy';
+import { getLotNumberMaxLength } from 'selectors';
 
 import { fetchUsers, hideSpinner, showSpinner } from 'actions';
 import ProductApi from 'api/services/ProductApi';
@@ -23,13 +24,12 @@ import notification from 'components/Layout/notifications/notification';
 import ConfirmExpirationDateModal from 'components/modals/ConfirmExpirationDateModal';
 import { STOCK_MOVEMENT_URL } from 'consts/applicationUrls';
 import DateFormat from 'consts/dateFormat';
-import { LOT_NUMBER_TOO_LONG_ERROR } from 'consts/lotNumber';
+import LOT_NUMBER_TOO_LONG_MESSAGE from 'consts/lotNumber';
 import NotificationType from 'consts/notificationTypes';
 import requisitionStatus from 'consts/requisitionStatus';
 import StockTransferStatus from 'consts/stockTransferStatus';
 import { parseResponse } from 'utils/apiClient';
 import { renderFormField, setColumnValue } from 'utils/form-utils';
-import isLotNumberTooLong from 'utils/lotNumberUtils';
 import Select from 'utils/Select';
 import Translate, { translateWithDefaultMessage } from 'utils/Translate';
 
@@ -256,10 +256,14 @@ class AddItemsPage extends Component {
           errors.returnItems[key] = { lotNumber: 'react.inboundReturns.error.lotAndExpiryControl.label' };
         }
       }
-      if (isLotNumberTooLong(item.lotNumber)) {
+      if (item.lotNumber?.length > this.props.lotNumberMaxLength) {
         errors.returnItems[key] = {
           ...errors.returnItems[key],
-          lotNumber: LOT_NUMBER_TOO_LONG_ERROR.id,
+          lotNumber: this.props.translate(
+            LOT_NUMBER_TOO_LONG_MESSAGE.id,
+            LOT_NUMBER_TOO_LONG_MESSAGE.defaultMessage,
+            [this.props.lotNumberMaxLength],
+          ),
         };
       }
     });
@@ -659,6 +663,7 @@ const mapStateToProps = (state) => ({
   translate: translateWithDefaultMessage(getTranslate(state.localize)),
   inboundReturnsTranslationsFetched: state.session.fetchedTranslations.inboundReturns,
   minimumExpirationDate: state.session.minimumExpirationDate,
+  lotNumberMaxLength: getLotNumberMaxLength(state),
 });
 
 export default (connect(mapStateToProps, {
@@ -680,6 +685,7 @@ AddItemsPage.propTypes = {
   translate: PropTypes.func.isRequired,
   inboundReturnsTranslationsFetched: PropTypes.bool.isRequired,
   minimumExpirationDate: PropTypes.string.isRequired,
+  lotNumberMaxLength: PropTypes.number.isRequired,
   match: PropTypes.shape({
     params: PropTypes.shape({
       inboundReturnId: PropTypes.string,

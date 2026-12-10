@@ -12,12 +12,12 @@ package org.pih.warehouse.batch
 import grails.core.GrailsApplication
 import grails.validation.ValidationException
 import org.apache.poi.poifs.filesystem.OfficeXmlFileException
-import org.pih.warehouse.CommandUtils
 import org.pih.warehouse.api.GenericApiService
 import org.pih.warehouse.core.Constants
 import org.pih.warehouse.core.DocumentService
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.UploadService
+import org.pih.warehouse.core.validation.ErrorsUtils
 import org.pih.warehouse.data.DataService
 import org.pih.warehouse.importer.CategoryExcelImporter
 import org.pih.warehouse.importer.DataImporter
@@ -194,7 +194,7 @@ class BatchController {
                         dataImporter.importData(command)
                     } catch (ValidationException e) {
                         log.error("Unable to import data: " + e.message, e)
-                        CommandUtils.rejectWithErrorsOf(command.errors, e.errors)
+                        ErrorsUtils.rejectWithErrorsOf(command.errors, e.errors)
                     } catch(Exception e) {
                         log.error("Unable to import data: " + e.message, e)
                         command.errors.reject(e.message)

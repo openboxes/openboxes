@@ -1,7 +1,6 @@
-// Limited by the length of product_availability.lot_number
-export const LOT_NUMBER_MAX_LENGTH = 100;
-
-export const LOT_NUMBER_TOO_LONG_ERROR = {
+const LOT_NUMBER_TOO_LONG_MESSAGE = {
   id: 'react.default.error.lotNumberTooLong.label',
-  defaultMessage: `Lot number cannot be longer than ${LOT_NUMBER_MAX_LENGTH} characters`,
+  defaultMessage: 'Lot number is too long',
 };
+
+export default LOT_NUMBER_TOO_LONG_MESSAGE;

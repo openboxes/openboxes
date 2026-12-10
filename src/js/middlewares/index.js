@@ -1,5 +1,5 @@
 import { getTranslate } from 'react-localize-redux';
-import { getCountWorkflowEntityById } from 'selectors';
+import { getCountWorkflowEntityById, getLotNumberMaxLength } from 'selectors';
 
 import { setErrorsById } from 'actions';
 import { ADD_EMPTY_ROW, REMOVE_ROW, UPDATE_FIELD_VALUE } from 'actions/types';
@@ -10,7 +10,10 @@ const validateCycleCount = (store, cycleCountId) => {
   const { dispatch, getState } = store;
   const state = getState();
   const translate = translateWithDefaultMessage(getTranslate(state.localize));
-  const countEntitySchema = cycleCountSchemes.getCountEntitySchema(translate);
+  const countEntitySchema = cycleCountSchemes.getCountEntitySchema(
+    translate,
+    getLotNumberMaxLength(state),
+  );
   const cycleCount = getCountWorkflowEntityById(state, cycleCountId);
   const parsedSchema = countEntitySchema.safeParse(cycleCount);
   dispatch(setErrorsById(cycleCountId, parsedSchema.error?.format()));

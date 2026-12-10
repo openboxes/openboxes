@@ -6,7 +6,6 @@ import org.apache.commons.lang.ClassUtils
 import org.grails.plugins.web.taglib.ApplicationTagLib
 import org.springframework.validation.Errors
 import org.springframework.validation.FieldError
-import org.springframework.validation.ObjectError
 
 class CommandUtils {
     static String getTypePropertyName(Class type) {
@@ -37,15 +36,5 @@ class CommandUtils {
         errors.allErrors
                 .groupBy { FieldError error -> error.field }
                 .collectEntries { [it.key, it.value.collect { error -> g.message(error: error)}] } as Map<String, List<String>>
-    }
-
-    /**
-     * Rejects the target with every error of the source, keeping their message codes and arguments,
-     * so they get rendered with their localized messages.
-     */
-    static void rejectWithErrorsOf(Errors target, Errors source) {
-        source.allErrors.each { ObjectError error ->
-            target.addError(new ObjectError(target.objectName, error.codes, error.arguments, error.defaultMessage))
-        }
     }
 }

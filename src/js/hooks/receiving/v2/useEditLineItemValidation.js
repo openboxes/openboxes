@@ -1,12 +1,13 @@
 import { isBefore, parse } from 'date-fns';
 import _ from 'lodash';
+import { useSelector } from 'react-redux';
+import { getLotNumberMaxLength } from 'selectors';
 import { z } from 'zod';
 
-import { LOT_NUMBER_TOO_LONG_ERROR } from 'consts/lotNumber';
+import LOT_NUMBER_TOO_LONG_MESSAGE from 'consts/lotNumber';
 import { DateFormatDateFns } from 'consts/timeFormat';
 import useQuantityReceivingValidation from 'hooks/receiving/v2/useQuantityReceivingValidation';
 import useTranslate from 'hooks/useTranslate';
-import isLotNumberTooLong from 'utils/lotNumberUtils';
 
 export const EditLineItemErrorMessage = {
   LOT_NUMBER_REQUIRED: {
@@ -64,6 +65,7 @@ const useEditLineItemValidation = () => {
   const translate = useTranslate();
   const translateMessage = ({ id, defaultMessage }) => translate(id, defaultMessage);
   const { requiredQuantityReceivingSchema } = useQuantityReceivingValidation();
+  const lotNumberMaxLength = useSelector(getLotNumberMaxLength);
 
   const checkLotAndExpiryRequired = (row, ctx) => {
     if (!row.isSplitItem || !row.product?.lotAndExpiryControl) {
@@ -100,13 +102,17 @@ const useEditLineItemValidation = () => {
   };
 
   const checkLotNumberLength = (row, ctx) => {
-    if (!row.isSplitItem || !isLotNumberTooLong(row.lotNumber)) {
+    if (!row.isSplitItem || !(row.lotNumber?.length > lotNumberMaxLength)) {
       return;
     }
 
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: translateMessage(LOT_NUMBER_TOO_LONG_ERROR),
+      message: translate(
+        LOT_NUMBER_TOO_LONG_MESSAGE.id,
+        LOT_NUMBER_TOO_LONG_MESSAGE.defaultMessage,
+        [lotNumberMaxLength],
+      ),
       path: ['lotNumber'],
     });
   };

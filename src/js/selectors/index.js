@@ -398,6 +398,8 @@ export const getSpinner = (state) => state.spinner.show;
  */
 export const getCurrencyCode = (state) => state.session.currencyCode;
 
+export const getLotNumberMaxLength = (state) => state.session.lotNumberMaxLength;
+
 /**
  * INBOUND
  */

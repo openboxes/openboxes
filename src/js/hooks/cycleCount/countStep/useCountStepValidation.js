@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
-import { useDispatch, useStore } from 'react-redux';
-import { getCountWorkflowEntities } from 'selectors';
+import { useDispatch, useSelector, useStore } from 'react-redux';
+import { getCountWorkflowEntities, getLotNumberMaxLength } from 'selectors';
 
 import { setErrors } from 'actions';
 import useTranslate from 'hooks/useTranslate';
@@ -11,10 +11,11 @@ const useCountStepValidation = () => {
   const translate = useTranslate();
   const dispatch = useDispatch();
   const store = useStore();
+  const lotNumberMaxLength = useSelector(getLotNumberMaxLength);
 
   const countStepValidationSchema = useMemo(
-    () => cycleCountSchemes.getCountStepValidationSchema(translate),
-    [translate],
+    () => cycleCountSchemes.getCountStepValidationSchema(translate, lotNumberMaxLength),
+    [translate, lotNumberMaxLength],
   );
 
   // Synchronous validate for the entire count step

@@ -1,10 +1,16 @@
 import { renderHook } from '@testing-library/react-hooks';
 
-import { LOT_NUMBER_MAX_LENGTH, LOT_NUMBER_TOO_LONG_ERROR } from 'consts/lotNumber';
+import LOT_NUMBER_TOO_LONG_MESSAGE from 'consts/lotNumber';
 import useEditLineItemValidation, {
   EditLineItemErrorMessage,
 } from 'hooks/receiving/v2/useEditLineItemValidation';
 import { QuantityReceivingErrorMessage } from 'hooks/receiving/v2/useQuantityReceivingValidation';
+
+const LOT_NUMBER_MAX_LENGTH = 100;
+
+jest.mock('react-redux', () => ({
+  useSelector: (selector) => selector({ session: { lotNumberMaxLength: 100 } }),
+}));
 
 // Translations resolve to the default message, so the errors are asserted against it.
 jest.mock('hooks/useTranslate', () => () => (id, defaultMessage) => defaultMessage);
@@ -153,7 +159,7 @@ describe('useEditLineItemValidation', () => {
 
     it('should reject a too long lot number', () => {
       expect(validate([buildRow({ lotNumber: 'A'.repeat(LOT_NUMBER_MAX_LENGTH + 1) })])).toEqual({
-        '0.lotNumber': [LOT_NUMBER_TOO_LONG_ERROR.defaultMessage],
+        '0.lotNumber': [LOT_NUMBER_TOO_LONG_MESSAGE.defaultMessage],
       });
     });
 
