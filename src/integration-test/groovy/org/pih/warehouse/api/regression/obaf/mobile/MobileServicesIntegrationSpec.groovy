@@ -1,6 +1,7 @@
 package org.pih.warehouse.api.regression.obaf.mobile
 
 import grails.util.GrailsWebMockUtil
+import grails.validation.ValidationException
 import groovy.json.JsonSlurper
 import org.grails.web.servlet.mvc.GrailsWebRequest
 import org.springframework.beans.factory.annotation.Autowired
@@ -20,10 +21,12 @@ import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.RoleType
 import org.pih.warehouse.core.User
 import org.pih.warehouse.inventory.InventoryItem
+import org.pih.warehouse.inventory.InventoryLevel
 import org.pih.warehouse.inventory.Transaction
 import org.pih.warehouse.order.Order
 import org.pih.warehouse.order.OrderStatus
 import org.pih.warehouse.product.Product
+import org.pih.warehouse.product.ProductLookupResolver
 import org.pih.warehouse.product.ProductService
 import org.pih.warehouse.requisition.Requisition
 import org.pih.warehouse.shipping.Container
@@ -46,6 +49,9 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
 
     @Autowired
     ProductService productService
+
+    @Autowired
+    ProductLookupResolver productLookupResolver
 
     /** globalSearch as the Scan screen calls it: the session facility bound as the current location. */
     Object scan(String depotId, String identifier) {
@@ -256,6 +262,124 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         searchedAmong(n, fixtures, true) == ['twoSpace', 'oneSpace'] as Set
     }
 
+    // ------------------------------------------------------------------ ProductLookupResolver (OBLS-1100)
+
+    /** A full printed part number, with the slash and space real labels carry. */
+    static String partNumber() {
+        return "370V/GRO ${uid()}".toString()
+    }
+
+    /** Sets the identifier of the product's facility-level inventory level in the depot (creating the level). */
+    void identify(String depotId, String productId, String identifier) {
+        tx {
+            new InventoryLevel(inventory: Location.get(depotId).inventory, product: Product.get(productId), identifier: identifier)
+                    .save(flush: true, failOnError: true)
+        }
+    }
+
+    void setUpc(String productId, String upc) {
+        tx {
+            Product p = Product.get(productId)
+            p.upc = upc
+            p.save(flush: true, failOnError: true)
+        }
+    }
+
+    /** Runs the closure with the depot bound as the current location, as SecurityInterceptor binds the session facility. */
+    Object inFacility(String depotId, Closure closure) {
+        return tx {
+            authService.setCurrentLocation(depotId ? Location.get(depotId) : null)
+            try {
+                return closure.call()
+            } finally {
+                authService.setCurrentLocation(null)
+            }
+        }
+    }
+
+    List<String> lookup(String code, String depotId) {
+        return inFacility(depotId) { productLookupResolver.lookupProductsByTerm(code)*.id } as List<String>
+    }
+
+    void 'lookup: a product is identified exactly by its code, its upc or its inventory level identifier in the facility'() {
+        given:
+        String dc = depot('LK')
+        String p = product('LK')
+        String code = tx { Product.get(p).productCode } as String
+        String upc = "UPC${uid()}"
+        String part = partNumber()
+        setUpc(p, upc)
+        identify(dc, p, part)
+
+        expect:
+        lookup(code, dc) == [p]
+        lookup(upc, dc) == [p]
+        lookup(part, dc) == [p]
+
+        and: 'surrounding whitespace and letter case do not matter'
+        lookup("  ${part.toLowerCase()} ".toString(), dc) == [p]
+
+        and: 'only exact values match, unlike the prefix search'
+        lookup(code.substring(0, code.length() - 1), dc) == []
+        lookup(part.substring(0, part.length() - 1), dc) == []
+
+        and: 'nothing matching, or no code, is an empty list'
+        lookup("NOTHING-${uid()}".toString(), dc) == []
+        lookup(null, dc) == []
+        lookup('  ', dc) == []
+    }
+
+    void 'lookup: an inventory level identifier only identifies its product in its own facility'() {
+        given:
+        String nashville = depot('LK-NSH')
+        String other = depot('LK-OTH')
+        String p = product('LKF')
+        String part = partNumber()
+        identify(nashville, p, part)
+
+        expect:
+        lookup(part, nashville) == [p]
+        lookup(part, other) == []
+        lookup(part, null) == []
+    }
+
+    void 'lookup: matches come in priority order (code, identifier, upc), and a upc shared by products returns them all'() {
+        given:
+        String dc = depot('LK-PRI')
+        String byCode = product('LKA')
+        String byIdentifier = product('LKB')
+        String byUpc1 = product('LKC')
+        String byUpc2 = product('LKD')
+        String value = tx { Product.get(byCode).productCode } as String
+        identify(dc, byIdentifier, value)
+        setUpc(byUpc1, value)
+        setUpc(byUpc2, value)
+
+        when:
+        List<String> found = lookup(value, dc)
+
+        then:
+        found.size() == 4
+        found[0] == byCode
+        found[1] == byIdentifier
+        and: 'products sharing the upc are ordered by product code'
+        found[2..3] == tx { [Product.get(byUpc1), Product.get(byUpc2)].sort { it.productCode }*.id }
+
+        and:
+        inFacility(dc) { productLookupResolver.lookupProductByTerm(value).id } == byCode
+    }
+
+    void 'globalSearch resolves a full printed part number (an inventory level identifier) to its product'() {
+        given:
+        String dc = depot('LK-GS')
+        String p = product('LKG')
+        String part = partNumber()
+        identify(dc, p, part)
+
+        expect:
+        scan(dc, part) == [type: 'Product', id: p]
+    }
+
     // ------------------------------------------------------------------ MobileProductApiController (in-process)
 
     Map call(String action, Map params, String json = null, String username = 'admin', String facility = null) {
@@ -273,6 +397,8 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
             tx {
                 if (facility) {
                     web.session.setAttribute('warehouse', Location.get(facility))
+                    // As SecurityInterceptor does for a real request
+                    authService.setCurrentLocation(Location.get(facility))
                 }
                 if (username) {
                     web.session.setAttribute('user', User.findByUsername(username))
@@ -284,6 +410,7 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
             try { parsed = body ? new JsonSlurper().parseText(body) : null } catch (Exception ignored) { }
             return [status: web.currentResponse.status, body: body, json: parsed]
         } finally {
+            authService.setCurrentLocation(null)
             RequestContextHolder.resetRequestAttributes()
         }
     }
@@ -463,5 +590,63 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         done.json.data*.putawayNumber == [completed.identifier]
         bySession.json.data*.putawayNumber == [mine.identifier]
         !(theirs.identifier in pending.json.data*.putawayNumber)
+    }
+
+    void 'lookup action: every product the code identifies in the session facility, [] when none'() {
+        given:
+        String dc = depot('LK-API')
+        String p = product('LKH')
+        String part = partNumber()
+        identify(dc, p, part)
+
+        when:
+        Map found = call('lookup', [searchTerm: part], null, 'admin', dc)
+        Map none = call('lookup', [searchTerm: "NOTHING-${uid()}".toString()], null, 'admin', dc)
+        Map elsewhere = call('lookup', [searchTerm: part], null, 'admin', depot('LK-API2'))
+
+        then:
+        found.status == 200
+        found.json.data*.id == [p]
+        none.status == 200
+        none.json.data == []
+        elsewhere.json.data == []
+    }
+
+    void 'lookup action: a missing or blank searchTerm is a validation error'() {
+        given:
+        String dc = depot('LK-API-BLANK')
+
+        when:
+        call('lookup', params, null, 'admin', dc)
+
+        then:
+        thrown(ValidationException)
+
+        where:
+        params << [[:], [searchTerm: ''], [searchTerm: '   ']]
+    }
+
+    void 'search action: exact matches (here an inventory level identifier) come first, before prefix matches'() {
+        given:
+        String dc = depot('LK-SRCH')
+        String identified = product('LKI')
+        String prefixed = product('LKJ')
+        String part = partNumber()
+        identify(dc, identified, part)
+        tx {
+            Product p = Product.get(prefixed)
+            p.productCode = "${part}0".toString()
+            p.save(flush: true, failOnError: true)
+        }
+
+        when:
+        Map r = call('search', [:], groovy.json.JsonOutput.toJson([value: part]), 'admin', dc)
+
+        then:
+        r.status == 200
+        List<String> ids = r.json.data*.id as List<String>
+        ids[0] == identified
+        ids.contains(prefixed)
+        ids.count(identified) == 1
     }
 }

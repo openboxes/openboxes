@@ -12,6 +12,7 @@ import org.pih.warehouse.core.ActivityCode
 import org.pih.warehouse.core.Document
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.inventory.InventoryItem
+import org.pih.warehouse.inventory.InventoryLevel
 import org.pih.warehouse.inventory.ProductAvailabilityService
 import org.pih.warehouse.product.Product
 import org.pih.warehouse.shipping.Container
@@ -172,6 +173,23 @@ class ProductContractSpec extends MobileContractSpec {
         then:
         r.holds()
         r.data.data.id == p.id
+    }
+
+    @Covers('src/apis/products.ts#getProductByBarcode')
+    void 'GET /barcodes?id= resolves a full printed part number (an inventory level identifier of the session facility)'() {
+        given:
+        String part = "370V/GRO ${uid()}".toString()
+        InventoryLevel.withNewTransaction {
+            new InventoryLevel(inventory: Location.get(facility.id).inventory, product: Product.get(p.id), identifier: part)
+                    .save(flush: true, failOnError: true)
+        }
+
+        when:
+        CallResult barcode = call('src/apis/products.ts#getProductByBarcode', [barcode: part])
+
+        then:
+        barcode.holds()
+        barcode.data.data.id == p.id
     }
 
     @Covers(['src/apis/products.ts#getProductByBarcode', 'src/apis/createTransfer.ts#lookupBarcodeProduct'])

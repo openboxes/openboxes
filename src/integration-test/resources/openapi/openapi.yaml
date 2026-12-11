@@ -348,6 +348,8 @@ paths:
     $ref: 'paths/session.yaml#/~1api~1logout'
   '/api/mobile/products/':
     $ref: 'paths/mobile-product.yaml#/~1api~1mobile~1products~1'
+  '/api/mobile/products/lookup':
+    $ref: 'paths/mobile-product.yaml#/~1api~1mobile~1products~1lookup'
   '/api/mobile/products/search':
     $ref: 'paths/mobile-product.yaml#/~1api~1mobile~1products~1search'
   '/api/mobile/products/{id}/':

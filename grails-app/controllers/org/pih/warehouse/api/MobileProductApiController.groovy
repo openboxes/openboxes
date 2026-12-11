@@ -12,6 +12,7 @@ package org.pih.warehouse.api
 import grails.converters.JSON
 import grails.gorm.transactions.Transactional
 import grails.core.GrailsApplication
+import grails.validation.ValidationException
 import org.grails.web.json.JSONObject
 import org.hibernate.ObjectNotFoundException
 import org.pih.warehouse.core.Document
@@ -23,11 +24,13 @@ import org.pih.warehouse.core.User
 import org.pih.warehouse.product.Product
 import org.pih.warehouse.product.ProductAttribute
 import org.pih.warehouse.product.ProductBarcodeUpdatedEvent
+import org.pih.warehouse.product.ProductLookupResolver
 
 class MobileProductApiController extends BaseDomainApiController {
 
     def zebraService
     def productService
+    ProductLookupResolver productLookupResolver
     def documentService
     GrailsApplication grailsApplication
     def productAvailabilityService
@@ -184,9 +187,13 @@ class MobileProductApiController extends BaseDomainApiController {
     def search() {
         JSONObject jsonObject = request.JSON
 
+        // Products the value identifies exactly (product code, inventory level identifier, upc) come first
+        String value = jsonObject?.value instanceof String ? jsonObject.value : null
+        List<Product> exactMatches = productLookupResolver.lookupProductsByTerm(value)
+
         def minLength = grailsApplication.config.openboxes.typeahead.minLength
         if (jsonObject?.value?.size() < minLength) {
-            render([data: []] as JSON)
+            render([data: exactMatches] as JSON)
             return
         }
 
@@ -198,7 +205,23 @@ class MobileProductApiController extends BaseDomainApiController {
             // manufacturer prefix is found. A value that finds products by prefix keeps exactly those results.
             products = productService.searchProducts(terms, [], false, true)
         }
-        render([data: products?.unique()] as JSON)
+
+        // An exact match is usually also found by the search; list every product once, exact matches first
+        List<Product> results = (exactMatches + products).unique(false) { it.id }
+        render([data: results] as JSON)
+    }
+
+    /**
+     * Resolves a scanned code (the searchTerm param) to every product it identifies, using the same rules as all
+     * other scan lookups. Responds with an empty list (not an error) when the code identifies no product, and with
+     * a validation error when no searchTerm is given.
+     */
+    def lookup(ProductLookupCommand command) {
+        if (command.hasErrors()) {
+            throw new ValidationException("Invalid product lookup", command.errors)
+        }
+        List<Product> products = productLookupResolver.lookupProductsByTerm(command.searchTerm)
+        render([data: products] as JSON)
     }
 
     /**

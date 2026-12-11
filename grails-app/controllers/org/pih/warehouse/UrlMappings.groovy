@@ -1129,6 +1129,11 @@ class UrlMappings {
             action = [GET: "search", POST: "search"]
         }
 
+        "/api/mobile/products/lookup" {
+            controller = { "mobileProductApi" }
+            action = [GET: "lookup"]
+        }
+
         "/api/mobile/products/$id/" {
             controller = { "mobileProductApi" }
             action = [GET: "read"]

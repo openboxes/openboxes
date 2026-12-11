@@ -6,6 +6,7 @@ import org.pih.warehouse.inventory.InventoryItem
 import org.pih.warehouse.inventory.Transaction
 import org.pih.warehouse.order.Order
 import org.pih.warehouse.product.Product
+import org.pih.warehouse.product.ProductLookupResolver
 import org.pih.warehouse.requisition.Requisition
 import org.pih.warehouse.shipping.Container
 import org.pih.warehouse.shipping.Shipment
@@ -17,6 +18,7 @@ class SearchService {
 
     def locationService
     def productAvailabilityService
+    ProductLookupResolver productLookupResolver
 
     def globalSearch(String identifier) {
         if (!identifier) return null
@@ -32,7 +34,7 @@ class SearchService {
     }
 
     private Product findProduct(String identifier) {
-        return Product.findByProductCode(identifier)
+        return productLookupResolver.lookupProductByTerm(identifier)
     }
 
     private Location findLocation(String identifier) {
