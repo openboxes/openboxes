@@ -189,7 +189,7 @@ class MobileProductApiController extends BaseDomainApiController {
 
         // Products the value identifies exactly (product code, inventory level identifier, upc) come first
         String value = jsonObject?.value instanceof String ? jsonObject.value : null
-        List<Product> exactMatches = productCodeResolver.findProductsByCode(value)
+        List<Product> exactMatches = productCodeResolver.lookupProductsByTerm(value)
 
         def minLength = grailsApplication.config.openboxes.typeahead.minLength
         if (jsonObject?.value?.size() < minLength) {
@@ -220,7 +220,7 @@ class MobileProductApiController extends BaseDomainApiController {
         if (command.hasErrors()) {
             throw new ValidationException("Invalid product lookup", command.errors)
         }
-        List<Product> products = productCodeResolver.findProductsByCode(command.searchTerm)
+        List<Product> products = productCodeResolver.lookupProductsByTerm(command.searchTerm)
         render([data: products] as JSON)
     }
 

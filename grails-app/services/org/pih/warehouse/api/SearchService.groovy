@@ -34,7 +34,7 @@ class SearchService {
     }
 
     private Product findProduct(String identifier) {
-        return productCodeResolver.findProductByCode(identifier)
+        return productCodeResolver.lookupProductByTerm(identifier)
     }
 
     private Location findLocation(String identifier) {

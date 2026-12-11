@@ -33,11 +33,11 @@ class ProductCodeResolver {
      * Identifiers are searched among the inventory levels of the current facility ({@link AuthService#getCurrentLocation()},
      * the session facility of the request); without a current facility they are skipped.
      *
-     * @param code the scanned or typed code
-     * @return all products identified by the code, ordered by match priority; empty when nothing matches
+     * @param term the scanned or typed term
+     * @return all products identified by the term, ordered by match priority; empty when nothing matches
      */
-    List<Product> findProductsByCode(String code) {
-        String value = code?.trim()
+    List<Product> lookupProductsByTerm(String term) {
+        String value = term?.trim()
         if (!value) {
             return []
         }
@@ -59,11 +59,11 @@ class ProductCodeResolver {
     }
 
     /**
-     * @return the highest-priority product identified by the code, or null when nothing matches
-     * @see #findProductsByCode(String)
+     * @return the highest-priority product identified by the term, or null when nothing matches
+     * @see #lookupProductsByTerm(String)
      */
-    Product findProductByCode(String code) {
-        List<Product> products = findProductsByCode(code)
+    Product lookupProductByTerm(String term) {
+        List<Product> products = lookupProductsByTerm(term)
         return products ? products.first() : null
     }
 }
