@@ -22,15 +22,15 @@ import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.UserService
 import org.pih.warehouse.core.User
 import org.pih.warehouse.product.Product
-import org.pih.warehouse.product.ProductCodeResolver
 import org.pih.warehouse.product.ProductAttribute
 import org.pih.warehouse.product.ProductBarcodeUpdatedEvent
+import org.pih.warehouse.product.ProductLookupResolver
 
 class MobileProductApiController extends BaseDomainApiController {
 
     def zebraService
     def productService
-    ProductCodeResolver productCodeResolver
+    ProductLookupResolver productLookupResolver
     def documentService
     GrailsApplication grailsApplication
     def productAvailabilityService
@@ -189,7 +189,7 @@ class MobileProductApiController extends BaseDomainApiController {
 
         // Products the value identifies exactly (product code, inventory level identifier, upc) come first
         String value = jsonObject?.value instanceof String ? jsonObject.value : null
-        List<Product> exactMatches = productCodeResolver.lookupProductsByTerm(value)
+        List<Product> exactMatches = productLookupResolver.lookupProductsByTerm(value)
 
         def minLength = grailsApplication.config.openboxes.typeahead.minLength
         if (jsonObject?.value?.size() < minLength) {
@@ -220,7 +220,7 @@ class MobileProductApiController extends BaseDomainApiController {
         if (command.hasErrors()) {
             throw new ValidationException("Invalid product lookup", command.errors)
         }
-        List<Product> products = productCodeResolver.lookupProductsByTerm(command.searchTerm)
+        List<Product> products = productLookupResolver.lookupProductsByTerm(command.searchTerm)
         render([data: products] as JSON)
     }
 

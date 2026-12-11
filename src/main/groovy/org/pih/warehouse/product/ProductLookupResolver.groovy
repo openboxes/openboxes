@@ -27,7 +27,7 @@ import org.pih.warehouse.core.Location
  * Exact equality is used on purpose so that the lookups can use the indexes on these columns.
  */
 @Component
-class ProductCodeResolver {
+class ProductLookupResolver {
 
     /**
      * Identifiers are searched among the inventory levels of the current facility ({@link AuthService#getCurrentLocation()},
