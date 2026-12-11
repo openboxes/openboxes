@@ -104,9 +104,21 @@ abstract class AbstractDateFormatter<T extends TemporalAccessor> extends Formatt
 
     /**
      * Localize a given display style, returning a formatter that wraps the locale-specific pattern to use.
+     *
+     * Falls back to the style's default formatter if the localized pattern is blank or if we're in localization
+     * mode. Any other invalid pattern (such as a typo in a translation) throws.
      */
     protected DateTimeFormatter getFormatterFromDisplayStyle(DateDisplayStyle displayStyle) {
         String pattern = datePatternLocalizer.localizePattern(displayStyle, locale)
+        if (StringUtils.isBlank(pattern)) {
+            return displayStyle.defaultFormatter
+        }
+
+        // When in localization mode, use the default display format. Otherwise we'd get errors trying to display
+        // any dates since crowdin message codes always look like "crwdns7024...", which is an invalid date format
+        if (locale == localeManager.localizationModeLocale) {
+            return displayStyle.defaultFormatter
+        }
         return DateTimeFormatter.ofPattern(pattern)
     }
 
