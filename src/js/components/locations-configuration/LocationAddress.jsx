@@ -137,7 +137,7 @@ class LocationAddress extends Component {
           <Form
             onSubmit={(values) => this.nextPage(values)}
             validate={validate}
-            initialValues={_.get(this.state.values, 'address')}
+            initialValues={_.get(this.state.values, 'address') ?? {}}
             render={({ values, handleSubmit }) => (
               <form onSubmit={handleSubmit} className="w-100">
                 <div className="classic-form with-description location-address">
