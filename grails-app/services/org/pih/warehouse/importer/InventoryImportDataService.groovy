@@ -77,7 +77,8 @@ class InventoryImportDataService implements ImportDataService {
                 if (row.lotNumber?.toString()?.length() > Constants.LOT_NUMBER_MAX_LENGTH) {
                     command.errors.reject(
                             "error.lotNumber.tooLong",
-                            "Row ${rowIndex}: Lot number '${row.lotNumber}' exceeds the maximum length of ${Constants.LOT_NUMBER_MAX_LENGTH} characters"
+                            "Row ${rowIndex}: Lot number '${row.lotNumber}' exceeds the maximum length of ${Constants.LOT_NUMBER_MAX_LENGTH} characters. " +
+                                    "Reduce length of lot number and try again."
                     )
                 }
 
