@@ -298,7 +298,7 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
     }
 
     List<String> lookup(String code, String depotId) {
-        return inFacility(depotId) { productCodeResolver.findProductsByCode(code)*.id } as List<String>
+        return inFacility(depotId) { productCodeResolver.lookupProductsByTerm(code)*.id } as List<String>
     }
 
     void 'lookup: a product is identified exactly by its code, its upc or its inventory level identifier in the facility'() {
@@ -366,7 +366,7 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         found[2..3] == tx { [Product.get(byUpc1), Product.get(byUpc2)].sort { it.productCode }*.id }
 
         and:
-        inFacility(dc) { productCodeResolver.findProductByCode(value).id } == byCode
+        inFacility(dc) { productCodeResolver.lookupProductByTerm(value).id } == byCode
     }
 
     void 'globalSearch resolves a full printed part number (an inventory level identifier) to its product'() {

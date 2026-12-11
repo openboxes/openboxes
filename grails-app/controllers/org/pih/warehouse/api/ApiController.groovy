@@ -329,7 +329,7 @@ class ApiController {
     }
 
     def barcodes() {
-        Product product = productCodeResolver.findProductByCode(params.id)
+        Product product = productCodeResolver.lookupProductByTerm(params.id)
         if (!product) {
             throw new ApiException("Product ${params.id} not found")
             // FIXME We should be able to render a not found error here since the API specs
