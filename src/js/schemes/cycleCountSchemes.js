@@ -3,6 +3,7 @@ import _ from 'lodash';
 import { z } from 'zod';
 
 import { NEW_ROW } from 'consts/cycleCount';
+import LOT_NUMBER_TOO_LONG_MESSAGE from 'consts/lotNumber';
 import { DateFormatDateFns } from 'consts/timeFormat';
 import { formatDateToString } from 'utils/dateUtils';
 
@@ -132,6 +133,24 @@ const checkLotNumberRequireness = (items, ctx) => {
   });
 };
 
+const checkLotNumberLength = (items, ctx, translate, lotNumberMaxLength) => {
+  items.forEach((row, index) => {
+    const lotNumberLength = row?.inventoryItem?.lotNumber?.length;
+    if (!row?.id.includes(NEW_ROW) || !(lotNumberLength > lotNumberMaxLength)) {
+      return;
+    }
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: translate(
+        LOT_NUMBER_TOO_LONG_MESSAGE.id,
+        LOT_NUMBER_TOO_LONG_MESSAGE.defaultMessage,
+        [lotNumberMaxLength],
+      ),
+      path: ['cycleCountItems', index, 'inventoryItem.lotNumber'],
+    });
+  });
+};
+
 const getRowValidationSchema = (translate) => z.object({
   id: z
     .string(),
@@ -170,7 +189,7 @@ const getRowValidationSchema = (translate) => z.object({
 
 const getTableValidationSchema = (translate) => z.array(getRowValidationSchema(translate));
 
-const getCountEntitySchema = (translate) => z.object({
+const getCountEntitySchema = (translate, lotNumberMaxLength) => z.object({
   cycleCountItems: getTableValidationSchema(translate),
 }).superRefine((entity, ctx) => {
   const { cycleCountItems } = entity;
@@ -179,9 +198,12 @@ const getCountEntitySchema = (translate) => z.object({
   checkDifferentExpirationDatesForTheSameLot(cycleCountItems, ctx);
   checkProductsWithLotAndExpiryControl(cycleCountItems, ctx);
   checkLotNumberRequireness(cycleCountItems, ctx);
+  checkLotNumberLength(cycleCountItems, ctx, translate, lotNumberMaxLength);
 });
 
-const getCountStepValidationSchema = (translate) => z.record(getCountEntitySchema(translate));
+const getCountStepValidationSchema = (translate, lotNumberMaxLength) => z.record(
+  getCountEntitySchema(translate, lotNumberMaxLength),
+);
 
 export default {
   getRowValidationSchema,

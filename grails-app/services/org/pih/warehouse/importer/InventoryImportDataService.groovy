@@ -74,6 +74,14 @@ class InventoryImportDataService implements ImportDataService {
                     command.warnings[index] << "Inventory item for lot number '${lotNumber}' does not exist and will be created"
                 }
 
+                if (row.lotNumber?.toString()?.length() > Constants.LOT_NUMBER_MAX_LENGTH) {
+                    command.errors.reject(
+                            "error.lotNumber.tooLong",
+                            "Row ${rowIndex}: Lot number '${row.lotNumber}' exceeds the maximum length of ${Constants.LOT_NUMBER_MAX_LENGTH} characters. " +
+                                    "Reduce length of lot number and try again."
+                    )
+                }
+
                 Location location = inventoryService.getCurrentLocation()
                 if (row.binLocation == 'Default') {
                     row.binLocation = null

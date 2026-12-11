@@ -1,10 +1,14 @@
 import { isBefore } from 'date-fns';
+import { useSelector } from 'react-redux';
+import { getLotNumberMaxLength } from 'selectors';
 import { z } from 'zod';
 
+import LOT_NUMBER_TOO_LONG_MESSAGE from 'consts/lotNumber';
 import useTranslate from 'hooks/useTranslate';
 
 const useInboundAddItemsV2Validation = () => {
   const translate = useTranslate();
+  const lotNumberMaxLength = useSelector(getLotNumberMaxLength);
 
   const lineItemSchema = z.object({
     palletName: z.string().optional(),
@@ -15,7 +19,13 @@ const useInboundAddItemsV2Validation = () => {
       label: z.string(),
       lotAndExpiryControl: z.boolean().optional().nullable(),
     }).optional().nullable(),
-    lotNumber: z.string().optional(),
+    lotNumber: z.string()
+      .max(lotNumberMaxLength, translate(
+        LOT_NUMBER_TOO_LONG_MESSAGE.id,
+        LOT_NUMBER_TOO_LONG_MESSAGE.defaultMessage,
+        [lotNumberMaxLength],
+      ))
+      .optional(),
     expirationDate: z
       .string()
       .optional()

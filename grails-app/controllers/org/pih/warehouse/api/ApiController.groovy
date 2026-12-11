@@ -17,6 +17,7 @@ import org.hibernate.ObjectNotFoundException
 import org.pih.warehouse.LocalizationUtil
 import org.pih.warehouse.core.ActivityCode
 import org.pih.warehouse.core.ConfigService
+import org.pih.warehouse.core.Constants
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.RoleType
 import org.pih.warehouse.core.User
@@ -252,6 +253,7 @@ class ApiController {
                 autosaveMaxRetryDelay         : autosaveMaxRetryDelay,
                 cycleCountMaxSelectedProducts : cycleCountMaxSelectedProducts,
                 maxUploadFileSize             : maxUploadFileSize,
+                lotNumberMaxLength            : Constants.LOT_NUMBER_MAX_LENGTH,
             ],
         ] as JSON)
     }

@@ -90,6 +90,7 @@ const initialState = {
   autosaveMaxRetryDelay: 40000,
   cycleCountMaxSelectedProducts: 50,
   maxUploadFileSize: 2097152,
+  lotNumberMaxLength: 100,
 };
 
 export default function (state = initialState, action) {
@@ -144,6 +145,7 @@ export default function (state = initialState, action) {
         autosaveMaxRetryDelay: _.get(action, 'payload.data.data.autosaveMaxRetryDelay', 40000),
         cycleCountMaxSelectedProducts: _.get(action, 'payload.data.data.cycleCountMaxSelectedProducts', 50),
         maxUploadFileSize: _.get(action, 'payload.data.data.maxUploadFileSize', 2097152),
+        lotNumberMaxLength: _.get(action, 'payload.data.data.lotNumberMaxLength', 100),
       };
     case FETCH_MENU_CONFIG:
       return {

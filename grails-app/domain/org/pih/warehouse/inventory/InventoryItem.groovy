@@ -9,6 +9,7 @@
  **/
 package org.pih.warehouse.inventory
 
+import org.pih.warehouse.core.Constants
 import org.pih.warehouse.product.Product
 import grails.util.Holders
 
@@ -68,7 +69,7 @@ class InventoryItem implements Serializable {
     // Notice the unique constraint on lotNumber/product
     static constraints = {
         product(nullable: false)
-        lotNumber(nullable: true, unique: ['product'], maxSize: 255)
+        lotNumber(nullable: true, unique: ['product'], maxSize: Constants.LOT_NUMBER_MAX_LENGTH)
         expirationDate(shared:"expirationDateConstraint")
         comments(nullable: true)
         lotStatus(nullable: true)
@@ -145,6 +146,10 @@ class InventoryItem implements Serializable {
 
     Boolean getIsDefault() {
         return !lotNumber
+    }
+
+    boolean exceedsLotNumberMaxLength() {
+        return lotNumber?.length() > Constants.LOT_NUMBER_MAX_LENGTH
     }
 
 }

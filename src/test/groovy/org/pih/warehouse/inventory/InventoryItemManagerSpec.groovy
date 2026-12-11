@@ -3,6 +3,7 @@ package org.pih.warehouse.inventory
 import java.time.LocalDate
 
 import grails.testing.gorm.DataTest
+import grails.validation.ValidationException
 import spock.lang.Shared
 import spock.lang.Specification
 import spock.lang.Unroll
@@ -296,5 +297,18 @@ class InventoryItemManagerSpec extends Specification implements DataTest {
         then: 'nothing is written'
         assert !inventoryItem.isDirty()
         assert InventoryItem.get(inventoryItem.id).expirationDate == expirationDate
+    }
+
+    void 'upsertInventoryItem should reject a new lot number longer than 100 characters'() {
+        given:
+        Product product = new Product(name: 'Test product').save(validate: false)
+
+        when:
+        inventoryItemManager.upsertInventoryItem(product, 'a' * 101, expirationDate)
+
+        then:
+        ValidationException e = thrown()
+        assert e.errors.getFieldError('lotNumber').code == 'maxSize.exceeded'
+        assert InventoryItem.count() == 0
     }
 }

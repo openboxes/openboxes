@@ -1473,6 +1473,7 @@ div.search-input:focus-within {
     grid-row: 2;
     font-weight: 400;
     line-height: 21px;
+    overflow-wrap: anywhere;
   }
 
   .alert-close-icon {
@@ -1492,6 +1493,7 @@ div.search-input:focus-within {
 
     p {
       padding: 4px;
+      overflow-wrap: anywhere;
     }
   }
 }

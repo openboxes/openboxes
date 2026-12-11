@@ -25,6 +25,7 @@ import org.pih.warehouse.core.LocationGroup
 import org.pih.warehouse.core.Tag
 import org.pih.warehouse.core.User
 import org.pih.warehouse.core.localization.MessageLocalizer
+import org.pih.warehouse.core.validation.ErrorsUtils
 import org.pih.warehouse.importer.CSVUtils
 import org.pih.warehouse.importer.ImportDataCommand
 import org.pih.warehouse.importer.ImporterUtil
@@ -1596,19 +1597,11 @@ class InventoryService implements ApplicationContextAware {
             }
 
             if (adjustmentTransaction.hasErrors() || !adjustmentTransaction.save()) {
-                adjustmentTransaction.errors.allErrors.each { error ->
-                    cmd.errors.reject(
-                            "transaction.invalid",
-                            [
-                                    adjustmentTransaction,
-                                    error.field,
-                                    error.rejectedValue
-                            ] as Object[],
-                            "Property [${error.field}] of [${adjustmentTransaction.class.name}] with value [${error.rejectedValue}] is invalid"
-                    )
-                }
+                ErrorsUtils.rejectWithErrorsOf(cmd.errors, adjustmentTransaction.errors)
                 return null
             }
+        } catch (ValidationException e) {
+            ErrorsUtils.rejectWithErrorsOf(cmd.errors, e.errors)
         } catch (Exception e) {
             cmd.errors.reject("Error saving an inventory record to the database: " + e.message)
         }
@@ -1831,6 +1824,10 @@ class InventoryService implements ApplicationContextAware {
         }
         inventoryItem.expirationDate = expirationDate
         inventoryItem.disableRefresh = Boolean.TRUE
+
+        if (!inventoryItem.validate()) {
+            throw new ValidationException("Inventory Item ${lotNumber} is invalid", inventoryItem.errors)
+        }
 
         return inventoryItem.save(flush: true)
     }

@@ -1,11 +1,13 @@
 import { act, renderHook } from '@testing-library/react-hooks';
 import { useSelector } from 'react-redux';
+import { getLotNumberMaxLength } from 'selectors';
 
 import useEditModalLocationAutofill from 'hooks/receiving/v2/useEditModalLocationAutofill';
 import useReceivingLineItemColumns from 'hooks/receiving/v2/useReceivingLineItemColumns';
 import useReceivingLineItems from 'hooks/receiving/v2/useReceivingLineItems';
 
-// The hook only reads the partial receiving activity code of the current location.
+// The hook reads the partial receiving activity code of the current location
+// and the lot number max length used by the validation.
 jest.mock('react-redux', () => ({
   useSelector: jest.fn(() => true),
 }));
@@ -14,6 +16,10 @@ jest.mock('hooks/receiving/v2/useReceivingLineItemColumns', () => jest.fn(() => 
 jest.mock('hooks/receiving/v2/useEditModalLocationAutofill', () => jest.fn(() => ({
   onLocationAutofill: jest.fn(),
 })));
+
+const mockSelectors = (hasPartialReceivingSupport) => useSelector.mockImplementation(
+  (selector) => (selector === getLotNumberMaxLength ? 100 : hasPartialReceivingSupport),
+);
 
 const product = { id: 'product-1', name: 'Ibuprofen 200mg' };
 const splitProduct = { id: 'product-2', name: 'Paracetamol 500mg' };
@@ -67,7 +73,7 @@ const flushValidation = () => new Promise((resolve) => {
 
 describe('useReceivingLineItems', () => {
   beforeEach(() => {
-    useSelector.mockImplementation(() => true);
+    mockSelectors(true);
   });
 
   it('should open with the persisted lines only, without an empty split row', () => {
@@ -191,7 +197,7 @@ describe('useReceivingLineItems', () => {
     });
 
     it('should be hidden without partial receiving support and without a previous receipt', () => {
-      useSelector.mockImplementation(() => false);
+      mockSelectors(false);
 
       const { result } = renderLineItems([originalLine]);
 
@@ -203,7 +209,7 @@ describe('useReceivingLineItems', () => {
     });
 
     it('should be shown without partial receiving support when the shipment has a previous receipt', () => {
-      useSelector.mockImplementation(() => false);
+      mockSelectors(false);
 
       const { result } = renderLineItems([originalLine], true);
 
