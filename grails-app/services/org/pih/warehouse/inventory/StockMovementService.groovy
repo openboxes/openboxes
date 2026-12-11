@@ -524,6 +524,10 @@ class StockMovementService {
                     }
                 } else if (params.sort == "identifier") {
                     order("identifier", params.order ?: "desc")
+                } else if (params.sort == "expectedDeliveryDate") {
+                    shipment(JoinType.LEFT_OUTER_JOIN.joinTypeValue) {
+                        order("expectedDeliveryDate", params.order ?: "desc")
+                    }
                 } else {
                     order(params.sort, params.order ?: "desc")
                 }
