@@ -631,7 +631,10 @@ openboxes:
     api:
         pagination:
             enabled: true
+            # The page size to use when a request doesn't specify one
             pageSize: 10
+            # The largest page size a request is allowed to ask for
+            maxPageSize: 100
 
     transactions:
         inventoryBaseline:

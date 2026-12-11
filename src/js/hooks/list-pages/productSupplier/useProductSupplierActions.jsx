@@ -43,7 +43,6 @@ const useProductSupplierActions = ({ fireFetchData, filterParams }) => {
     spinner.show();
     let params = {
       includeInactive: true,
-      disableMaxLimit: true,
       format: 'xls',
     };
 

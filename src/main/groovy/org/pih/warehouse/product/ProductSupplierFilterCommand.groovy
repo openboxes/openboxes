@@ -1,9 +1,8 @@
 package org.pih.warehouse.product
 
-import grails.validation.Validateable
-import org.pih.warehouse.api.PaginationCommand
+import org.pih.warehouse.core.dtos.ListRequest
 
-class ProductSupplierFilterCommand extends PaginationCommand implements Validateable {
+class ProductSupplierFilterCommand implements ListRequest<ProductSupplier, ProductSupplier> {
 
     String product
 
@@ -23,19 +22,6 @@ class ProductSupplierFilterCommand extends PaginationCommand implements Validate
 
     String order
 
-    String format
-
-    Boolean disableMaxLimit
-
-    @Override
-    Integer getMax() {
-        if (disableMaxLimit) {
-            return Integer.MAX_VALUE
-        }
-        return super.getMax()
-    }
-
-
     static constraints = {
         product nullable: true
         supplier nullable: true
@@ -46,7 +32,12 @@ class ProductSupplierFilterCommand extends PaginationCommand implements Validate
         searchTerm nullable: true
         sort nullable: true
         order nullable: true
-        format nullable: true
-        disableMaxLimit nullable: true
+    }
+
+    @Override
+    boolean isPaginationRequired() {
+        // TODO: switch ProductSupplierApiController.list to return a TabularSerializable DTO object
+        //       (ProductSupplierApiController will need to extend BaseApiController) then remove this method.
+        return false
     }
 }
