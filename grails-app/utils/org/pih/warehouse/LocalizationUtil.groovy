@@ -58,7 +58,8 @@ class LocalizationUtil {
         List<String> supportedLocaleCodes = localeConfig.supportedLocales
         Locale localizationModeLocale = getLocalizationModeLocale()
         if (!localizationModeLocale) {
-            return supportedLocaleCodes
+            // Return a copy so callers cannot mutate the configured list.
+            return supportedLocaleCodes.collect { it }
         }
         return supportedLocaleCodes.findAll { getLocale(it) != localizationModeLocale }
     }

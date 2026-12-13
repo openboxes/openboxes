@@ -20,11 +20,11 @@
 		<g:message code="default.locale.label"/>: &nbsp;
 		<!-- show all supported locales -->
 		<g:set var="targetUri" value="${(request.forwardURI - request.contextPath) + '?' + (request.queryString?:'') }"/>
-        <g:set var="inContextLocalizationEnabled" value="${grailsApplication.config.openboxes.crowdin.inContextLocalization.enabled ?: false}"/>
+        <g:set var="inContextLocalizationEnabled" value="${grailsApplication.config.openboxes.crowdin?.inContextLocalization?.enabled ?: false}"/>
 		<g:each in="${LocalizationUtil.supportedLocaleCodes}" var="l">
 			<g:set var="locale" value="${LocalizationUtil.getLocale(l)}"/>
 			<g:set var="selected" value="${locale == (session?.locale ?: session?.user?.locale)}"/>
-            <g:set var="localizationModeLocale" value="${new Locale(grailsApplication.config.openboxes.crowdin.inContextLocalization.locale)}" />
+            <g:set var="localizationModeLocale" value="${inContextLocalizationEnabled ? new Locale(grailsApplication.config.openboxes.crowdin?.inContextLocalization?.locale) : null}" />
             %{-- If the locale is the localizationModeLocale and the in-context localization feature is enabled, create a
                  link to enable or disable localization mode depending on whether it is currently active --}%
             %{-- If the locale is not the localizationModeLocale, create a regular link to change the language --}%

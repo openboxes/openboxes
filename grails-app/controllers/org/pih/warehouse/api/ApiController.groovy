@@ -106,9 +106,9 @@ class ApiController {
         def localizationMode
         def currentLocale = localizationService.getCurrentLocale()
         Object[] emptyArgs = [] as Object []
-        def inContextLocalization = grailsApplication.config.openboxes.crowdin.inContextLocalization
-        boolean inContextLocalizationEnabled = inContextLocalization.enabled ?: false
-        def localizationModeLocale = inContextLocalization.locale
+        def inContextLocalization = grailsApplication.config.openboxes.crowdin?.inContextLocalization
+        boolean inContextLocalizationEnabled = inContextLocalization?.enabled ?: false
+        def localizationModeLocale = inContextLocalization?.locale
         def displayDateFormat = grailsApplication.config.openboxes.display.date.format
         def displayDateDefaultValue = grailsApplication.config.openboxes.display.date.defaultValue
         // Notification disappear time in miliseconds
