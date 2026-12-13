@@ -601,6 +601,12 @@ class OrderService {
     }
 
     void updateProductPackage(OrderItem orderItem) {
+        // The unit price is optional on order items, so there is no package price to sync when it is missing
+        if (orderItem.unitPrice == null) {
+            log.warn("Skipping product package update for order item ${orderItem.id} because it has no unit price")
+            return
+        }
+
         // Convert package price to default currency
         BigDecimal packagePrice = orderItem.unitPrice * orderItem?.order?.lookupCurrentExchangeRate()
 

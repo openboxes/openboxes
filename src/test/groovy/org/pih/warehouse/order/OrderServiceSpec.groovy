@@ -11,12 +11,14 @@ import org.pih.warehouse.core.LocationType
 import org.pih.warehouse.core.LocationTypeCode
 import org.pih.warehouse.core.Organization
 import org.pih.warehouse.core.Person
+import org.pih.warehouse.core.ProductPrice
 import org.pih.warehouse.core.UnitOfMeasure
 import org.pih.warehouse.core.User
 import org.pih.warehouse.core.UserService
 import org.pih.warehouse.core.session.SessionManager
 import org.pih.warehouse.importer.CSVUtils
 import org.pih.warehouse.product.Product
+import org.pih.warehouse.product.ProductPackage
 import org.pih.warehouse.product.ProductSupplier
 import spock.lang.Specification
 
@@ -35,7 +37,7 @@ class OrderServiceSpec extends Specification implements DataTest, ServiceUnitTes
     }
 
     void setupSpec() {
-        mockDomains(Order, OrderItem, Product, ProductSupplier, Organization, Location, User, UnitOfMeasure, BudgetCode, Person)
+        mockDomains(Order, OrderItem, Product, ProductPackage, ProductPrice, ProductSupplier, Organization, Location, User, UnitOfMeasure, BudgetCode, Person)
     }
 
     void 'saveOrder should succeed for a valid order'() {
@@ -386,5 +388,80 @@ class OrderServiceSpec extends Specification implements DataTest, ServiceUnitTes
 
         cleanup:
         OrderItem.metaClass.getQuantityInShipments = null
+    }
+
+    void 'updateProductPackage should not throw and should leave the product package untouched when the order item has no unit price'() {
+        given: 'a product with an existing package that has a price'
+        Product product = new Product(productCode: "11058").save(validate: false)
+        UnitOfMeasure each = new UnitOfMeasure(code: "EA", name: "Each").save(validate: false)
+        ProductPrice existingPrice = new ProductPrice(price: 3.5)
+        ProductPackage existingPackage = new ProductPackage(
+                name: "EA/1",
+                product: product,
+                uom: each,
+                quantity: 1,
+                productPrice: existingPrice
+        ).save(validate: false)
+
+        and: 'an order with a known exchange rate'
+        Order order = new Order(orderNumber: "ORDER-1", status: OrderStatus.PLACED, exchangeRate: 2.0)
+
+        and: 'an order item without a unit price'
+        OrderItem orderItem = new OrderItem(
+                order: order,
+                product: product,
+                quantity: 1,
+                quantityUom: each,
+                quantityPerUom: 1,
+                productPackage: existingPackage
+        )
+
+        when:
+        service.updateProductPackage(orderItem)
+
+        then: 'no exception is thrown'
+        noExceptionThrown()
+
+        and: 'the existing product package price is unchanged and no new package is created'
+        orderItem.productPackage == existingPackage
+        existingPackage.productPrice.price == 3.5
+        ProductPackage.count() == 1
+    }
+
+    void 'updateProductPackage should update the existing product package price when the order item has a unit price'() {
+        given: 'a product with an existing package that has a price'
+        Product product = new Product(productCode: "11059").save(validate: false)
+        UnitOfMeasure each = new UnitOfMeasure(code: "EA", name: "Each").save(validate: false)
+        ProductPrice existingPrice = new ProductPrice(price: 3.5)
+        ProductPackage existingPackage = new ProductPackage(
+                name: "EA/1",
+                product: product,
+                uom: each,
+                quantity: 1,
+                productPrice: existingPrice
+        ).save(validate: false)
+
+        and: 'an order with a known exchange rate'
+        Order order = new Order(orderNumber: "ORDER-2", status: OrderStatus.PLACED, exchangeRate: 2.0)
+
+        and: 'an order item with a unit price'
+        OrderItem orderItem = new OrderItem(
+                order: order,
+                product: product,
+                quantity: 1,
+                quantityUom: each,
+                quantityPerUom: 1,
+                productPackage: existingPackage,
+                unitPrice: 5.0
+        )
+
+        when:
+        service.updateProductPackage(orderItem)
+
+        then: 'the existing product package price is updated with the price converted to the default currency'
+        noExceptionThrown()
+        orderItem.productPackage == existingPackage
+        existingPackage.productPrice.price == 10.0
+        ProductPackage.count() == 1
     }
 }
