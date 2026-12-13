@@ -1,7 +1,7 @@
 name: 'Dependency Review'
 on:
   pull_request:
-    branches: [ feature/upgrade-to-grails-3.3.10 ]
+    branches: [ develop, main ]
 
 jobs:
   dependency-review:
@@ -19,5 +19,5 @@ jobs:
           # from failing, but still, all the critical vulnerabilities will be listed.
           # https://docs.npmjs.com/cli/v8/configuring-npm/package-json#overrides
           warn-only: true
-          base-ref: ${{ github.event.pull_request.base.sha || 'feature/upgrade-to-grails-3.3.10' }}
+          base-ref: ${{ github.event.pull_request.base.sha || 'develop' }}
           head-ref: ${{ github.event.pull_request.head.sha || github.ref }}
