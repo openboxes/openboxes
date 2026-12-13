@@ -50,19 +50,35 @@ class LocalizationUtil {
     }
 
     /**
-     * Locales that users can select. The Crowdin locale is reserved for the dedicated localization mode,
-     * even when an existing installation still includes it in supportedLocales.
+     * Locales that users can select. When Crowdin's in-context localization feature is enabled, the locale reserved
+     * for it is not offered in ordinary locale selectors.
      */
     static List<String> getSupportedLocaleCodes() {
         def localeConfig = Holders.config.openboxes.locale
-        Locale localizationModeLocale = getLocale(localeConfig.localizationModeLocale)
-        return localeConfig.supportedLocales.findAll { getLocale(it) != localizationModeLocale }
+        List<String> supportedLocaleCodes = localeConfig.supportedLocales
+        Locale localizationModeLocale = getLocalizationModeLocale()
+        if (!localizationModeLocale) {
+            return supportedLocaleCodes
+        }
+        return supportedLocaleCodes.findAll { getLocale(it) != localizationModeLocale }
     }
 
     static List<Locale> getSupportedLocales() {
         def localeConfig = Holders.config.openboxes.locale
-        Locale localizationModeLocale = getLocale(localeConfig.localizationModeLocale)
-        return localeConfig.supportedLocales.collect { getLocale(it) }.findAll { it != localizationModeLocale }
+        List<Locale> supportedLocales = localeConfig.supportedLocales.collect { getLocale(it) }
+        Locale localizationModeLocale = getLocalizationModeLocale()
+        if (!localizationModeLocale) {
+            return supportedLocales
+        }
+        return supportedLocales.findAll { it != localizationModeLocale }
+    }
+
+    /**
+     * The locale reserved for Crowdin's in-context localization feature, or null when the feature is disabled.
+     */
+    private static Locale getLocalizationModeLocale() {
+        def inContextLocalization = Holders.config.openboxes.crowdin?.inContextLocalization
+        return inContextLocalization?.enabled ? getLocale(inContextLocalization.locale) : null
     }
 
     static String getLocalizedString(Transaction transaction) {

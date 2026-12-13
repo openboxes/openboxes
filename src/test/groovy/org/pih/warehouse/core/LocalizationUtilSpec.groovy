@@ -9,10 +9,11 @@ import org.pih.warehouse.LocalizationUtil
 class LocalizationUtilSpec extends Specification implements GrailsUnitTest {
 
     @Unroll
-    void 'supported locales exclude the configured localization mode locale: #translationLocale'() {
+    void 'supported locales exclude the Crowdin locale only when in-context localization is enabled: #translationLocale, enabled: #enabled'() {
         given:
         grailsApplication.config.openboxes.locale.supportedLocales = configuredLocales
-        grailsApplication.config.openboxes.locale.localizationModeLocale = translationLocale
+        grailsApplication.config.openboxes.crowdin.inContextLocalization.enabled = enabled
+        grailsApplication.config.openboxes.crowdin.inContextLocalization.locale = translationLocale
 
         expect:
         assert LocalizationUtil.supportedLocaleCodes == expectedCodes
@@ -22,12 +23,15 @@ class LocalizationUtilSpec extends Specification implements GrailsUnitTest {
         assert grailsApplication.config.openboxes.locale.supportedLocales == configuredLocales
 
         where:
-        configuredLocales                 | translationLocale || expectedCodes
-        ['en', 'ach', 'fr', 'es_MX']       | 'ach'             || ['en', 'fr', 'es_MX']
-        ['en', 'fr', 'es_MX']              | 'ach'             || ['en', 'fr', 'es_MX']
-        ['en', 'ach', 'fr', 'es_MX']       | 'fr'              || ['en', 'ach', 'es_MX']
+        configuredLocales                 | translationLocale | enabled || expectedCodes
+        ['en', 'ach', 'fr', 'es_MX']       | 'ach'             | true    || ['en', 'fr', 'es_MX']
+        ['en', 'fr', 'es_MX']              | 'ach'             | true    || ['en', 'fr', 'es_MX']
+        ['en', 'ach', 'fr', 'es_MX']       | 'fr'              | true    || ['en', 'ach', 'es_MX']
         // Both spellings denote the deliberately reserved Mexican Spanish locale; generic Spanish stays selectable.
-        ['en', 'es_MX', 'es-MX', 'es']     | 'es_MX'           || ['en', 'es']
-        []                                | 'ach'             || []
+        ['en', 'es_MX', 'es-MX', 'es']     | 'es_MX'           | true    || ['en', 'es']
+        []                                | 'ach'             | true    || []
+        // With the feature disabled the reserved locale is not treated specially, even if an installation still lists it.
+        ['en', 'ach', 'fr', 'es_MX']       | 'ach'             | false   || ['en', 'ach', 'fr', 'es_MX']
+        ['en', 'fr']                       | 'ach'             | false   || ['en', 'fr']
     }
 }

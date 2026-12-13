@@ -106,14 +106,15 @@ class ApiController {
         def localizationMode
         def currentLocale = localizationService.getCurrentLocale()
         Object[] emptyArgs = [] as Object []
-        def localizationModeLocale = grailsApplication.config.openboxes.locale.localizationModeLocale
+        def inContextLocalization = grailsApplication.config.openboxes.crowdin.inContextLocalization
+        boolean inContextLocalizationEnabled = inContextLocalization.enabled ?: false
+        def localizationModeLocale = inContextLocalization.locale
         def displayDateFormat = grailsApplication.config.openboxes.display.date.format
         def displayDateDefaultValue = grailsApplication.config.openboxes.display.date.defaultValue
         // Notification disappear time in miliseconds
         def notificationAutohideDelay = grailsApplication.config.openboxes.client.notification.autohide.delay
 
-        if (session.useDebugLocale) {
-
+        if (inContextLocalizationEnabled && session.useDebugLocale) {
             localizationMode = [
                 "label"      : messageSource.getMessage('localization.disable.label', emptyArgs, 'Disable translation mode', currentLocale),
                 "linkIcon"   : resource(dir: 'images/icons/silk', file: 'world_delete.png'),
@@ -121,13 +122,12 @@ class ApiController {
                 "linkReactIcon" : "localization-mode",
             ]
         }
-        else {
-
+        else if (inContextLocalizationEnabled) {
             localizationMode = [
-                    "label"     : messageSource.getMessage('localization.enable.label', emptyArgs, 'Enable translation mode', currentLocale),
-                    "linkIcon"  : resource(dir: 'images/icons/silk', file: 'world_add.png'),
-                    "linkAction": "${request.contextPath}/user/enableLocalizationMode",
-                    "linkReactIcon" : "localization-mode",
+                "label"      : messageSource.getMessage('localization.enable.label', emptyArgs, 'Enable translation mode', currentLocale),
+                "linkIcon"   : resource(dir: 'images/icons/silk', file: 'world_add.png'),
+                "linkAction" : "${request.contextPath}/user/enableLocalizationMode",
+                "linkReactIcon" : "localization-mode",
             ]
         }
         List<Map> menuItems = [
@@ -139,7 +139,6 @@ class ApiController {
                 "linkAction" : "${request.contextPath}/user/edit/${session?.user?.id}",
                 "linkReactIcon" : "profile",
             ],
-            localizationMode,
             [
                 "label"      : messageSource.getMessage('cache.flush.label', emptyArgs, 'Refresh caches', currentLocale),
                 "linkIcon"   : resource(dir: 'images/icons/silk', file: 'database_wrench.png'),
@@ -153,6 +152,10 @@ class ApiController {
                 "linkReactIcon" : "logout",
             ]
         ]
+        if (localizationMode) {
+            // Keep the localization mode entry in its original position, right after the profile entry.
+            menuItems.add(1, localizationMode)
+        }
 
         User user = User.get(session?.user?.id)
         Location location = Location.get(session.warehouse?.id)
@@ -240,6 +243,7 @@ class ApiController {
                 localizedHelpScoutKey         : localizedHelpScoutKey,
                 isHelpScoutEnabled            : isHelpScoutEnabled,
                 localizationModeEnabled       : localizationModeEnabled,
+                localizationModeAvailable     : inContextLocalizationEnabled,
                 localizationModeLocale        : localizationModeLocale,
                 displayDateFormat             : displayDateFormat,
                 displayDateDefaultValue       : displayDateDefaultValue,

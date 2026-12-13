@@ -20,14 +20,15 @@
 		<g:message code="default.locale.label"/>: &nbsp;
 		<!-- show all supported locales -->
 		<g:set var="targetUri" value="${(request.forwardURI - request.contextPath) + '?' + (request.queryString?:'') }"/>
+        <g:set var="inContextLocalizationEnabled" value="${grailsApplication.config.openboxes.crowdin.inContextLocalization.enabled ?: false}"/>
 		<g:each in="${LocalizationUtil.supportedLocaleCodes}" var="l">
 			<g:set var="locale" value="${LocalizationUtil.getLocale(l)}"/>
 			<g:set var="selected" value="${locale == (session?.locale ?: session?.user?.locale)}"/>
-            <g:set var="localizationModeLocale" value="${new Locale(grailsApplication.config.openboxes.locale.localizationModeLocale)}" />
-            %{-- If the locale is the localizationModeLocale and localizationMode is active, create a link to disableLocalizationMode--}%
-            %{-- If the locale is the localizationModeLocale and localizationMode is NOT active, create a link to enableLocalizationMode--}%
-            %{--If the locale is not the localizationModeLocale, so the localizationMode is also inactive, create a regular link to change the language--}%
-            <g:set var="link" value="${(locale == localizationModeLocale) ?
+            <g:set var="localizationModeLocale" value="${new Locale(grailsApplication.config.openboxes.crowdin.inContextLocalization.locale)}" />
+            %{-- If the locale is the localizationModeLocale and the in-context localization feature is enabled, create a
+                 link to enable or disable localization mode depending on whether it is currently active --}%
+            %{-- If the locale is not the localizationModeLocale, create a regular link to change the language --}%
+            <g:set var="link" value="${(inContextLocalizationEnabled && locale == localizationModeLocale) ?
                     (session.useDebugLocale ? createLink(controller: 'user', action: 'disableLocalizationMode') : createLink(controller: 'user', action: 'enableLocalizationMode'))
                     : createLink(controller: 'user', action: 'updateAuthUserLocale', params: ['locale':locale,'targetUri':targetUri,'lang':locale?.language])}" />
             <g:set var="defaultLocale" value="${new Locale(grailsApplication.config.openboxes.locale.defaultLocale)}"/>
