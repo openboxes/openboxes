@@ -61,6 +61,9 @@ class OidcServiceSpec extends Specification implements ServiceUnitTest<OidcServi
         config.openboxes.security.oidc.requireVerifiedEmail = true
         config.openboxes.security.oidc.autoProvision.enabled = false
         config.openboxes.security.oidc.autoProvision.defaultRoles = ""
+        config.openboxes.security.oidc.autoProvision.allowedDomains = ""
+        config.openboxes.security.oidc.scope = ""
+        config.openboxes.security.oidc.logoutAtProvider = true
     }
 
     private static User createUser(Map props) {
@@ -131,7 +134,7 @@ class OidcServiceSpec extends Specification implements ServiceUnitTest<OidcServi
         e.messageCode == "auth.accountRequestUnderReview.message"
     }
 
-    void "findOrProvisionUser refuses an email address shared by several users"() {
+    void "findOrProvisionUser refuses an email address shared by several active users"() {
         given:
         createUser(username: "ada1", email: "ada@example.org")
         createUser(username: "ada2", email: "ada@example.org")
@@ -142,6 +145,28 @@ class OidcServiceSpec extends Specification implements ServiceUnitTest<OidcServi
         then:
         OidcLoginException e = thrown()
         e.messageCode == "auth.oidc.ambiguousUser.message"
+    }
+
+    void "findOrProvisionUser picks the only active user when deactivated accounts share the email address"() {
+        given:
+        createUser(username: "old-ada", email: "ada@example.org", active: false)
+        User user = createUser(username: "ada", email: "ada@example.org")
+
+        expect:
+        service.findOrProvisionUser([email: "ada@example.org", email_verified: true])?.id == user.id
+    }
+
+    void "findOrProvisionUser matches regardless of the server's default locale"() {
+        given:
+        Locale defaultLocale = Locale.default
+        Locale.default = new Locale("tr", "TR")
+        User user = createUser(username: "ivan", email: "ivan@example.org")
+
+        expect:
+        service.findOrProvisionUser([email: "IVAN@example.org", email_verified: true])?.id == user.id
+
+        cleanup:
+        Locale.default = defaultLocale
     }
 
     void "findOrProvisionUser refuses an unknown user when auto-provisioning is disabled"() {
@@ -191,7 +216,7 @@ class OidcServiceSpec extends Specification implements ServiceUnitTest<OidcServi
 
         and:
         User user = User.findByEmail("grace@example.org")
-        !user.active
+        user.active == Boolean.FALSE
         user.firstName == "Grace"
         user.lastName == "Brewster Hopper"
     }
@@ -208,6 +233,45 @@ class OidcServiceSpec extends Specification implements ServiceUnitTest<OidcServi
         OidcLoginException e = thrown()
         e.messageCode == "auth.oidc.provisioningFailed.message"
         User.count() == 1
+    }
+
+    void "findOrProvisionUser falls back to the email address for names the provider leaves blank"() {
+        given:
+        config.openboxes.security.oidc.autoProvision.enabled = true
+        config.openboxes.security.oidc.autoProvision.defaultRoles = "ROLE_BROWSER"
+        new Role(roleType: RoleType.ROLE_BROWSER, name: "Browser").save(validate: false, flush: true)
+
+        when:
+        User user = service.findOrProvisionUser([email: "jo@example.org", email_verified: true, name: name, given_name: "  "])
+
+        then:
+        user.firstName == "jo"
+        user.lastName == "jo"
+
+        where:
+        name << [null, "", "   "]
+    }
+
+    void "findOrProvisionUser only provisions users from the allowed domains"() {
+        given:
+        config.openboxes.security.oidc.autoProvision.enabled = true
+        config.openboxes.security.oidc.autoProvision.defaultRoles = "ROLE_BROWSER"
+        config.openboxes.security.oidc.autoProvision.allowedDomains = "example.org, Partner.org"
+        new Role(roleType: RoleType.ROLE_BROWSER, name: "Browser").save(validate: false, flush: true)
+
+        when:
+        service.findOrProvisionUser([email: "stranger@gmail.com", email_verified: true])
+
+        then:
+        OidcLoginException e = thrown()
+        e.messageCode == "auth.oidc.userNotFound.message"
+        User.count() == 0
+
+        when:
+        User colleague = service.findOrProvisionUser([email: "colleague@partner.ORG", email_verified: true])
+
+        then:
+        colleague.active
     }
 
     void "validateIdToken accepts a token signed by the provider for this client"() {
@@ -253,7 +317,7 @@ class OidcServiceSpec extends Specification implements ServiceUnitTest<OidcServi
         query.response_type == ["code"]
         query.client_id == [CLIENT_ID]
         query.redirect_uri == [callback.toString()]
-        query.scope == ["openid email profile"]
+        query.scope == ["openid email profile"]  // scope is blank in the test config, so the default is used
         query.state == ["s1"]
         query.nonce == ["n1"]
         query.code_challenge_method == ["S256"]
@@ -279,12 +343,13 @@ class OidcServiceSpec extends Specification implements ServiceUnitTest<OidcServi
         }
 
         when:
-        Map<String, Object> claims = service.exchangeCode(new AuthorizationCode("the-code"), callback, verifier, nonce)
+        OidcIdentity identity = service.exchangeCode(new AuthorizationCode("the-code"), callback, verifier, nonce)
         Map<String, List<String>> form = URLUtils.parseParameters(sentRequest.body)
 
         then:
-        claims.email == "ada@example.org"
-        claims.sub == "user-123"
+        identity.claims.email == "ada@example.org"
+        identity.claims.sub == "user-123"
+        identity.idToken
 
         and:
         sentRequest.URI.toString() == "${ISSUER}/protocol/openid-connect/token"
@@ -314,6 +379,41 @@ class OidcServiceSpec extends Specification implements ServiceUnitTest<OidcServi
         then:
         OidcLoginException e = thrown()
         e.messageCode == "auth.oidc.failed.message"
+    }
+
+    void "buildLogoutUri sends the browser to the provider's end session endpoint"() {
+        given:
+        useTestProvider()
+        service.providerMetadata.endSessionEndpointURI = new URI("${ISSUER}/protocol/openid-connect/logout")
+        String idToken = idToken(nonce: "n").serialize()
+
+        when:
+        URI uri = service.buildLogoutUri(idToken, new URI("https://openboxes.example.org/auth/login"))
+        Map<String, List<String>> query = URLUtils.parseParameters(uri.rawQuery)
+
+        then:
+        uri.toString().startsWith("${ISSUER}/protocol/openid-connect/logout?")
+        query.id_token_hint == [idToken]
+        query.client_id == [CLIENT_ID]
+        query.post_logout_redirect_uri == ["https://openboxes.example.org/auth/login"]
+    }
+
+    void "buildLogoutUri returns null when #reason"() {
+        given:
+        useTestProvider()
+        if (endpoint) {
+            service.providerMetadata.endSessionEndpointURI = new URI("${ISSUER}/protocol/openid-connect/logout")
+        }
+        config.openboxes.security.oidc.logoutAtProvider = logoutAtProvider
+
+        expect:
+        service.buildLogoutUri(hasIdToken ? idToken(nonce: "n").serialize() : null, new URI("https://x/auth/login")) == null
+
+        where:
+        reason                                       | endpoint | logoutAtProvider | hasIdToken
+        "the user did not sign in with SSO"          | true     | true             | false
+        "logging out at the provider is turned off"  | true     | false            | true
+        "the provider has no end session endpoint"   | false    | true             | true
     }
 
     private void useTestProvider() {

@@ -417,6 +417,9 @@ openboxes:
             buttonLabel: ""
             # Refuse logins whose email address the provider has not verified
             requireVerifiedEmail: true
+            # Logging out of OpenBoxes also logs out at the provider (if it supports RP-initiated logout).
+            # Register {grails.serverURL}/auth/login as a post-logout redirect URI at the provider.
+            logoutAtProvider: true
             idTokenSigningAlgorithm: "RS256"
             connectTimeout: 5000
             readTimeout: 5000
@@ -426,6 +429,9 @@ openboxes:
                 # Comma-separated role types, e.g. "ROLE_BROWSER". With none, new accounts
                 # stay inactive until an administrator activates them.
                 defaultRoles: ""
+                # Comma-separated email domains allowed to get an account, e.g. "example.org".
+                # Empty allows any domain: set it when anyone could have an account at the provider (e.g. Google).
+                allowedDomains: ""
 
     # UserVoice widget
     uservoice:

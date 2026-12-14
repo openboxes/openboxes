@@ -8,6 +8,7 @@ import grails.testing.web.controllers.ControllerUnitTest
 import spock.lang.Specification
 import testutil.MessageLocalizerStub
 
+import org.pih.warehouse.auth.OidcIdentity
 import org.pih.warehouse.auth.OidcLoginException
 import org.pih.warehouse.auth.OidcService
 import org.pih.warehouse.core.Location
@@ -17,7 +18,7 @@ import org.pih.warehouse.core.User
 
 class OidcControllerSpec extends Specification implements ControllerUnitTest<OidcController>, DataTest {
 
-    static final String PENDING = OidcController.PENDING_LOGIN_SESSION_KEY
+    static final String PENDING = OidcController.PENDING_LOGINS_SESSION_KEY
 
     OidcService oidcService = Mock()
     User user
@@ -34,9 +35,26 @@ class OidcControllerSpec extends Specification implements ControllerUnitTest<Oid
                 password: "secret123", active: true, timezone: "Europe/Berlin").save(validate: false, flush: true)
     }
 
-    private void startPendingLogin(Map overrides = [:]) {
-        session[PENDING] = [state: "the-state", nonce: "the-nonce", codeVerifier: new CodeVerifier().value,
-                            browserTimezone: "America/Chicago"] + overrides
+    private void addPendingLogin(String state, Map overrides = [:]) {
+        Map pendingLogins = (session[PENDING] ?: [:]) as Map
+        pendingLogins[state] = [nonce: "nonce-${state}", codeVerifier: new CodeVerifier().value,
+                                browserTimezone: "America/Chicago", startedAt: System.currentTimeMillis()] + overrides
+        session[PENDING] = pendingLogins
+    }
+
+    private Map pendingLogins() {
+        return (session[PENDING] ?: [:]) as Map
+    }
+
+    private static OidcIdentity identity(Map claims = [email: "ada@example.org"]) {
+        return new OidcIdentity(claims, "the.id.token")
+    }
+
+    private void returnFromProvider(String state) {
+        response.reset()
+        params.clear()
+        params.state = state
+        params.code = "code-${state}"
     }
 
     void "login returns 404 when single sign-on is disabled"() {
@@ -61,11 +79,25 @@ class OidcControllerSpec extends Specification implements ControllerUnitTest<Oid
             new URI("https://sso.example.org/auth?state=${state.value}")
         }
         response.redirectedUrl.startsWith("https://sso.example.org/auth?state=")
-        Map pending = session[PENDING] as Map
-        response.redirectedUrl.endsWith("state=${pending.state}")
+        String state = pendingLogins().keySet().first()
+        response.redirectedUrl.endsWith("state=${state}")
+        Map pending = pendingLogins()[state] as Map
         pending.nonce
         pending.codeVerifier
         pending.browserTimezone == "America/Chicago"
+    }
+
+    void "login keeps only the most recent pending logins"() {
+        given:
+        (1..OidcController.MAX_PENDING_LOGINS).each { addPendingLogin("old-${it}") }
+
+        when:
+        controller.login()
+
+        then:
+        oidcService.buildAuthorizationUri(*_) >> new URI("https://sso.example.org/auth")
+        pendingLogins().size() == OidcController.MAX_PENDING_LOGINS
+        !pendingLogins().containsKey("old-1")
     }
 
     void "login uses the configured redirect URI"() {
@@ -86,14 +118,13 @@ class OidcControllerSpec extends Specification implements ControllerUnitTest<Oid
         oidcService.buildAuthorizationUri(*_) >> { throw new IOException("Connection refused") }
         response.redirectedUrl == "/auth/login"
         flash.message == "auth.oidc.unavailable.message"
-        !session[PENDING]
+        !pendingLogins()
     }
 
-    void "callback refuses a response whose state does not match"() {
+    void "callback refuses an unknown state without cancelling the logins in progress"() {
         given:
-        startPendingLogin()
-        params.state = "forged"
-        params.code = "the-code"
+        addPendingLogin("the-state")
+        returnFromProvider("forged")
 
         when:
         controller.callback()
@@ -103,12 +134,13 @@ class OidcControllerSpec extends Specification implements ControllerUnitTest<Oid
         response.redirectedUrl == "/auth/login"
         flash.message == "auth.oidc.failed.message"
         !session.user
+        pendingLogins().containsKey("the-state")
     }
 
-    void "callback refuses a response without a pending login"() {
+    void "callback refuses an expired login"() {
         given:
-        params.state = "the-state"
-        params.code = "the-code"
+        addPendingLogin("the-state", [startedAt: System.currentTimeMillis() - OidcController.PENDING_LOGIN_TIMEOUT_MILLIS - 1000])
+        returnFromProvider("the-state")
 
         when:
         controller.callback()
@@ -116,13 +148,14 @@ class OidcControllerSpec extends Specification implements ControllerUnitTest<Oid
         then:
         0 * oidcService.exchangeCode(*_)
         response.redirectedUrl == "/auth/login"
-        !session.user
+        !pendingLogins()
     }
 
     void "callback reports an error returned by the provider"() {
         given:
-        startPendingLogin()
-        params.state = "the-state"
+        addPendingLogin("the-state")
+        returnFromProvider("the-state")
+        params.remove("code")
         params.error = "access_denied"
 
         when:
@@ -136,31 +169,71 @@ class OidcControllerSpec extends Specification implements ControllerUnitTest<Oid
 
     void "callback logs the matched user in and sends them to the dashboard"() {
         given:
-        startPendingLogin()
-        params.state = "the-state"
-        params.code = "the-code"
+        addPendingLogin("the-state")
+        returnFromProvider("the-state")
 
         when:
         controller.callback()
 
         then:
-        1 * oidcService.exchangeCode(new AuthorizationCode("the-code"), _ as URI, _ as CodeVerifier, new Nonce("the-nonce")) >>
-                [email: "ada@example.org"]
+        1 * oidcService.exchangeCode(new AuthorizationCode("code-the-state"), _ as URI, _ as CodeVerifier, new Nonce("nonce-the-state")) >>
+                identity()
         1 * oidcService.findOrProvisionUser([email: "ada@example.org"]) >> user
         session.user == user
         session.userName == "ada"
         session.timezone == TimeZone.getTimeZone("Europe/Berlin")
-        !session[PENDING]
+        session[OidcController.ID_TOKEN_SESSION_KEY] == "the.id.token"
+        !pendingLogins()
+        response.redirectedUrl == "/dashboard/index"
+    }
+
+    void "callback completes logins started in two tabs, in either order"() {
+        given:
+        addPendingLogin("tab-a")
+        addPendingLogin("tab-b")
+        oidcService.exchangeCode(*_) >> identity()
+        oidcService.findOrProvisionUser(_) >> user
+
+        when: "tab B returns first"
+        returnFromProvider("tab-b")
+        controller.callback()
+
+        then:
+        session.user == user
+        pendingLogins().keySet() == ["tab-a"] as Set
+
+        when: "tab A returns while already logged in"
+        returnFromProvider("tab-a")
+        controller.callback()
+
+        then:
+        response.redirectedUrl == "/dashboard/index"
+        !pendingLogins()
+    }
+
+    void "callback does not replace a user who logged in meanwhile"() {
+        given:
+        User other = new User(username: "grace", firstName: "Grace", lastName: "Hopper", password: "secret123",
+                active: true).save(validate: false, flush: true)
+        addPendingLogin("the-state")
+        session.user = other
+        returnFromProvider("the-state")
+
+        when:
+        controller.callback()
+
+        then:
+        0 * oidcService.exchangeCode(*_)
+        session.user == other
         response.redirectedUrl == "/dashboard/index"
     }
 
     void "callback returns the user to the page they asked for"() {
         given:
-        startPendingLogin()
+        addPendingLogin("the-state")
         session.targetUri = "/inventory/browse?q=gloves"
-        params.state = "the-state"
-        params.code = "the-code"
-        oidcService.exchangeCode(*_) >> [:]
+        returnFromProvider("the-state")
+        oidcService.exchangeCode(*_) >> identity([:])
         oidcService.findOrProvisionUser(_) >> user
 
         when:
@@ -173,9 +246,8 @@ class OidcControllerSpec extends Specification implements ControllerUnitTest<Oid
 
     void "callback cannot be replayed"() {
         given:
-        startPendingLogin()
-        params.state = "the-state"
-        params.code = "the-code"
+        addPendingLogin("the-state")
+        returnFromProvider("the-state")
         oidcService.exchangeCode(*_) >> { throw new OidcLoginException("auth.oidc.userNotFound.message", ["ada@example.org"]) }
 
         when:
@@ -183,11 +255,11 @@ class OidcControllerSpec extends Specification implements ControllerUnitTest<Oid
 
         then:
         flash.message == "auth.oidc.userNotFound.message"
-        !session[PENDING]
+        !pendingLogins()
         !session.user
 
         when:
-        response.reset()
+        returnFromProvider("the-state")
         controller.callback()
 
         then:
@@ -197,9 +269,8 @@ class OidcControllerSpec extends Specification implements ControllerUnitTest<Oid
 
     void "callback reports an unexpected error as a failed login"() {
         given:
-        startPendingLogin()
-        params.state = "the-state"
-        params.code = "the-code"
+        addPendingLogin("the-state")
+        returnFromProvider("the-state")
         oidcService.exchangeCode(*_) >> { throw new IllegalStateException("boom") }
 
         when:

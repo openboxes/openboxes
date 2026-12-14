@@ -13,6 +13,7 @@ import com.nimbusds.oauth2.sdk.AuthorizationCode
 import com.nimbusds.oauth2.sdk.id.State
 import com.nimbusds.oauth2.sdk.pkce.CodeVerifier
 import com.nimbusds.openid.connect.sdk.Nonce
+import org.pih.warehouse.auth.OidcIdentity
 import org.pih.warehouse.auth.OidcLoginException
 import org.pih.warehouse.auth.OidcService
 import org.pih.warehouse.core.User
@@ -27,7 +28,17 @@ import org.pih.warehouse.core.localization.MessageLocalizer
  */
 class OidcController {
 
-    static final String PENDING_LOGIN_SESSION_KEY = "oidcPendingLogin"
+    /** Session key of the logins started but not yet completed, keyed by their state */
+    static final String PENDING_LOGINS_SESSION_KEY = "oidcPendingLogins"
+
+    /** Session key of the ID token of the current user, used to log out at the provider */
+    static final String ID_TOKEN_SESSION_KEY = "oidcIdToken"
+
+    /** How long a user may take to sign in at the provider */
+    static final long PENDING_LOGIN_TIMEOUT_MILLIS = 10 * 60 * 1000L
+
+    /** At most this many logins may be pending in one session (e.g. several tabs) */
+    static final int MAX_PENDING_LOGINS = 5
 
     static allowedMethods = [login: "GET", callback: "GET"]
 
@@ -50,12 +61,12 @@ class OidcController {
 
         try {
             URI authorizationUri = oidcService.buildAuthorizationUri(callbackUri, state, nonce, codeVerifier)
-            session[PENDING_LOGIN_SESSION_KEY] = [
-                    state          : state.value,
+            addPendingLogin(state.value, [
                     nonce          : nonce.value,
                     codeVerifier   : codeVerifier.value,
                     browserTimezone: params.browserTimezone,
-            ]
+                    startedAt      : System.currentTimeMillis(),
+            ])
             redirect(url: authorizationUri.toString())
         } catch (Exception e) {
             log.error("Unable to start OIDC login with issuer ${oidcService.issuer}: ${e.message}", e)
@@ -69,13 +80,16 @@ class OidcController {
             return
         }
 
-        // Each login attempt may be completed only once
-        Map pendingLogin = session[PENDING_LOGIN_SESSION_KEY] as Map
-        session.removeAttribute(PENDING_LOGIN_SESSION_KEY)
-
-        if (!pendingLogin || !params.state || params.state != pendingLogin.state) {
-            log.warn "OIDC callback refused: missing or mismatched state"
+        // Each login can be completed only once. Other pending logins (e.g. in other tabs) stay valid.
+        Map pendingLogin = removePendingLogin(params.state as String)
+        if (!pendingLogin) {
+            log.warn "OIDC callback refused: unknown, expired or already used state"
             failLogin("auth.oidc.failed.message")
+            return
+        }
+        // Someone already logged in to this session (e.g. with a password in another tab)
+        if (session.user) {
+            redirect(controller: "dashboard", action: "index")
             return
         }
         if (params.error) {
@@ -89,14 +103,15 @@ class OidcController {
             return
         }
 
+        OidcIdentity identity
         User user
         try {
-            Map<String, Object> claims = oidcService.exchangeCode(
+            identity = oidcService.exchangeCode(
                     new AuthorizationCode(params.code as String),
                     callbackUri,
                     new CodeVerifier(pendingLogin.codeVerifier as String),
                     new Nonce(pendingLogin.nonce as String))
-            user = oidcService.findOrProvisionUser(claims)
+            user = oidcService.findOrProvisionUser(identity.claims)
         } catch (OidcLoginException e) {
             failLogin(e.messageCode, e.messageArgs)
             return
@@ -113,6 +128,7 @@ class OidcController {
         session.timezone = TimeZone.getTimeZone(timezone)
         session.user = user
         session.userName = user.username
+        session[ID_TOKEN_SESSION_KEY] = identity.idToken
         if (user.warehouse && user.rememberLastLocation) {
             session.warehouse = user.warehouse
         }
@@ -124,6 +140,33 @@ class OidcController {
             return
         }
         redirect(controller: "dashboard", action: "index")
+    }
+
+    private void addPendingLogin(String state, Map pendingLogin) {
+        Map<String, Map> pendingLogins = currentPendingLogins()
+        pendingLogins[state] = pendingLogin
+        // Forget the oldest logins if someone keeps clicking the button
+        while (pendingLogins.size() > MAX_PENDING_LOGINS) {
+            pendingLogins.remove(pendingLogins.keySet().first())
+        }
+        session[PENDING_LOGINS_SESSION_KEY] = pendingLogins
+    }
+
+    private Map removePendingLogin(String state) {
+        Map<String, Map> pendingLogins = currentPendingLogins()
+        Map pendingLogin = state ? pendingLogins.remove(state) : null
+        session[PENDING_LOGINS_SESSION_KEY] = pendingLogins
+        return pendingLogin
+    }
+
+    /**
+     * @return the pending logins of this session that have not expired, oldest first
+     */
+    private Map<String, Map> currentPendingLogins() {
+        long now = System.currentTimeMillis()
+        Map<String, Map> pendingLogins = new LinkedHashMap<String, Map>((session[PENDING_LOGINS_SESSION_KEY] ?: [:]) as Map)
+        pendingLogins.values().removeIf { Map pendingLogin -> now - (pendingLogin.startedAt as long) > PENDING_LOGIN_TIMEOUT_MILLIS }
+        return pendingLogins
     }
 
     private URI getCallbackUri() {

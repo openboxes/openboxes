@@ -43,13 +43,13 @@
 									<tr>
 										<td class="middle center">
 											<g:link controller="oidc" action="login" class="button big" elementId="oidcLoginButton">
-												${oidcService.buttonLabel ?: warehouse.message(code: 'auth.oidc.login.label')}
+												${oidcService.buttonLabel ?: g.message(code: 'auth.oidc.login.label')}
 											</g:link>
 										</td>
 									</tr>
 									<tr>
 										<td class="middle center">
-											<warehouse:message code="auth.oidc.or.label"/>
+											<g:message code="auth.oidc.or.label"/>
 										</td>
 									</tr>
 								</g:if>

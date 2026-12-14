@@ -15,7 +15,6 @@ import org.pih.warehouse.core.User
  * Runs OidcService's user lookup and provisioning against a real database,
  * where the unit tests only use GORM's in-memory store.
  */
-@Rollback
 class OidcServiceSpec extends IntegrationSpec {
 
     @Autowired
@@ -26,6 +25,7 @@ class OidcServiceSpec extends IntegrationSpec {
 
     void cleanup() {
         grailsApplication.config.openboxes.security.oidc.autoProvision.enabled = false
+        grailsApplication.config.openboxes.security.oidc.autoProvision.allowedDomains = ""
         grailsApplication.config.openboxes.security.oidc.autoProvision.defaultRoles = ""
     }
 
@@ -33,6 +33,7 @@ class OidcServiceSpec extends IntegrationSpec {
         return "oidc-${UUID.randomUUID().toString().take(8)}@Example.org"
     }
 
+    @Rollback
     void "findOrProvisionUser matches the user by email address, ignoring case"() {
         given:
         String email = randomEmail()
@@ -45,6 +46,7 @@ class OidcServiceSpec extends IntegrationSpec {
         oidcService.findOrProvisionUser([email: email.toUpperCase(), email_verified: true]).id == user.id
     }
 
+    @Rollback
     void "findOrProvisionUser saves an auto-provisioned user with the default roles"() {
         given:
         String email = randomEmail()
@@ -64,6 +66,35 @@ class OidcServiceSpec extends IntegrationSpec {
         saved.roles*.id == [browser.id]
     }
 
+    // Not @Rollback: the account must survive the service's own transaction, which ends with an exception
+    void "findOrProvisionUser keeps an inactive auto-provisioned user for an administrator to activate"() {
+        given:
+        String email = randomEmail()
+        grailsApplication.config.openboxes.security.oidc.autoProvision.enabled = true
+        grailsApplication.config.openboxes.security.oidc.autoProvision.defaultRoles = ""
+
+        when:
+        oidcService.findOrProvisionUser([email: email, email_verified: true, given_name: "Grace", family_name: "Hopper"])
+
+        then:
+        OidcLoginException e = thrown()
+        e.messageCode == "auth.accountRequestUnderReview.message"
+
+        and:
+        User.withNewTransaction {
+            User saved = User.findByUsername(email)
+            assert saved
+            assert saved.active == Boolean.FALSE
+            true
+        }
+
+        cleanup:
+        User.withNewTransaction {
+            User.findByUsername(email)?.delete(flush: true)
+        }
+    }
+
+    @Rollback
     void "findOrProvisionUser refuses an unknown user when auto-provisioning is disabled"() {
         when:
         oidcService.findOrProvisionUser([email: randomEmail(), email_verified: true])

@@ -12,6 +12,7 @@ package org.pih.warehouse.user
 import grails.core.GrailsApplication
 import grails.gorm.transactions.Transactional
 import grails.validation.ValidationException
+import org.pih.warehouse.auth.OidcService
 import org.pih.warehouse.auth.UserSignupEvent
 import org.pih.warehouse.core.MailService
 import org.pih.warehouse.core.User
@@ -24,6 +25,7 @@ class AuthController {
     GrailsApplication grailsApplication
     def recaptchaService
     def userAgentIdentService
+    OidcService oidcService
 
     static allowedMethods = [login: "GET", doLogin: "POST", logout: "GET"]
 
@@ -140,8 +142,17 @@ class AuthController {
             session.activeUserId = null
             redirect(controller: "dashboard", action: "index")
         } else {
+            // If the user signed in with single sign-on, end their session at the provider too
+            URI providerLogoutUri = oidcService.buildLogoutUri(
+                    session[OidcController.ID_TOKEN_SESSION_KEY] as String,
+                    new URI(createLink(controller: "auth", action: "login", absolute: true).toString()))
+
             flash.message = "${warehouse.message(code: 'auth.logoutSuccess.message')}"
             session.invalidate()
+            if (providerLogoutUri) {
+                redirect(url: providerLogoutUri.toString())
+                return
+            }
             redirect(action: 'login')
         }
     }

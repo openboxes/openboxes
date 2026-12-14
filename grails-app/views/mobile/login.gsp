@@ -22,10 +22,10 @@
                 <g:if test="${oidcService.enabled}">
                     <div class="d-grid gap-2 mb-3">
                         <g:link controller="oidc" action="login" class="btn btn-primary" elementId="oidcLoginButton">
-                            ${oidcService.buttonLabel ?: warehouse.message(code: 'auth.oidc.login.label')}
+                            ${oidcService.buttonLabel ?: g.message(code: 'auth.oidc.login.label')}
                         </g:link>
                     </div>
-                    <p class="text-center"><warehouse:message code="auth.oidc.or.label"/></p>
+                    <p class="text-center"><g:message code="auth.oidc.or.label"/></p>
                 </g:if>
                 <g:form controller="auth" action="handleLogin">
                     <div class="mb-3">
