@@ -3,15 +3,13 @@ import { useRef, useState } from 'react';
 import _ from 'lodash';
 import { z } from 'zod';
 
-import notification from 'components/Layout/notifications/notification';
-import NotificationType from 'consts/notificationTypes';
 import useInventoryValidation from 'hooks/cycleCount/useInventoryValidation';
 import useForceRender from 'hooks/useForceRender';
 import useTranslate from 'hooks/useTranslate';
 
 const useResolveStepValidation = ({ tableData }) => {
   const validationErrors = useRef({});
-  const [isRootCauseWarningSkipped, setIsRootCauseWarningSkipped] = useState(false);
+  const [hasMissingRootCauses, setHasMissingRootCauses] = useState(false);
   // isValid is null only at the beginning, after submitting
   const isValid = useRef(null);
   const translate = useTranslate();
@@ -103,39 +101,33 @@ const useResolveStepValidation = ({ tableData }) => {
     return isFormValid;
   };
 
-  const validateRootCauses = () => {
-    const cycleCountItems = _.flatten(
-      tableData.current.map((cycleCount) => cycleCount.cycleCountItems),
-    );
-    return cycleCountItems.reduce((acc, curr) => {
-      const recountDifference = curr.quantityRecounted - (curr.quantityOnHand || 0);
-      if (recountDifference !== 0
-        && !Number.isNaN(recountDifference)
-        && curr.quantityRecounted !== null
-        && !curr.rootCause) {
-        return [...acc, curr?.id];
-      }
+  const getAllCycleCountItems = () => _.flatten(
+    tableData.current.map((cycleCount) => cycleCount.cycleCountItems),
+  );
 
-      return acc;
-    }, []);
+  const hasRecountDiscrepancy = (row) => {
+    const recountDifference = row.quantityRecounted - (row.quantityOnHand || 0);
+    return recountDifference !== 0
+      && !Number.isNaN(recountDifference)
+      && row.quantityRecounted !== null;
+  };
+
+  const validateRootCauses = () => getAllCycleCountItems()
+    .filter((row) => hasRecountDiscrepancy(row) && !row.rootCause)
+    .map((row) => row?.id);
+
+  const isRootCauseRequired = (id) => {
+    const row = getAllCycleCountItems().find((item) => item.id === id);
+    return Boolean(row) && hasRecountDiscrepancy(row);
   };
 
   const shouldHaveRootCause = (id) => {
-    const selectedRootCause = _.flatten(
-      tableData.current.map((cycleCount) => cycleCount.cycleCountItems),
-    ).find((row) => row.id === id)?.rootCause;
-    const missingRootCauses = validateRootCauses();
-    return missingRootCauses.includes(id) && !selectedRootCause;
+    const row = getAllCycleCountItems().find((item) => item.id === id);
+    return Boolean(row) && hasRecountDiscrepancy(row) && !row.rootCause;
   };
 
-  const showEmptyRootCauseWarning = () => {
-    setIsRootCauseWarningSkipped(true);
-    notification(NotificationType.INFO)({
-      message: translate(
-        'react.cycleCount.popup.emptyRootCause.label',
-        'Are you sure you want to continue with empty root cause? Click next if you want to continue.',
-      ),
-    });
+  const refreshMissingRootCauses = () => {
+    setHasMissingRootCauses(validateRootCauses().length > 0);
   };
 
   const resetValidationState = () => {
@@ -148,9 +140,10 @@ const useResolveStepValidation = ({ tableData }) => {
     triggerValidation,
     validateRootCauses,
     shouldHaveRootCause,
-    showEmptyRootCauseWarning,
+    isRootCauseRequired,
     forceRerender,
-    isRootCauseWarningSkipped,
+    hasMissingRootCauses,
+    refreshMissingRootCauses,
     rowValidationSchema,
     rowsValidationSchema,
     resetValidationState,

@@ -38,6 +38,7 @@ const useResolveStepTable = ({
   triggerValidation,
   validationErrors,
   shouldHaveRootCause,
+  isRootCauseRequired,
   isStepEditable,
   tableData,
   productId,
@@ -151,16 +152,15 @@ const useResolveStepTable = ({
     return {};
   };
 
-  const getTooltipMessage = (error, warning, id) => {
+  const getTooltipMessage = (error, isRootCauseMissing, id) => {
     if (error) {
       return error;
     }
 
-    // Warning is applicable only for root cause field
-    if (warning && id === cycleCountColumn.ROOT_CAUSE) {
+    if (isRootCauseMissing && id === cycleCountColumn.ROOT_CAUSE) {
       return translate(
-        'react.cycleCount.rootCauseWarning.label',
-        'Specify result of investigation if applicable.',
+        'react.cycleCount.rootCauseRequired.label',
+        'A root cause is required for lines with a discrepancy.',
       );
     }
 
@@ -263,7 +263,9 @@ const useResolveStepTable = ({
       }
       const errorMessage = validationErrors?.[cycleCountId]?.errors?.[index]?.[columnPath]?._errors;
       const [error, setError] = useState(errorMessage);
-      const [warning, setWarning] = useState(error ? null : shouldHaveRootCause(original?.id));
+      const [isRootCauseMissing, setIsRootCauseMissing] = useState(
+        id === cycleCountColumn.ROOT_CAUSE && shouldHaveRootCause(original?.id),
+      );
       // If the value at the end of entering data is the same as it was initially,
       // we don't want to trigger rerender
       const isEdited = initialValue !== value;
@@ -380,8 +382,10 @@ const useResolveStepTable = ({
           cycleCountColumn.ROOT_CAUSE,
         ].includes(id)) {
           setError(null);
-          setWarning(null);
           triggerValidation();
+        }
+        if (id === cycleCountColumn.ROOT_CAUSE) {
+          setIsRootCauseMissing(!e && isRootCauseRequired(original.id));
         }
         return setValue(e?.target?.value ?? e);
       };
@@ -392,11 +396,21 @@ const useResolveStepTable = ({
         table.options.meta?.updateData(cycleCountId, original.id, id, value);
       }, [value]);
 
+      useEffect(() => {
+        if (id !== cycleCountColumn.ROOT_CAUSE) {
+          return undefined;
+        }
+        const refreshIsRootCauseMissing = () =>
+          setIsRootCauseMissing(shouldHaveRootCause(original.id));
+        events.on('refreshRecountDifference', refreshIsRootCauseMissing);
+        return () => events.off('refreshRecountDifference', refreshIsRootCauseMissing);
+      }, [events]);
+
       // Table consists of text fields, one numerical field for quantity recounted,
       // select field for bin locations and root cause and one date picker for the expiration date.
       const type = getFieldType(columnPath);
       const Component = getFieldComponent(columnPath);
-      const tooltipContent = getTooltipMessage(errorMessage, warning, columnPath);
+      const tooltipContent = getTooltipMessage(errorMessage, isRootCauseMissing, columnPath);
       const fieldProps = getFieldProps(columnPath, tooltipContent, value, isFieldDisabled);
 
       // Columns allowed for focus in new rows
@@ -479,8 +493,8 @@ const useResolveStepTable = ({
             onBlur={onBlur}
             className={`${isAutoWidth ? 'w-auto' : 'w-75'} m-1 hide-arrows ${error && 'border border-danger input-has-error'}`}
             showErrorBorder={error}
+            hasErrors={isRootCauseMissing}
             hideErrorMessageWrapper
-            warning={tooltipContent && warning}
             onKeyDown={(e) => handleArrowNavigation(e)}
             focusProps={{
               fieldIndex: index,
@@ -491,10 +505,10 @@ const useResolveStepTable = ({
             onWheel={(event) => event.currentTarget.blur()}
             {...fieldProps}
           />
-          {(error || warning) && tooltipContent && (
+          {(error || isRootCauseMissing) && tooltipContent && (
             <CustomTooltip
               content={tooltipContent}
-              className={`tooltip-icon tooltip-icon--${error ? 'error' : 'warning'}`}
+              className="tooltip-icon tooltip-icon--error"
               icon={RiErrorWarningLine}
             />
           )}
