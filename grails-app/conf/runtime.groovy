@@ -94,7 +94,7 @@ openboxes.client.autosave.maxRetryDelay = 40000
 openboxes.client.autoRefresh.interval = 30000
 
 // Requisition statuses list selected by default on the Outbound Movement List, e.g. ["PICKING"] (or defaultRequisitionStatuses: [PICKING] in openboxes.yml)
-openboxes.client.outbound.defaultRequisitionStatuses = ["PICKING"]
+openboxes.client.outbound.defaultRequisitionStatuses = []
 
 // Backdata configuration (OBPIH-6332)
 openboxes.dashboard.backdatedShipments.daysOffset = 1
