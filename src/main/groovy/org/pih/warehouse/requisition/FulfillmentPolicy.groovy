@@ -9,11 +9,18 @@
  **/
 package org.pih.warehouse.requisition
 
+import org.pih.warehouse.core.ConfigService
+
 /**
  * When a picked order can leave the facility or be handed to the customer.
  */
 enum FulfillmentPolicy {
     AS_READY,
     WHEN_LINE_COMPLETE,
-    WHEN_REQUISITION_COMPLETE
+    WHEN_REQUISITION_COMPLETE,
+    NONE
+
+    static FulfillmentPolicy getDefault() {
+        return ConfigService.getStaticProperty("openboxes.requisition.fulfillmentPolicy.default", FulfillmentPolicy) ?: NONE
+    }
 }

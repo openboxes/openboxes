@@ -179,10 +179,11 @@ class SelectOptionsApiController {
     }
 
     def fulfillmentPolicyOptions() {
-        // WHEN_LINE_COMPLETE is left out on purpose, nothing in the system sets it yet, so it would never match
         List fulfillmentPolicies = [
                 FulfillmentPolicy.WHEN_REQUISITION_COMPLETE,
+                // FulfillmentPolicy.WHEN_LINE_COMPLETE - left out on purpose, nothing in the system sets it yet
                 FulfillmentPolicy.AS_READY,
+                FulfillmentPolicy.NONE,
         ].collect {
             [id: it.name(), value: it.name(), label: g.message(code: "enum.FulfillmentPolicy.${it.name()}.option", default: it.name())]
         }

@@ -18,6 +18,7 @@ import org.pih.warehouse.api.StockMovement
 import org.pih.warehouse.core.history.HistoryContext
 import org.pih.warehouse.core.history.HistoryItem
 import org.pih.warehouse.outbound.OutboundHistoryProvider
+import org.pih.warehouse.requisition.FulfillmentPolicy
 import org.pih.warehouse.requisition.PriorityLevel
 import org.pih.warehouse.requisition.RequisitionSourceType
 import org.pih.warehouse.requisition.RequisitionStatus
@@ -112,7 +113,13 @@ class OutboundStockMovementService {
             }
             if (stockMovement.fulfillmentPolicies) {
                 requisition {
-                    'in'("fulfillmentPolicy", stockMovement.fulfillmentPolicies)
+                    or {
+                        'in'("fulfillmentPolicy", stockMovement.fulfillmentPolicies)
+                        // Missing fulfillment policy is treated as the configured default
+                        if (stockMovement.fulfillmentPolicies.contains(FulfillmentPolicy.getDefault())) {
+                            isNull("fulfillmentPolicy")
+                        }
+                    }
                 }
             }
             if (stockMovement.createdBy) {

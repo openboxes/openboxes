@@ -98,7 +98,8 @@ const useOutboundFilters = (sourceType) => {
     const isEnteringPage = !filtersInitialized && !hasQueryFilters;
     if (sourceType !== 'ELECTRONIC' && isEnteringPage && outboundDefaultRequisitionStatuses?.length) {
       defaultValues.requisitionStatusCode = outboundDefaultRequisitionStatuses.map((status) =>
-        requisitionStatuses.find(({ value }) => value === status) ?? { id: status, value: status });
+        requisitionStatuses.find(({ value }) => value === status)
+          ?? { id: status, value: status, label: status });
     }
     // IF VALUE IS IN A SEARCH QUERY SET DEFAULT VALUES
     if (queryProps.requisitionStatusCode) {
@@ -117,7 +118,7 @@ const useOutboundFilters = (sourceType) => {
         ? currentUser
         : await fetchUserById(queryProps.requestedBy);
     }
-    if (queryProps.picker) {
+    if (sourceType !== 'ELECTRONIC' && queryProps.picker) {
       defaultValues.picker = queryProps.picker === currentUser.id
         ? currentUser
         : await fetchUserById(queryProps.picker);
