@@ -400,6 +400,33 @@ openboxes:
         additionalQuestions:
             enabled: false
 
+    # Single sign-on with an OpenID Connect provider (Keycloak, Microsoft Entra ID, Google, Okta, ...)
+    # See docs/admin-guide/configuration/single-sign-on.md
+    security:
+        oidc:
+            enabled: false
+            # e.g. https://keycloak.example.org/realms/openboxes
+            issuer: ""
+            clientId: ""
+            # Leave empty for a public client (PKCE only)
+            clientSecret: ""
+            scope: "openid email profile"
+            # Defaults to {grails.serverURL}/oidc/callback; set it when OpenBoxes runs behind a proxy
+            redirectUri: ""
+            # Defaults to "Sign in with single sign-on"
+            buttonLabel: ""
+            # Refuse logins whose email address the provider has not verified
+            requireVerifiedEmail: true
+            idTokenSigningAlgorithm: "RS256"
+            connectTimeout: 5000
+            readTimeout: 5000
+            autoProvision:
+                # Create an account on first login when no user has the provider's email address
+                enabled: false
+                # Comma-separated role types, e.g. "ROLE_BROWSER". With none, new accounts
+                # stay inactive until an administrator activates them.
+                defaultRoles: ""
+
     # UserVoice widget
     uservoice:
         widget:

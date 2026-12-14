@@ -8,6 +8,7 @@
     <script src="${resource(dir:'js/', file:'requisition.js')}" type="text/javascript" ></script>
 	<style>
 		input, button { width: 100%; font-size: 2em; text-align: center; padding: 10px; }
+		#oidcLoginButton { display: block; box-sizing: border-box; width: 100%; font-size: 2em; text-align: center; padding: 10px; }
 	</style>
 </head>
 <body>
@@ -37,6 +38,21 @@
 
 						<table>
 							<tbody>
+								<g:set var="oidcService" bean="oidcService"/>
+								<g:if test="${oidcService.enabled}">
+									<tr>
+										<td class="middle center">
+											<g:link controller="oidc" action="login" class="button big" elementId="oidcLoginButton">
+												${oidcService.buttonLabel ?: warehouse.message(code: 'auth.oidc.login.label')}
+											</g:link>
+										</td>
+									</tr>
+									<tr>
+										<td class="middle center">
+											<warehouse:message code="auth.oidc.or.label"/>
+										</td>
+									</tr>
+								</g:if>
 								<tr>
 									<td class="left middle ${hasErrors(bean: userInstance, field: 'username', 'errors')}">
 										<g:textField class="text" id="username" name="username" value="${userInstance?.username?:params.username}" />
@@ -76,6 +92,10 @@
 
 			var timezone = jzTimezoneDetector.determine_timezone().timezone; // Now you have an instance of the TimeZone object.
 			$("#browserTimezone").val(timezone.olson_tz); // Set the user timezone offset as a hidden input
+			// Pass the browser timezone along with single sign-on too
+			$("#oidcLoginButton").attr("href", function(i, href) {
+				return href + "?browserTimezone=" + encodeURIComponent(timezone.olson_tz);
+			});
             $("#username").watermark("${warehouse.message(code:'login.username.label')}");
 		    $("#password").watermark("${warehouse.message(code:'login.password.label')}");
 			$("#username").focus();
