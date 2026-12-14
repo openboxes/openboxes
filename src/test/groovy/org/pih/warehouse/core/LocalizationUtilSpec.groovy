@@ -34,4 +34,17 @@ class LocalizationUtilSpec extends Specification implements GrailsUnitTest {
         ['en', 'ach', 'fr', 'es_MX']       | 'ach'             | false   || ['en', 'ach', 'fr', 'es_MX']
         ['en', 'fr']                       | 'ach'             | false   || ['en', 'fr']
     }
+
+    void 'reading supported locale codes returns a copy so callers cannot mutate the configured list'() {
+        given: 'a configured locale list and in-context localization disabled'
+        grailsApplication.config.openboxes.locale.supportedLocales = ['en', 'fr']
+        grailsApplication.config.openboxes.crowdin.inContextLocalization.enabled = false
+
+        when: 'a caller mutates the list that was returned'
+        List<String> codes = LocalizationUtil.supportedLocaleCodes
+        codes << 'ach'
+
+        then: 'the configured translation resources are left untouched'
+        assert grailsApplication.config.openboxes.locale.supportedLocales == ['en', 'fr']
+    }
 }
