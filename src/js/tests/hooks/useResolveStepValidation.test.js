@@ -2,6 +2,9 @@ import { act, renderHook } from '@testing-library/react-hooks';
 
 import useResolveStepValidation from 'hooks/cycleCount/useResolveStepValidation';
 
+jest.mock('react-redux', () => ({
+  useSelector: jest.fn(),
+}));
 jest.mock('hooks/useTranslate', () => () => (id, defaultMessage) => defaultMessage);
 
 const rootCause = { id: 'DAMAGED', value: 'DAMAGED', label: 'Damaged' };
