@@ -22,7 +22,7 @@ import org.hibernate.sql.JoinType
 
 import org.pih.warehouse.auth.AuthService
 import org.pih.warehouse.sort.SortParamList
-import org.pih.warehouse.sort.SortUtil
+import org.pih.warehouse.sort.Sorter
 import org.pih.warehouse.api.StockMovementDirection
 import org.pih.warehouse.importer.ImportDataCommand
 import org.pih.warehouse.importer.LocationImportDataService
@@ -35,6 +35,7 @@ class LocationService {
     GrailsApplication grailsApplication
     UserService userService
     LocationImportDataService locationImportDataService
+    Sorter sorter
 
     Location findInternalLocation(Location parentLocation, String[] names) {
         return Location.createCriteria().get {
@@ -456,7 +457,7 @@ class LocationService {
             return locations.sort { a, b -> a.sortOrder <=> b.sortOrder ?: a.name <=> b.name }
         }
 
-        return SortUtil.sort(locations, sortParams)
+        return sorter.sort(locations, sortParams)
     }
 
     List getPutawayLocations(Location parentLocation) {

@@ -18,10 +18,6 @@ class ProductSupplierFilterCommand implements ListRequest<ProductSupplier, Produ
 
     String searchTerm
 
-    String sort
-
-    String order
-
     static constraints = {
         product nullable: true
         supplier nullable: true
@@ -30,8 +26,6 @@ class ProductSupplierFilterCommand implements ListRequest<ProductSupplier, Produ
         createdTo nullable: true
         includeInactive nullable: true
         searchTerm nullable: true
-        sort nullable: true
-        order nullable: true
     }
 
     @Override

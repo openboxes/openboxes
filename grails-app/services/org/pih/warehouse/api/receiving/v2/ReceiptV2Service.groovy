@@ -57,7 +57,7 @@ import org.pih.warehouse.shipping.ShipmentService
 import org.pih.warehouse.shipping.ShipmentStatusCode
 import org.pih.warehouse.shipping.ShipmentStatusTransitionEvent
 import org.pih.warehouse.sort.SortParam
-import org.pih.warehouse.sort.SortUtil
+import org.pih.warehouse.sort.Sorter
 
 @Transactional(readOnly = true)
 class ReceiptV2Service {
@@ -73,6 +73,7 @@ class ReceiptV2Service {
     ShipmentService shipmentService
     ReceiptTransactionManager receiptTransactionManager
     GrailsApplication grailsApplication
+    Sorter sorter
 
     @Transactional
     ReceiptDto startReceipt(String shipmentId) {
@@ -552,7 +553,7 @@ class ReceiptV2Service {
         } as List<ReceiptItem>
     }
 
-    private static List<ShipmentItem> findShipmentItems(Shipment shipment, ShipmentReceivingSummaryCommand command) {
+    private List<ShipmentItem> findShipmentItems(Shipment shipment, ShipmentReceivingSummaryCommand command) {
         // The client only ever sends a single sort field, so we take the first entry from the
         // SortParamList and ignore the rest.
         SortParam sortParam = command.sort?.get(0)
@@ -599,31 +600,31 @@ class ReceiptV2Service {
         return shipmentItem.container?.parentContainer ? shipmentItem.container : null
     }
 
-    private static void applySortOrder(SortParam sortParam, Criteria criteria) {
+    private void applySortOrder(SortParam sortParam, Criteria criteria) {
         switch (sortParam.fieldName) {
             case "productCode":
-                criteria.addOrder(SortUtil.getSortOrderForCriteria(sortParam, "p.productCode"))
+                criteria.order(sorter.getOrder(sortParam, "p.productCode"))
                 break
             case "product":
-                criteria.addOrder(SortUtil.getSortOrderForCriteria(sortParam, "p.name"))
+                criteria.order(sorter.getOrder(sortParam, "p.name"))
                 break
             case "lotNumber":
-                criteria.addOrder(SortUtil.getSortOrderForCriteria(sortParam, "ii.lotNumber"))
+                criteria.order(sorter.getOrder(sortParam, "ii.lotNumber"))
                 break
             case "expirationDate":
-                criteria.addOrder(SortUtil.getSortOrderForCriteria(sortParam, "ii.expirationDate"))
+                criteria.order(sorter.getOrder(sortParam, "ii.expirationDate"))
                 break
             case "recipient":
-                criteria.addOrder(SortUtil.getSortOrderForCriteria(sortParam, "r.lastName"))
-                criteria.addOrder(SortUtil.getSortOrderForCriteria(sortParam, "r.firstName"))
+                criteria.order(sorter.getOrder(sortParam, "r.lastName"))
+                criteria.order(sorter.getOrder(sortParam, "r.firstName"))
                 break
             case "quantityShipped":
-                criteria.addOrder(SortUtil.getSortOrderForCriteria(sortParam, "quantity"))
+                criteria.order(sorter.getOrder(sortParam, "quantity"))
                 break
             case "supplierCode":
                 criteria.createAlias("orderItems", "oi", JoinType.INNER_JOIN)
                 criteria.createAlias("oi.productSupplier", "ps", JoinType.LEFT_OUTER_JOIN)
-                criteria.addOrder(SortUtil.getSortOrderForCriteria(sortParam, "ps.supplierCode"))
+                criteria.order(sorter.getOrder(sortParam, "ps.supplierCode"))
                 break
             default:
                 break

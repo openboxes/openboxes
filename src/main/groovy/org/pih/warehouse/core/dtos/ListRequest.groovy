@@ -8,9 +8,7 @@ import org.pih.warehouse.core.validation.ObjectValidatable
  *
  * @param <E> The domain entity getting paginated
  * @param <R> The response DTO representation of the Entity being paginated
- *
- * TODO: Add a "Filters" and "Sorts" like we have for "Paginates"
  */
-trait ListRequest<E, R> implements Paginates<R>, ObjectValidatable {
+trait ListRequest<E, R> implements Paginates<R>, Sorts, ObjectValidatable {
 
 }
