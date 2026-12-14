@@ -13,6 +13,7 @@ import org.pih.warehouse.core.Organization
 import org.pih.warehouse.core.Person
 import org.pih.warehouse.core.ProductPrice
 import org.pih.warehouse.core.UnitOfMeasure
+import org.pih.warehouse.core.UpdateUnitPriceMethodCode
 import org.pih.warehouse.core.User
 import org.pih.warehouse.core.UserService
 import org.pih.warehouse.core.session.SessionManager
@@ -464,4 +465,20 @@ class OrderServiceSpec extends Specification implements DataTest, ServiceUnitTes
         existingPackage.productPrice.price == 10.0
         ProductPackage.count() == 1
     }
+
+    void 'updateProductUnitPrice should not fail when the order item has no unit price'() {
+        given: 'the update-unit-price feature is enabled with the last-purchase-price method'
+        grailsApplication.config.openboxes.purchasing.updateUnitPrice.enabled = true
+        grailsApplication.config.openboxes.purchasing.updateUnitPrice.method = UpdateUnitPriceMethodCode.LAST_PURCHASE_PRICE
+
+        and: 'an order item that has no unit price'
+        OrderItem orderItem = new OrderItem(quantity: 1)
+
+        expect: 'the null price is skipped rather than throwing a NullPointerException'
+        service.updateProductUnitPrice(orderItem)
+
+        cleanup:
+        grailsApplication.config.openboxes.purchasing.updateUnitPrice.enabled = false
+    }
+
 }
