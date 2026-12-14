@@ -31,6 +31,8 @@ grails:
             - ~/.grails/openboxes-config.groovy
             - ~/.grails/openboxes.yml
     plugin:
+        console:
+            enabled: true  # https://github.com/grails-plugins/grails-web-console#security
         # Grails Liquibase database migration support (grails-data-hibernate5-dbmigration on Grails 7).
         # Automatic migrations are disabled by default. We run them manually in BootStrap.groovy
         databasemigration:
