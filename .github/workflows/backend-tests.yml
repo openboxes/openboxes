@@ -22,11 +22,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: 8
           distribution: temurin
           cache: gradle
+          problem-matcher: true
 
       # Run all tests against each of the databases defined in the above matrix. We could split the integration
       # tests into a separate job and run the matrix only on that job (because unit tests don't care about the
