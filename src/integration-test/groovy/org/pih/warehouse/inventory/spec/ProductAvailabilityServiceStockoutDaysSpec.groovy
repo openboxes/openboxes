@@ -74,6 +74,36 @@ class ProductAvailabilityServiceStockoutDaysSpec extends IntegrationSpec {
         sessionFactory.currentSession.flush()
     }
 
+
+    void 'tied product and item counts before the period preserve opening stock'() {
+        given:
+        insertTransaction(PRODUCT_INVENTORY, day(5), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 0),
+        ], day(5))
+        insertTransaction(INVENTORY, day(5), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 5),
+        ], day(5))
+
+        expect:
+        assert stockoutDays() == [A: 0]
+    }
+
+    void 'tied product and item counts during the period preserve item stock'() {
+        given:
+        insertTransaction(CREDIT, day(1), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 5),
+        ])
+        insertTransaction(PRODUCT_INVENTORY, day(12), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 0),
+        ], day(12))
+        insertTransaction(INVENTORY, day(12), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 5),
+        ], day(12))
+
+        expect:
+        assert stockoutDays() == [A: 0]
+    }
+
     void 'returns nothing when there is no transaction history'() {
         expect:
         assert stockoutDays() == [:]
