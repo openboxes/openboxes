@@ -323,6 +323,42 @@ class ProductAvailabilityService {
         def batchSize = Holders.config.openboxes.inventorySnapshot.batchSize ?: 1000
         def startTime = System.currentTimeMillis()
 
+        // Exclude invalid legacy lots before adding SQL statements to a batch.
+        // InventoryItem validation can be bypassed by legacy SQL imports.
+        List validBinLocations = []
+        List invalidBinLocations = []
+
+        binLocations.each { Map entry ->
+            String lotNumber = entry?.inventoryItem?.lotNumber
+            if (lotNumber && lotNumber.length() > Constants.LOT_NUMBER_MAX_LENGTH) {
+                invalidBinLocations << entry
+                log.error "Skipping product availability record: " +
+                        "product=${entry?.product?.productCode}, " +
+                        "inventoryItem=${entry?.inventoryItem?.id}, " +
+                        "lotLength=${lotNumber.length()}"
+            } else {
+                validBinLocations << entry
+            }
+        }
+
+        if (invalidBinLocations) {
+            String message = "Skipped ${invalidBinLocations.size()} invalid " +
+                    "product availability records for location ${location?.id}"
+            log.error message
+            grailsApplication.mainContext.publishEvent(
+                    new ApplicationExceptionEvent(
+                            new IllegalArgumentException(message), location
+                    )
+            )
+        }
+
+        // Do not delete existing availability if replacement rows are invalid.
+        if (forceRefresh && invalidBinLocations) {
+            log.error "Aborting forced product availability refresh for " +
+                    "location=${location?.id}: invalid replacement records"
+            return false
+        }
+
         try {
             Sql sql = new Sql(dataSource)
 
@@ -342,7 +378,7 @@ class ProductAvailabilityService {
                                     "and product_id = IFNULL(%s, product_id);", productId)
                     stmt.addBatch(forceRefreshStatement)
                 }
-                binLocations.eachWithIndex { Map binLocationEntry, index ->
+                validBinLocations.eachWithIndex { Map binLocationEntry, index ->
                     String insertStatement = generateInsertStatement(location, binLocationEntry)
                     stmt.addBatch(insertStatement)
                 }
@@ -356,7 +392,7 @@ class ProductAvailabilityService {
             return false
         }
 
-        return true
+        return invalidBinLocations.isEmpty()
     }
 
     String generateInsertStatement(Location location, Map entry) {
