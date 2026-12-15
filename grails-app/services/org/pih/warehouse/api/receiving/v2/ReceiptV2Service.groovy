@@ -73,7 +73,7 @@ class ReceiptV2Service {
     ShipmentService shipmentService
     ReceiptTransactionManager receiptTransactionManager
     GrailsApplication grailsApplication
-    Sorter sorter
+    Sorter sorter = new Sorter()
 
     @Transactional
     ReceiptDto startReceipt(String shipmentId) {
@@ -603,28 +603,28 @@ class ReceiptV2Service {
     private void applySortOrder(SortParam sortParam, Criteria criteria) {
         switch (sortParam.fieldName) {
             case "productCode":
-                criteria.order(sorter.getOrder(sortParam, "p.productCode"))
+                criteria.addOrder(sorter.getOrder(sortParam, "p.productCode"))
                 break
             case "product":
-                criteria.order(sorter.getOrder(sortParam, "p.name"))
+                criteria.addOrder(sorter.getOrder(sortParam, "p.name"))
                 break
             case "lotNumber":
-                criteria.order(sorter.getOrder(sortParam, "ii.lotNumber"))
+                criteria.addOrder(sorter.getOrder(sortParam, "ii.lotNumber"))
                 break
             case "expirationDate":
-                criteria.order(sorter.getOrder(sortParam, "ii.expirationDate"))
+                criteria.addOrder(sorter.getOrder(sortParam, "ii.expirationDate"))
                 break
             case "recipient":
-                criteria.order(sorter.getOrder(sortParam, "r.lastName"))
-                criteria.order(sorter.getOrder(sortParam, "r.firstName"))
+                criteria.addOrder(sorter.getOrder(sortParam, "r.lastName"))
+                criteria.addOrder(sorter.getOrder(sortParam, "r.firstName"))
                 break
             case "quantityShipped":
-                criteria.order(sorter.getOrder(sortParam, "quantity"))
+                criteria.addOrder(sorter.getOrder(sortParam, "quantity"))
                 break
             case "supplierCode":
                 criteria.createAlias("orderItems", "oi", JoinType.INNER_JOIN)
                 criteria.createAlias("oi.productSupplier", "ps", JoinType.LEFT_OUTER_JOIN)
-                criteria.order(sorter.getOrder(sortParam, "ps.supplierCode"))
+                criteria.addOrder(sorter.getOrder(sortParam, "ps.supplierCode"))
                 break
             default:
                 break

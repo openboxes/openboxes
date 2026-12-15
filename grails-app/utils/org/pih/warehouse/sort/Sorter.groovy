@@ -3,12 +3,10 @@ package org.pih.warehouse.sort
 import org.apache.commons.lang.StringUtils
 import org.hibernate.criterion.Order
 import org.springframework.beans.BeanUtils
-import org.springframework.stereotype.Component
 
 /**
  * Methods for sorting a dataset via use of {@link SortParam}.
  */
-@Component
 class Sorter {
 
     /**

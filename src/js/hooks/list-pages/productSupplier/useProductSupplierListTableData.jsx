@@ -17,6 +17,10 @@ const useProductSupplierListTableData = (filterParams) => {
     state,
     sortingParams,
   }) => {
+    // The API expects descending sorts to be prefixed with '-' (ex: "sort=-dateCreated")
+    // instead of being given a separate "order" param.
+    const { sort, order } = sortingParams ?? {};
+    const sortParam = sort && order === 'desc' ? `-${sort}` : sort;
     const {
       product,
       supplier,
@@ -25,7 +29,7 @@ const useProductSupplierListTableData = (filterParams) => {
     return _.omitBy({
       offset: `${offset}`,
       max: `${state.pageSize}`,
-      ...sortingParams,
+      sort: sortParam,
       ...filterParams,
       product: product?.id,
       supplier: supplier?.id,

@@ -19,6 +19,21 @@ class SortParamListValueConverterSpec extends Specification {
         input << ['', [''] as String[], []]
     }
 
+    void 'convert should ignore descending chars that have no field name: #input'() {
+        when:
+        SortParamList sortParams = (SortParamList) converter.convert(input)
+
+        then:
+        assert sortParams.sortParams*.fieldName == expectedFieldNames
+
+        where:
+        input                    || expectedFieldNames
+        '-'                      || []
+        ' - '                    || []
+        '-,a'                    || ['a']
+        ['-', '-b'] as String[]  || ['b']
+    }
+
     void 'convert should bind a comma separated string to a list of sort params'() {
         when:
         List<SortParam> sortParams = ((SortParamList) converter.convert("-sortOrder,name")).sortParams

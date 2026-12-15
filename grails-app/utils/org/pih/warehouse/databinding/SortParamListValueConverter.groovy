@@ -51,15 +51,16 @@ class SortParamListValueConverter extends StringListValueConverter<SortParamList
             return null
         }
 
-        // Only check the descending character if it is at the start. "-x" means x descending. "y-x" means
-        // the field named "y-x" ascending.
+        // Only check the descending character if it is at the start. "-x" means x descending.
+        // "y-x" means the field named "y-x" ascending.
         String fieldName = paramTrimmed
         boolean ascending = true
         if (paramTrimmed.startsWith(DESCENDING_CHAR)) {
-            fieldName = fieldName.substring(1)
+            fieldName = fieldName.substring(1).trim()
             ascending = false
         }
 
-        return new SortParam(fieldName, ascending)
+        // A lone descending char (ex: "?sort=-") is ignored.
+        return StringUtils.isBlank(fieldName) ? null : new SortParam(fieldName, ascending)
     }
 }

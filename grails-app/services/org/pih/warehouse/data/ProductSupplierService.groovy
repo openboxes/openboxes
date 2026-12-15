@@ -55,7 +55,7 @@ class ProductSupplierService {
     ProductPackageService productPackageService
     ProductSupplierPreferenceService productSupplierPreferenceService
     DataService dataService
-    Sorter sorter
+    Sorter sorter = new Sorter()
 
     List<ProductSupplier> getProductSuppliers(ProductSupplierFilterCommand command, boolean forExport = false) {
         if (command.hasErrors()) {

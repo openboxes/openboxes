@@ -35,7 +35,7 @@ class LocationService {
     GrailsApplication grailsApplication
     UserService userService
     LocationImportDataService locationImportDataService
-    Sorter sorter
+    Sorter sorter = new Sorter()
 
     Location findInternalLocation(Location parentLocation, String[] names) {
         return Location.createCriteria().get {
