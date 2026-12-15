@@ -152,7 +152,7 @@ class PickTask {
                 lastUpdated     : lastUpdated,
                 hasStockIssue   : hasStockIssue,
                 comments        : requisition?.comments?.toSorted { it.dateCreated } ?: [],
-                fulfillmentPolicy: requisition?.fulfillmentPolicy?.name(),
+                fulfillmentPolicy: requisition?.effectiveFulfillmentPolicy?.name(),
                 handlingRequirements: [
                         holdUntilComplete  : requisition?.effectiveFulfillmentPolicy == FulfillmentPolicy.WHEN_REQUISITION_COMPLETE,
                         coldChain          : product?.coldChain ?: false,
