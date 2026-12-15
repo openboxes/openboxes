@@ -17,7 +17,6 @@ import org.hibernate.ObjectNotFoundException
 import org.hibernate.criterion.CriteriaSpecification
 import org.hibernate.criterion.Criterion
 import org.hibernate.criterion.DetachedCriteria
-import org.hibernate.criterion.Order
 import org.hibernate.criterion.Projections
 import org.hibernate.criterion.Restrictions
 import org.hibernate.criterion.Subqueries
@@ -30,7 +29,6 @@ import org.pih.warehouse.core.RatingTypeCode
 import org.pih.warehouse.core.UnitOfMeasure
 import org.pih.warehouse.product.Product
 import org.pih.warehouse.product.ProductPackage
-import org.pih.warehouse.product.ProductPackageDataService
 import org.pih.warehouse.product.ProductPackageService
 import org.pih.warehouse.product.ProductSupplier
 import org.pih.warehouse.product.ProductSupplierDataService
@@ -40,6 +38,9 @@ import org.pih.warehouse.product.ProductSupplierDetailsCommand
 import org.pih.warehouse.product.ProductSupplierImportCommand
 import org.pih.warehouse.product.ProductSupplierPreference
 import org.pih.warehouse.product.ProductSupplierPreferenceService
+import org.pih.warehouse.sort.SortParam
+import org.pih.warehouse.sort.SortParamList
+import org.pih.warehouse.sort.Sorter
 
 @Transactional
 class ProductSupplierService {
@@ -54,6 +55,7 @@ class ProductSupplierService {
     ProductPackageService productPackageService
     ProductSupplierPreferenceService productSupplierPreferenceService
     DataService dataService
+    Sorter sorter = new Sorter()
 
     List<ProductSupplier> getProductSuppliers(ProductSupplierFilterCommand command, boolean forExport = false) {
         if (command.hasErrors()) {
@@ -121,60 +123,48 @@ class ProductSupplierService {
             if (command.createdTo) {
                 lte("dateCreated", command.createdTo)
             }
-            if (command.sort) {
-                String orderDirection = command.order ?: "asc"
-                getSortOrder(command.sort, orderDirection, delegate, usedAliases)
+            if (command.sortable) {
+                getSortOrder(command.sort, delegate, usedAliases)
             }
             setResultTransformer(CriteriaSpecification.DISTINCT_ROOT_ENTITY)
         }
     }
 
-    private static void getSortOrder(String sort, String orderDirection, Criteria criteria, Set<String> usedAliases) {
-        switch (sort) {
+    private void getSortOrder(SortParamList sortParams, Criteria criteria, Set<String> usedAliases) {
+        // We currently only support sorting by a single field
+        SortParam sortParam = sortParams.sortParams[0]
+        switch (sortParam.fieldName) {
             case "product.productCode":
                 if (!usedAliases.contains("product")) {
                     criteria.createAlias("product", "p", JoinType.LEFT_OUTER_JOIN)
                     usedAliases.add("product")
                 }
-                criteria.addOrder(getOrderDirection("p.productCode", orderDirection))
+                criteria.addOrder(sorter.getOrder(sortParam, "p.productCode"))
                 break
             case "product.name":
                 if (!usedAliases.contains("product")) {
                     criteria.createAlias("product", "p", JoinType.LEFT_OUTER_JOIN)
                     usedAliases.add("product")
                 }
-                criteria.addOrder(getOrderDirection("p.name", orderDirection))
-                break
-            case "code":
-                criteria.addOrder(getOrderDirection("code", orderDirection))
+                criteria.addOrder(sorter.getOrder(sortParam, "p.name"))
                 break
             case "supplier.displayName":
                 if (!usedAliases.contains("supplier")) {
                     criteria.createAlias("supplier", "s", JoinType.LEFT_OUTER_JOIN)
                     usedAliases.add("supplier")
                 }
-                criteria.addOrder(getOrderDirection("s.name", orderDirection))
+                criteria.addOrder(sorter.getOrder(sortParam, "s.name"))
                 break
+            case "code":
             case "dateCreated":
-                criteria.addOrder(getOrderDirection("dateCreated", orderDirection))
-                break
             case "active":
-                criteria.addOrder(getOrderDirection("active", orderDirection))
-                break
             case "name":
-                criteria.addOrder(getOrderDirection("name", orderDirection))
+                criteria.addOrder(sorter.getOrder(sortParam))
                 break
             default:
                 break
 
         }
-    }
-
-    private static Order getOrderDirection(String sort, String order) {
-        if (order == "desc") {
-            return Order.desc(sort)
-        }
-        return Order.asc(sort)
     }
 
     private static Criterion getPreferenceTypeCriteria(List<String> preferenceTypes) {
