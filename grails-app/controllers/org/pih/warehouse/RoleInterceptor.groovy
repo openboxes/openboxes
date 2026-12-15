@@ -61,7 +61,7 @@ class RoleInterceptor {
 
     def static superuserControllers = []
     def static superuserActions = [
-        'console'                   : ['index', 'execute'],
+        'console'                   : ['*'],
         'inventory'                 : ['createInboundTransfer', 'createConsumed', 'editTransaction', 'deleteTransaction', 'saveTransaction'],
         'inventoryItem'             : ['adjustStock', 'transferStock'],
         'productCatalog'            : ['create', 'importProductCatalog'],

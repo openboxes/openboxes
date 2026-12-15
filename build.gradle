@@ -25,7 +25,8 @@
  *   grails-pretty-time            -> PrettyTimeTagLib + ocpsoft prettytime lib
  *   external-config               -> Grails 7 core loads grails.config.locations
  *   gpars + async usage           -> GparsService on java.util.concurrent
- *   quartz-monitor, console, views-json, joda-time plugin, code-coverage,
+ *   console                       -> org.grails.plugins:grails-web-console:7.1.0 (renamed Grails 7 successor)
+ *   quartz-monitor, views-json, joda-time plugin, code-coverage,
  *   grails-test-mixins -> dropped
  * ---------------------------------------------------------------------------
  */
@@ -219,6 +220,7 @@ dependencies {
     implementation 'org.apache.grails:grails-cache'                        // grails.plugin.cache.Cacheable
     implementation 'org.apache.grails:grails-data-hibernate5-dbmigration'  // was database-migration; Liquibase 4.27
     implementation 'io.github.gpc:rendering:7.0.3'  // Grails Plugin Collective port of the rendering plugin (PdfRenderingService)
+    implementation 'org.grails.plugins:grails-web-console:7.1.0'  // /console, successor of grails-console 2.1.1; not in the BOM, 8.x needs Grails 8 + Java 21
 
     // --- Spring Boot ---
     implementation 'org.springframework.boot:spring-boot-autoconfigure'

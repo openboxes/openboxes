@@ -24,9 +24,11 @@ class RoleInterceptorSpec extends Specification {
 
         where:
         role              | controller              | action                        || requires
+        'superuser'       | 'console'               | null                          || 'requires'
         'superuser'       | 'console'               | 'execute'                     || 'requires'
+        'superuser'       | 'console'               | 'file'                        || 'requires'
         'superuser'       | 'console'               | 'index'                       || 'requires'
-        'superuser'       | 'console'               | 'list'                        || 'does not require'
+        'superuser'       | 'console'               | 'listFiles'                   || 'requires'
         'superuser'       | 'inventory'             | 'createInboundTransfer'       || 'requires'
         'superuser'       | 'inventory'             | 'deleteTransaction'           || 'requires'
         'superuser'       | 'inventory'             | 'list'                        || 'does not require'
