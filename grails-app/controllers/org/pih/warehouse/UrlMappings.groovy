@@ -3,7 +3,11 @@ package org.pih.warehouse
 import grails.validation.ValidationException
 import org.apache.http.auth.AuthenticationException
 import org.hibernate.ObjectNotFoundException
-import org.pih.warehouse.requisition.RequisitionSourceType
+
+import org.pih.warehouse.core.exception.BadRequestException
+import org.pih.warehouse.core.exception.ForbiddenException
+import org.pih.warehouse.core.exception.NotAuthenticatedException
+import org.pih.warehouse.core.exception.NotFoundException
 
 import java.sql.SQLIntegrityConstraintViolationException
 
@@ -1221,7 +1225,6 @@ class UrlMappings {
         }
 
         // Error handling
-
         "401"(controller: "errors", action: "handleUnauthorized")
         "404"(controller: "errors", action: "handleNotFound")
         "405"(controller: "errors", action: "handleMethodNotAllowed")
@@ -1230,6 +1233,19 @@ class UrlMappings {
         "500"(controller: "errors", action: "handleValidationErrors", exception: ValidationException)
         "500"(controller: "errors", action: "handleUnauthorized", exception: AuthenticationException)
         "500"(controller: "errors", action: "handleConstraintViolation", exception: SQLIntegrityConstraintViolationException)
+
+        // Custom exception handling. At this point, the thrown exceptions are still just RuntimeExceptions,
+        // so we capture them as 500s. The CustomErrorsController handles mapping them to the proper 4xx codes.
+        "500"(controller: "customErrors", action: "handleBadRequest", exception: BadRequestException)
+        "500"(controller: "customErrors", action: "handleForbidden", exception: ForbiddenException)
+        "500"(controller: "customErrors", action: "handleNotAuthenticated", exception: NotAuthenticatedException)
+        "500"(controller: "customErrors", action: "handleNotFound", exception: NotFoundException)
+
+        "/api/exception/badRequest" {
+            controller = "exceptionThrowerApi"
+            action = [POST: "throwException"]
+        }
+
         "/"(controller: "dashboard", action: "index")
     }
 
