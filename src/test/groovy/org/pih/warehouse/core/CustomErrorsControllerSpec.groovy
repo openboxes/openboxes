@@ -66,7 +66,7 @@ class CustomErrorsControllerSpec extends Specification implements ControllerUnit
 
         then:
         assert response.status == HttpStatus.NOT_FOUND.value()
-        assert view == null
+        assert response.contentType.startsWith("application/json")
         assert response.json.status == HttpStatus.NOT_FOUND.value()
         assert response.json.errorMessage == "errors.resourceWithIdNotFound.message"
 
