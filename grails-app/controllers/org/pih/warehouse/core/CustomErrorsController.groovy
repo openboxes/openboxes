@@ -29,7 +29,7 @@ class CustomErrorsController extends BaseController {
     /**
      * 400: The request is invalid due to a malformed request or other client error.
      */
-    void handleBadRequest() {
+    def handleBadRequest() {
         BadRequestException exception = findException(BadRequestException)
         List<String> errorMessages = exception?.errors?.collect { ObjectError error ->
             messageLocalizer.localize(error)
@@ -45,7 +45,7 @@ class CustomErrorsController extends BaseController {
     /**
      * 401: The client must log in before proceeding.
      */
-    void handleNotAuthenticated() {
+    def handleNotAuthenticated() {
         if (isHtmlRequest()) {
             redirect(controller: "auth", action: "login")
             return
@@ -57,7 +57,7 @@ class CustomErrorsController extends BaseController {
     /**
      * 403: The client does not have access rights to the requested resource.
      */
-    void handleForbidden() {
+    def handleForbidden() {
         renderErrorResponse(
                 HttpStatus.FORBIDDEN,
                 messageLocalizer.localize("errors.accessDenied.message"),
@@ -67,7 +67,7 @@ class CustomErrorsController extends BaseController {
     /**
      * 404: The requested resource does not exist.
      */
-    void handleNotFound() {
+    def handleNotFound() {
         NotFoundException exception = findException(NotFoundException)
 
         String errorMessage = exception?.resourceId ?

@@ -15,7 +15,7 @@ import org.pih.warehouse.core.LocationStatus
 
 class SecurityInterceptor {
 
-    static ArrayList controllersWithAuthUserNotRequired = ['test', 'errors']
+    static ArrayList controllersWithAuthUserNotRequired = ['test']
     static ArrayList actionsWithAuthUserNotRequired = ['status', 'test', 'login', 'logout', 'handleLogin', 'signup', 'handleSignup', 'json', 'updateAuthUserLocale', 'viewLogo', 'changeLocation', 'menu']
 
     static ArrayList controllersWithLocationNotRequired = ['categoryApi', 'productApi', 'genericApi', 'api']
@@ -24,7 +24,11 @@ class SecurityInterceptor {
     def authService
 
     public SecurityInterceptor() {
-        matchAll().except(uri: '/static/**').except(controller: "errors").except(uri: "/info").except(uri: "/health")
+        matchAll().except(uri: '/static/**')
+                .except(controller: "errors")
+                .except(controller: "customErrors")
+                .except(uri: "/info")
+                .except(uri: "/health")
     }
 
     void afterView() {
