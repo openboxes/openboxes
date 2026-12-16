@@ -1,0 +1,61 @@
+.wizard-page-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  &__details {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    margin-right: 8px;
+  }
+
+  &__top-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gray-601);
+  }
+
+  &__description {
+    min-width: 0;
+    margin-left: 4px;
+  }
+
+  &__locations {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  &__location {
+    min-width: 0;
+  }
+
+  &__arrow {
+    flex-shrink: 0;
+    color: var(--gray-401);
+  }
+
+  &__shipped {
+    display: flex;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--gray-401);
+    white-space: nowrap;
+  }
+
+  &__actions {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+}

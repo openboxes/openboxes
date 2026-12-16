@@ -147,6 +147,12 @@
       border: 1px solid var(--green-600);
     }
 
+    &--yellow-outline {
+      background-color: var(--yellow-800);
+      color: var(--yellow-600);
+      border: 1px solid var(--yellow-600);
+    }
+
     &--grey {
       background-color: var(--gray-100);
       color: var(--gray-600);
@@ -165,6 +171,7 @@
 }
 
 .badge-transition {
+  display: flex;
   align-items: center;
   flex-wrap: nowrap;
   gap: 8px;

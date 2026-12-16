@@ -852,14 +852,12 @@ export const updateWorkflowHeader = (headerInfo, headerStatus) => ({
 });
 
 export const updateReceivingHeader = ({
-  headerInfo,
   isShipmentFromPurchaseOrder,
   shipmentNumber,
   shipmentDetails,
 }) => ({
   type: UPDATE_RECEIVING_HEADER,
   payload: {
-    headerInfo,
     isShipmentFromPurchaseOrder,
     shipmentNumber,
     shipmentDetails,

@@ -3,7 +3,6 @@ import React, { useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import {
   RiArrowDownSLine,
-  RiLogoutBoxRLine,
   RiMagicLine,
   RiRefreshLine,
 } from 'react-icons/ri';
@@ -15,10 +14,8 @@ import Button from 'components/form-elements/Button';
 import SlidingButtonGroup from 'components/form-elements/v2/SlidingButtonGroup';
 import Switch from 'components/form-elements/v2/Switch';
 import filterFields from 'components/receivingV2/FilterFields';
-import { AutosaveStatus } from 'consts/autosaveStatuses';
 import receivingViewOptions, { ReceivingView } from 'consts/receivingViewOptions';
 import useTranslate from 'hooks/useTranslate';
-import AutosaveIndicator from 'utils/AutosaveIndicator';
 
 /**
  * Filters bar rendered above the receiving table. The filter (search and
@@ -30,8 +27,6 @@ const ReceivingFilters = ({
   putawayEnabled,
   onPutawayChange,
   onAutofillQuantities,
-  onSaveAndExit,
-  autosaveStatus,
   onResetSort,
   updateFilterParams,
   clearFilterParams,
@@ -72,9 +67,6 @@ const ReceivingFilters = ({
           defaultOption={view}
           onChange={onViewChange}
         />
-        <div className="receiving-filters__autosave-slot" data-testid="receiving-autosave-status">
-          <AutosaveIndicator status={autosaveStatus} />
-        </div>
       </div>
       <FilterForm
         searchFieldId="q"
@@ -146,16 +138,6 @@ const ReceivingFilters = ({
           EndIcon={<RiArrowDownSLine size={16} />}
         />
         )}
-
-        <Button
-          label="react.receiving.saveAndExit.label"
-          defaultLabel="Save & Exit"
-          tooltipLabel="react.receiving.saveAndExit.tooltip.label"
-          defaultTooltipLabel="Save and exit without completing the receipt"
-          variant="secondary"
-          onClick={onSaveAndExit}
-          EndIcon={<RiLogoutBoxRLine size={16} />}
-        />
       </div>
     </div>
   );
@@ -167,8 +149,6 @@ ReceivingFilters.propTypes = {
   putawayEnabled: PropTypes.bool.isRequired,
   onPutawayChange: PropTypes.func.isRequired,
   onAutofillQuantities: PropTypes.func.isRequired,
-  onSaveAndExit: PropTypes.func.isRequired,
-  autosaveStatus: PropTypes.oneOf(Object.values(AutosaveStatus)).isRequired,
   onResetSort: PropTypes.func.isRequired,
   updateFilterParams: PropTypes.func.isRequired,
   clearFilterParams: PropTypes.func.isRequired,
