@@ -325,8 +325,8 @@ class ProductAvailabilityService {
 
         // Exclude invalid legacy lots before adding SQL statements to a batch.
         // InventoryItem validation can be bypassed by legacy SQL imports.
-        List validBinLocations = []
-        List invalidBinLocations = []
+        List<Map> validBinLocations = []
+        List<Map> invalidBinLocations = []
 
         binLocations.each { Map entry ->
             String lotNumber = entry?.inventoryItem?.lotNumber
@@ -336,9 +336,9 @@ class ProductAvailabilityService {
                         "product=${entry?.product?.productCode}, " +
                         "inventoryItem=${entry?.inventoryItem?.id}, " +
                         "lotLength=${lotNumber.length()}"
-            } else {
-                validBinLocations << entry
+                return
             }
+            validBinLocations << entry
         }
 
         if (invalidBinLocations) {
