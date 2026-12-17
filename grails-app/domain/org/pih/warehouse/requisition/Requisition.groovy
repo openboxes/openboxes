@@ -179,6 +179,8 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
 
     // for controlling partial allocation and issuance
     Boolean autoAllocationRequested
+    // set when a person stops automatic allocation retries; see isAutoAllocationPaused()
+    Boolean autoAllocationPausedManually
     Boolean partialAllocationAllowed
     Boolean partialIssuanceAllowed
     Boolean autoIssuanceRequested
@@ -200,6 +202,9 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
             "recentComment",
             "mostRecentEvent",
             "allocationAttemptCount",
+            "maxAutoAllocationAttempts",
+            "allocationAttemptCapReached",
+            "autoAllocationPaused",
             "issuanceAttemptCount",
             "mostRecentErrorMessage",
             "inErrorState",
@@ -289,6 +294,7 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
         orderTypeCode(nullable: true)
         priority(nullable: true)
         autoAllocationRequested(nullable: true)
+        autoAllocationPausedManually(nullable: true)
         partialAllocationAllowed(nullable: true)
         partialIssuanceAllowed(nullable: true)
         allocationSourceStrategy(nullable: true)
@@ -520,6 +526,15 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
             log.info "Requisition ${requestNumber} (${id}) not eligible for automatic allocation: autoAllocationRequested is not set"
             return false
         }
+        if (autoAllocationPausedManually) {
+            log.info "Requisition ${requestNumber} (${id}) not eligible for automatic allocation: paused manually"
+            return false
+        }
+        if (isAllocationAttemptCapReached()) {
+            log.info "Requisition ${requestNumber} (${id}) not eligible for automatic allocation: paused after " +
+                    "${allocationAttemptCount} failed attempts (max ${maxAutoAllocationAttempts})"
+            return false
+        }
         if (!origin?.supports(ActivityCode.AUTOMATIC_ALLOCATION_ENABLED)) {
             log.info "Requisition ${requestNumber} (${id}) not eligible for automatic allocation: origin '${origin?.name}' does not support activity ${ActivityCode.AUTOMATIC_ALLOCATION_ENABLED}"
             return false
@@ -553,6 +568,27 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
      * past cycle rather than the current one.
      * FIXME: stand-in for a proper classification subtype on EventLog (see EventLogCode#ERROR_OCCURRED).
      */
+    /**
+     * Number of failed automatic allocation attempts (see {@link #getAllocationAttemptCount()}) after which the
+     * automatic allocation stops retrying the requisition.
+     */
+    Integer getMaxAutoAllocationAttempts() {
+        return (Holders.config.openboxes.order.allocation.maxAutoAllocationAttempts ?: 3) as Integer
+    }
+
+    boolean isAllocationAttemptCapReached() {
+        return allocationAttemptCount >= maxAutoAllocationAttempts
+    }
+
+    /**
+     * Whether automatic allocation retries are stopped: either a person paused them, or the windowed count of
+     * failed attempts reached the cap. Derived, so resuming clears only the manual pause - once the cap is
+     * reached the requisition has to be allocated manually, which moves it on and resets the window.
+     */
+    boolean isAutoAllocationPaused() {
+        return autoAllocationPausedManually || isAllocationAttemptCapReached()
+    }
+
     Integer getIssuanceAttemptCount() {
         return getAttemptCount(Constants.ISSUANCE_FAILED, RequisitionStatus.ISSUED)
     }
@@ -658,6 +694,8 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
                 requisitionTemplate  : requisitionTemplate?.toJson(),
                 requisitionItems     : requisitionItems?.sort()?.collect { it?.toJson() },
                 autoAllocationRequested   : autoAllocationRequested,
+                autoAllocationPausedManually: autoAllocationPausedManually,
+                autoAllocationPaused: autoAllocationPaused,
                 partialAllocationAllowed: partialAllocationAllowed,
                 partialIssuanceAllowed  : partialIssuanceAllowed,
                 allocationSourceStrategy      : allocationSourceStrategy?.name(),

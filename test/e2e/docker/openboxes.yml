@@ -66,6 +66,10 @@ openboxes:
     zopim:
         widget:
             enabled: false
+    # failed automatic allocation attempts before the order is paused, from --allocation-max-attempts
+    order:
+        allocation:
+            maxAutoAllocationAttempts: @E2E_ALLOCATION_MAX_ATTEMPTS@
     # Polling crons would act on fixtures at arbitrary moments: park them in 2099. The event-driven
     # triggers (allocation on release, receipt / backorder reallocation after a shipment event,
     # putaway reassignment) still fire exactly as in production.
@@ -78,7 +82,6 @@ openboxes:
             cronExpression: "@E2E_CRON_POLLING@"
         automaticAllocationJob:
             cronExpression: "@E2E_CRON_POLLING@"
-            maxAttempts: @E2E_ALLOCATION_MAX_ATTEMPTS@
         #@ scenarios: the four polling crons above every 20 s; the issuance job off (the branch
         #@ default) or on (--issuance-job on), the attempt limit from --allocation-max-attempts.
         #@ With the job on, only the trigger scheduled after staging issues: its bulk sweep of every

@@ -184,6 +184,20 @@
                                 data-testid="requisition-error-icon"
                         ></i>
                     </g:if>
+                    <g:if test="${stockMovement?.requisition?.status == RequisitionStatus.CREATED && stockMovement?.requisition?.autoAllocationRequested && stockMovement?.requisition?.autoAllocationPaused}">
+                        <%
+                            String autoAllocationPausedTooltip = stockMovement?.requisition?.autoAllocationPausedManually
+                                    ? g.message(code: 'stockMovement.autoAllocationPausedManually.label', default: 'Automatic allocation paused manually')
+                                    : g.message(code: 'stockMovement.autoAllocationPausedAttempts.label',
+                                        args: [stockMovement?.requisition?.allocationAttemptCount, stockMovement?.requisition?.maxAutoAllocationAttempts],
+                                        default: 'Automatic allocation paused after {0} of {1} failed attempts')
+                        %>
+                        <i
+                                class="fa fa-pause-circle requisition-error-icon"
+                                title="${autoAllocationPausedTooltip.encodeAsHTML()}"
+                                data-testid="auto-allocation-paused-icon"
+                        ></i>
+                    </g:if>
                     <div
                             class="tag-pill"
                             data-testid="status-tag"

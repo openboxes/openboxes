@@ -99,7 +99,7 @@ class ObafJobsIntegrationSpec extends ObafIntegrationSpec {
         picks(req) == [['B1', 'L', 3, 3]]
     }
 
-    void 'AutomaticAllocationJob stops after maxAttempts failed attempts, each recorded by the system user'() {
+    void 'AutomaticAllocationJob stops after maxAutoAllocationAttempts failed attempts, each recorded by the system user'() {
         given:
         String dc = depot('JOB-AAX', [ActivityCode.AUTOMATIC_ALLOCATION_ENABLED])
         String b1 = bin(dc, 'B1')
@@ -119,7 +119,7 @@ class ObafJobsIntegrationSpec extends ObafIntegrationSpec {
             def failures = r.eventLogs.findAll { it.eventLogCode == EventLogCode.ERROR_OCCURRED && it.message.startsWith(Constants.ALLOCATION_FAILED) }
             assert failures.size() == 3
             assert failures*.createdBy*.username.unique() == ['admin']
-            assert r.comments*.comment.count { it.startsWith('Max attempts (3)') } == 1
+            assert r.comments*.comment.count { it.startsWith('Automatic allocation paused after 3 failed attempts') } == 1
             assert r.allocationAttemptCount == 3
             true
         }

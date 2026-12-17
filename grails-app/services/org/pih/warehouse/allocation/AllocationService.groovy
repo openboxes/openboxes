@@ -24,6 +24,7 @@ import org.pih.warehouse.core.DeliveryTypeCode
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.RequisitionEvent
 import org.pih.warehouse.core.WebhookEventType
+import org.pih.warehouse.core.history.EventLogCode
 import org.pih.warehouse.inventory.CycleCountService
 import org.pih.warehouse.inventory.InventoryItem
 import org.pih.warehouse.inventory.InventoryService
@@ -265,6 +266,54 @@ class AllocationService {
         }
     }
 
+    /**
+     * Comments once, on the failed attempt that reaches the cap, that automatic allocation stopped retrying.
+     */
+    private void commentIfAllocationAttemptCapReached(Requisition requisition, Integer attemptCount) {
+        Integer maxAttempts = requisition.maxAutoAllocationAttempts
+        if (attemptCount == maxAttempts) {
+            requisitionService.logRequisitionComment(requisition.id,
+                    "Automatic allocation paused after ${maxAttempts} failed attempts. " +
+                            "Allocate the order manually to continue.")
+        }
+    }
+
+    /**
+     * Stops automatic allocation from retrying the requisition until it is resumed. Manual allocation is not
+     * affected.
+     */
+    void pauseAutoAllocation(Requisition requisition) {
+        if (!requisition) {
+            throw new IllegalArgumentException("Requisition is required")
+        }
+        if (requisition.status != RequisitionStatus.CREATED) {
+            throw new IllegalArgumentException("Automatic allocation can only be paused for an order in status " +
+                    "${RequisitionStatus.CREATED}, order ${requisition.requestNumber} is ${requisition.status}")
+        }
+        if (requisition.autoAllocationPausedManually) {
+            return
+        }
+        requisition.autoAllocationPausedManually = true
+        requisitionService.addSystemEventLog(requisition,
+                "Automatic allocation paused by ${AuthService.currentUser?.name ?: 'system'}", EventLogCode.INFO_OCCURRED)
+    }
+
+    /**
+     * Clears the manual pause. It does not reset the failed attempt count, so an order that reached the
+     * cap stays paused until it is allocated manually.
+     */
+    void resumeAutoAllocation(Requisition requisition) {
+        if (!requisition) {
+            throw new IllegalArgumentException("Requisition is required")
+        }
+        if (!requisition.autoAllocationPausedManually) {
+            return
+        }
+        requisition.autoAllocationPausedManually = null
+        requisitionService.addSystemEventLog(requisition,
+                "Automatic allocation resumed by ${AuthService.currentUser?.name ?: 'system'}", EventLogCode.INFO_OCCURRED)
+    }
+
     void allocateRequisition(String requisitionId) {
         try {
             authService.withSystemUser {
@@ -279,16 +328,16 @@ class AllocationService {
                     return
                 }
 
-                Integer maxAllocationAttempts = grailsApplication.config.openboxes.jobs.automaticAllocationJob.maxAttempts ?: 3
-                if (requisition.allocationAttemptCount >= maxAllocationAttempts) {
-                    requisitionService.logRequisitionComment(requisition.id,
-                            "Max attempts (${maxAllocationAttempts}) at automatic allocation for " +
-                                "requisition ${requisition.requestNumber} reached, skipping")
-                    return
-                }
-
                 log.info("Automatic allocation for requisition ${requisition.requestNumber} (${requisition.id}) ...")
-                List<AllocationResult> results = allocate(requisition, AllocationMode.AUTO, [])
+                Integer attemptCount = requisition.allocationAttemptCount
+                List<AllocationResult> results
+                try {
+                    results = allocate(requisition, AllocationMode.AUTO, [])
+                } catch (Exception e) {
+                    // allocate() has just recorded this failure as one more attempt
+                    commentIfAllocationAttemptCapReached(requisition, attemptCount + 1)
+                    throw e
+                }
                 completeAllocation(requisition, results.any { it.suggestedItems || it.prepickItems })
             }
         } catch (Exception e) {

@@ -60,4 +60,39 @@ class AllocationController {
             redirect(controller: "stockMovement", action: "show", id: params.id)
         }
     }
+
+    def pauseAutoAllocation() {
+        Requisition requisition = Requisition.get(params.id)
+        if (!requisition) {
+            flash.error = "Requisition not found for id: ${params.id}"
+            redirect(controller: "stockMovement", action: "show", id: params.id)
+            return
+        }
+        try {
+            allocationService.pauseAutoAllocation(requisition)
+            flash.message = "Automatic allocation paused"
+        } catch (Exception e) {
+            flash.error = "Error while pausing automatic allocation: ${e.message}"
+        }
+        redirect(controller: "stockMovement", action: "show", id: params.id)
+    }
+
+    def resumeAutoAllocation() {
+        Requisition requisition = Requisition.get(params.id)
+        if (!requisition) {
+            flash.error = "Requisition not found for id: ${params.id}"
+            redirect(controller: "stockMovement", action: "show", id: params.id)
+            return
+        }
+        try {
+            allocationService.resumeAutoAllocation(requisition)
+            flash.message = requisition.allocationAttemptCapReached
+                    ? "Automatic allocation resumed, but the order remains paused after " +
+                        "${requisition.allocationAttemptCount} failed attempts. Allocate it manually to continue."
+                    : "Automatic allocation resumed"
+        } catch (Exception e) {
+            flash.error = "Error while resuming automatic allocation: ${e.message}"
+        }
+        redirect(controller: "stockMovement", action: "show", id: params.id)
+    }
 }

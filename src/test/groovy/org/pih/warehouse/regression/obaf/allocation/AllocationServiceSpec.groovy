@@ -53,7 +53,7 @@ import static org.pih.warehouse.regression.obaf.support.UnitAllocationData.*
  * pickable / quantity / fallback-bin filters, multi-strategy fall-through, insufficient stock,
  * backordered lines, negative allocation and the fallback location, cross-dock release, pre-pick,
  * the save path, the requisition-wide two-phase allocate, deallocate, the automatic allocation
- * entry point (attempt cap, system user, error swallowing) and completeAllocation.
+ * entry point (attempt cap, manual pause, system user, error swallowing), pause/resume and completeAllocation.
  */
 class AllocationServiceSpec extends Specification implements ServiceUnitTest<AllocationService>, DataTest {
 
@@ -90,7 +90,7 @@ class AllocationServiceSpec extends Specification implements ServiceUnitTest<All
 
         config.openboxes.order.allocation.remove('source')
         config.openboxes.order.allocation.remove('rotation')
-        config.openboxes.jobs.automaticAllocationJob.maxAttempts = 3
+        config.openboxes.order.allocation.maxAutoAllocationAttempts = 3
 
         facility = facility('DC')
         preferred = bin(facility, 'PREF')
@@ -821,6 +821,7 @@ class AllocationServiceSpec extends Specification implements ServiceUnitTest<All
         'not flagged autoAllocationRequested'  | { Requisition q -> q.autoAllocationRequested = false }
         'at a facility without the activity'   | { Requisition q -> q.origin.supportedActivities.remove(ActivityCode.AUTOMATIC_ALLOCATION_ENABLED.id) }
         'without lines'                        | { Requisition q -> q.requisitionItems.clear() }
+        'paused manually'                      | { Requisition q -> q.autoAllocationPausedManually = true }
     }
 
     void 'allocateRequisition of an unknown id does nothing and does not throw'() {
@@ -835,20 +836,19 @@ class AllocationServiceSpec extends Specification implements ServiceUnitTest<All
     @Unroll
     void 'allocateRequisition stops at the attempt cap (#attempts attempts, cap #cap)'() {
         given:
-        config.openboxes.jobs.automaticAllocationJob.maxAttempts = cap
+        config.openboxes.order.allocation.maxAutoAllocationAttempts = cap
         Requisition r = eligible()
-        attempts.times {
-            r.eventLogs << new EventLog(eventLogCode: EventLogCode.ERROR_OCCURRED, message: "${Constants.ALLOCATION_FAILED} try ${it}".toString(),
-                    dateCreated: Instant.now())
-        }
+        failedAttempts(r, attempts)
         assert r.allocationAttemptCount == attempts
+        assert r.autoAllocationPaused == (attempts >= cap)
 
         when:
         service.allocateRequisition(r.id)
 
         then:
         (attempts >= cap ? 0 : 1) * stockMovementService.allocateSuggestedItems(*_)
-        (attempts >= cap ? 1 : 0) * requisitionService.logRequisitionComment(r.id, { it.startsWith("Max attempts (${cap})") })
+        // a skipped (paused) order is not commented on every cycle
+        0 * requisitionService.logRequisitionComment(*_)
 
         where:
         attempts | cap
@@ -857,6 +857,130 @@ class AllocationServiceSpec extends Specification implements ServiceUnitTest<All
         4        | 3
         0        | 1
         1        | 1
+    }
+
+    void failedAttempts(Requisition r, int attempts) {
+        attempts.times {
+            r.eventLogs << new EventLog(eventLogCode: EventLogCode.ERROR_OCCURRED, message: "${Constants.ALLOCATION_FAILED} try ${it}".toString(),
+                    dateCreated: Instant.now())
+        }
+    }
+
+    @Unroll
+    void 'allocateRequisition comments that it paused only on the failure that reaches the cap (#attempts earlier failures, cap #cap)'() {
+        given:
+        config.openboxes.order.allocation.maxAutoAllocationAttempts = cap
+        Requisition r = eligible([:], [])
+        failedAttempts(r, attempts)
+
+        when:
+        service.allocateRequisition(r.id)
+
+        then:
+        notThrown(Exception)
+        1 * requisitionService.logRequisitionEvent(r.id, { it.startsWith(Constants.ALLOCATION_FAILED) })
+        (comments ? 1 : 0) * requisitionService.logRequisitionComment(r.id, { it.startsWith("Automatic allocation paused after ${cap} failed attempts") })
+
+        where:
+        attempts | cap || comments
+        0        | 3   || false
+        1        | 3   || false
+        2        | 3   || true
+        0        | 1   || true
+    }
+
+    void 'a manually paused order resumes being allocated automatically once resumed'() {
+        given:
+        Requisition r = eligible()
+        service.pauseAutoAllocation(r)
+
+        when:
+        service.allocateRequisition(r.id)
+
+        then:
+        0 * stockMovementService.allocateSuggestedItems(*_)
+
+        when:
+        service.resumeAutoAllocation(r)
+        service.allocateRequisition(r.id)
+
+        then:
+        1 * stockMovementService.allocateSuggestedItems(*_)
+        1 * stockMovementService.updateRequisitionStatus(r.id, RequisitionStatus.PICKING)
+    }
+
+    void 'pause and resume set the manual flag and record who did it'() {
+        given:
+        Requisition r = eligible()
+
+        when:
+        service.pauseAutoAllocation(r)
+
+        then:
+        r.autoAllocationPausedManually
+        r.autoAllocationPaused
+        1 * requisitionService.addSystemEventLog(r, { it.startsWith('Automatic allocation paused by') }, EventLogCode.INFO_OCCURRED)
+
+        when: 'pausing again changes nothing'
+        service.pauseAutoAllocation(r)
+
+        then:
+        0 * requisitionService.addSystemEventLog(*_)
+
+        when:
+        service.resumeAutoAllocation(r)
+
+        then:
+        !r.autoAllocationPausedManually
+        !r.autoAllocationPaused
+        1 * requisitionService.addSystemEventLog(r, { it.startsWith('Automatic allocation resumed by') }, EventLogCode.INFO_OCCURRED)
+
+        when: 'resuming again changes nothing'
+        service.resumeAutoAllocation(r)
+
+        then:
+        0 * requisitionService.addSystemEventLog(*_)
+    }
+
+    void 'resume does not lift a pause caused by reaching the attempt cap'() {
+        given:
+        Requisition r = eligible(autoAllocationPausedManually: true)
+        failedAttempts(r, 3)
+
+        when:
+        service.resumeAutoAllocation(r)
+        service.allocateRequisition(r.id)
+
+        then:
+        !r.autoAllocationPausedManually
+        r.autoAllocationPaused
+        0 * stockMovementService.allocateSuggestedItems(*_)
+    }
+
+    void 'pause is rejected for an order that is no longer CREATED'() {
+        given:
+        Requisition r = eligible(status: RequisitionStatus.PICKING)
+
+        when:
+        service.pauseAutoAllocation(r)
+
+        then:
+        thrown(IllegalArgumentException)
+        !r.autoAllocationPausedManually
+    }
+
+    void 'manual allocation is not blocked by a pause'() {
+        given:
+        Requisition r = eligible(autoAllocationPausedManually: true)
+        failedAttempts(r, 3)
+
+        when:
+        List<AllocationResult> results = service.allocate(r, AllocationMode.AUTO, [])
+        service.completeAllocation(r, results.any { it.suggestedItems })
+
+        then:
+        1 * stockMovementService.allocateSuggestedItems(*_)
+        1 * stockMovementService.updateRequisitionStatus(r.id, RequisitionStatus.PICKING)
     }
 
     void 'allocateRequisition swallows an allocation failure after recording it as an attempt'() {
