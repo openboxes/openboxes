@@ -8,7 +8,7 @@ import java.lang.reflect.Parameter
 import javax.validation.ConstraintViolation
 import javax.validation.Valid
 import org.grails.web.servlet.mvc.GrailsWebRequest
-import org.springframework.core.GenericTypeResolver
+import org.springframework.core.ResolvableType
 import org.springframework.validation.Errors
 import org.springframework.web.context.request.RequestContextHolder
 
@@ -23,15 +23,19 @@ import org.pih.warehouse.core.AppUtil
  *
  * There are three supported validation methods:
  * 1) Via javax.validation.constraints.* annotations: for simple validations
- * 2) Via a custom *Validator component: for complex validations that depend on other components
+ * 2) Via a custom *Validator component: for complex validations that depend on other components. Given either as
+ *    the V of Validatable<V>, or attached to a trait/interface of the object via {@link ValidatedBy}.
  * 3) Via Grails' static "constraints" block: Uses Grails validation. Prefer the other options when possible.
  *
  * When X.validate() is called, constraints defined in any/all of the above approaches will be triggered. As such,
- * you can rely on more than one of the above validation solutions at the same time.
+ * you can rely on more than one of the above validation solutions at the same time. Similarly, if multiple
+ * *Validator components apply to the object, all of them will be triggered.
  *
  * @param <V> Optional. The {@link Validator} component containing additional validation to perform on this object.
- *            If not provided, will only validate via Grails constraints and Javax annotations.
+ *            If not provided, will only validate via Grails constraints, Javax annotations, and the validators of
+ *            any traits/interfaces annotated with {@link ValidatedBy}.
  */
+@SuppressWarnings('GroovyUnusedDeclaration')  // V is only ever read reflectively (see genericValidatorClasses).
 trait Validatable<V extends Validator> {
 
     /**
@@ -50,19 +54,23 @@ trait Validatable<V extends Validator> {
     boolean performAdditionalValidation(boolean grailsValidationResult, List fieldsToValidate=null) {
         boolean javaxValid = performJavaxValidation(fieldsToValidate as Set<String>)
 
-        V validator = validator()
-
         /*
-         * The Validator adds all of its errors to an Errors object. For all Validatable implementations,
+         * Each Validator adds all of its errors to an Errors object. For all Validatable implementations,
          * this Errors object will be the "errors" field of the Validatable. This means we don't need to parse
          * the ObjectValidationResult here because the errors will be already attached to the object.
          *
+         * We run all validators, even if an earlier one fails. This way all errors are reported together.
          * We set errorOnFailure to false because we will throw our own exception later in this method.
          */
-        boolean validatorValid = validator ? validator.validate(this, false).valid : true
+        boolean validatorsValid = true
+        for (Validator validator in validators()) {
+            if (!validator.validate(this, false).valid) {
+                validatorsValid = false
+            }
+        }
 
         // The object is only considered valid if all of the validation steps return valid
-        boolean validOverall = grailsValidationResult && javaxValid && validatorValid
+        boolean validOverall = grailsValidationResult && javaxValid && validatorsValid
 
         // Automatically throw an exception for invalid objects that are annotated with @Valid within
         // a controller action. This is done to mirror Spring's behaviour.
@@ -115,17 +123,86 @@ trait Validatable<V extends Validator> {
     }
 
     /**
-     * @return The Validator associated with this validatable object.
+     * @return All the Validator components to run against this validatable object, in the order they should run:
+     *         first those attached to traits/interfaces via {@link ValidatedBy}, then those given as the "V" of
+     *         Validatable<V>. Each validator is only included once, even if it is declared in multiple places.
      */
-    private V validator() {
-        // Determines (statically but at runtime) the class type of the validator and uses that to fetch the bean.
-        Class validatorClass = GenericTypeResolver.resolveTypeArgument(getClass(), Validatable.class)
-        // If the validator generic is omitted in the extends clause of the Validatable (ie "X extends Validatable"
-        // instead of "X extends Validatable<XValidator>"), the generic will resolve to a non-concrete Validator
-        // implementation. In that case, return null because it means there is no custom validator to use.
-        return (!validatorClass || Modifier.isAbstract(validatorClass.modifiers)) ?
-                null :
-                AppUtil.getBean((Class<V>) validatorClass)
+    private List<Validator> validators() {
+        Set<Class<? extends Validator>> validatorClasses = new LinkedHashSet<>()
+        validatorClasses.addAll(validatedByClasses())
+        validatorClasses.addAll(genericValidatorClasses(ResolvableType.forClass(getClass())))
+
+        return validatorClasses.collect { AppUtil.getBean(it) } as List<Validator>
+    }
+
+    /**
+     * @return The validators of any trait/interface in this object's hierarchy annotated with {@link ValidatedBy}.
+     */
+    private Set<Class<? extends Validator>> validatedByClasses() {
+        Set<Class<? extends Validator>> validatorClasses = new LinkedHashSet<>()
+        for (Class<?> anInterface in allInterfaces(getClass())) {
+            ValidatedBy validatedBy = anInterface.getAnnotation(ValidatedBy)
+            if (validatedBy) {
+                validatorClasses.addAll(validatedBy.value())
+            }
+        }
+        return validatorClasses
+    }
+
+    /**
+     * @return Every interface (including traits) implemented by the given class, directly or transitively.
+     */
+    private static Set<Class<?>> allInterfaces(Class<?> clazz, Set<Class<?>> found=new LinkedHashSet<>()) {
+        // ClassUtils.getAllInterfacesForClassAsSet only looks at immediate parents. We want to include
+        // annotations declared through the full class hierarchy, so we collect the interfaces manually.
+        for (Class<?> c = clazz; c != null; c = c.superclass) {
+            for (Class<?> anInterface in c.interfaces) {
+                if (found.add(anInterface)) {
+                    allInterfaces(anInterface, found)
+                }
+            }
+        }
+        return found
+    }
+
+    /**
+     * Collects the validator classes (given as the "V" of Validatable<V>) that are defined anywhere in the type
+     * hierarchy of this object.
+     *
+     * We can't simply use GenericTypeResolver.resolveTypeArgument here because it stops at the first Validatable
+     * that it finds. If a trait implements a raw Validatable (ex: "trait A implements ObjectValidatable") and the
+     * class also implements a parameterized one (ex: "class X implements A, ObjectValidatable<XValidator>"),
+     * depending on the order of the interfaces it could resolve the raw one and silently drop XValidator.
+     *
+     * If the validator generic is omitted (ie "X implements Validatable" instead of
+     * "X implements Validatable<XValidator>"), we skip it because it means there is no custom validator to use.
+     *
+     * @param type The type in the hierarchy currently being checked.
+     * @param found The concrete validator classes found so far.
+     * @param visited The types already checked.
+     * @return The concrete validator classes.
+     */
+    private static Set<Class<? extends Validator>> genericValidatorClasses(
+            ResolvableType type,
+            Set<Class<? extends Validator>> found=new LinkedHashSet<>(),
+            Set<String> visited=new HashSet<>()) {
+
+        if (type == ResolvableType.NONE || !visited.add(type.toString())) {
+            return found
+        }
+
+        if (type.resolve() == Validatable) {
+            Class<?> validatorClass = type.getGeneric(0).resolve()
+            if (validatorClass && !Modifier.isAbstract(validatorClass.modifiers)) {
+                found.add(validatorClass.asSubclass(Validator))
+            }
+        }
+
+        for (ResolvableType anInterface in type.interfaces) {
+            genericValidatorClasses(anInterface, found, visited)
+        }
+        genericValidatorClasses(type.superType, found, visited)
+        return found
     }
 
     /**
