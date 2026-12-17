@@ -34,6 +34,7 @@ const ResolveStepTable = ({
   updateRecountedDate,
   validationErrors,
   shouldHaveRootCause,
+  isRootCauseRequired,
   isStepEditable,
   triggerValidation,
   cycleCountWithItemsWithoutRecount,
@@ -68,6 +69,7 @@ const ResolveStepTable = ({
     removeRow,
     isStepEditable,
     shouldHaveRootCause,
+    isRootCauseRequired,
     productId: product?.id,
     addEmptyRow,
     triggerValidation,
@@ -231,6 +233,7 @@ ResolveStepTable.propTypes = {
   defaultRecountedBy: PropTypes.shape({}).isRequired,
   updateRecountedDate: PropTypes.func.isRequired,
   shouldHaveRootCause: PropTypes.func.isRequired,
+  isRootCauseRequired: PropTypes.func.isRequired,
   isStepEditable: PropTypes.bool.isRequired,
   triggerValidation: PropTypes.func.isRequired,
   cycleCountWithItemsWithoutRecount: PropTypes.shape({

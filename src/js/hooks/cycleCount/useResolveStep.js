@@ -34,6 +34,7 @@ import { CYCLE_COUNT as GET_CYCLE_COUNTS } from 'api/urls';
 import notification from 'components/Layout/notifications/notification';
 import { CYCLE_COUNT } from 'consts/applicationUrls';
 import { TO_RESOLVE_TAB } from 'consts/cycleCount';
+import cycleCountColumn from 'consts/cycleCountColumn';
 import NotificationType from 'consts/notificationTypes';
 import { DateFormat } from 'consts/timeFormat';
 import useResolveStepValidation from 'hooks/cycleCount/useResolveStepValidation';
@@ -67,12 +68,13 @@ const useResolveStep = () => {
   const cycleCountsMarkedToUpdate = useRef([]);
   const {
     validationErrors,
-    isRootCauseWarningSkipped,
+    hasMissingRootCauses,
+    refreshMissingRootCauses,
     triggerValidation,
     forceRerender,
     validateRootCauses,
     shouldHaveRootCause,
-    showEmptyRootCauseWarning,
+    isRootCauseRequired,
     resetValidationState,
   } = useResolveStepValidation({ tableData });
 
@@ -94,7 +96,7 @@ const useResolveStep = () => {
     locale: getCurrentLocale(state),
   }));
 
-  const { importErrors, importItems } = useResolveStepImport({
+  const { importErrors, importItems: importRecountItems } = useResolveStepImport({
     currentLocationId: currentLocation?.id,
     locale,
     tableData,
@@ -104,6 +106,11 @@ const useResolveStep = () => {
     reasonCodes,
   });
   const translate = useTranslate();
+
+  const importItems = async (importFile) => {
+    await importRecountItems(importFile);
+    refreshMissingRootCauses();
+  };
 
   const showBinLocation = useMemo(() =>
     checkBinLocationSupport(currentLocation.supportedActivities), [currentLocation?.id]);
@@ -251,6 +258,7 @@ const useResolveStep = () => {
       dateRecounted.current = recountedDates;
       recountedBy.current = recountedByData;
       defaultRecountedBy.current = recountedByData;
+      refreshMissingRootCauses();
     } finally {
       if (showSpinner) {
         hide();
@@ -330,6 +338,7 @@ const useResolveStep = () => {
       removeRowFromState(cycleCountId, rowId);
     } finally {
       triggerValidation();
+      refreshMissingRootCauses();
       hide();
     }
   };
@@ -634,9 +643,8 @@ const useResolveStep = () => {
       return;
     }
 
-    const missingRootCauses = validateRootCauses();
-    if (!isRootCauseWarningSkipped && missingRootCauses.length > 0) {
-      showEmptyRootCauseWarning();
+    if (validateRootCauses().length > 0) {
+      refreshMissingRootCauses();
       return;
     }
 
@@ -787,6 +795,9 @@ const useResolveStep = () => {
   const tableMeta = {
     updateData: (cycleCountId, rowId, columnId, value) => {
       updateRow(cycleCountId, rowId, columnId, value);
+      if ([cycleCountColumn.QUANTITY_RECOUNTED, cycleCountColumn.ROOT_CAUSE].includes(columnId)) {
+        refreshMissingRootCauses();
+      }
     },
   };
 
@@ -814,6 +825,8 @@ const useResolveStep = () => {
     getRecountedDate,
     updateRecountedDate,
     shouldHaveRootCause,
+    isRootCauseRequired,
+    hasMissingRootCauses,
     next,
     save,
     submitRecount,

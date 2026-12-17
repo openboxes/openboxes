@@ -20,6 +20,7 @@ const ResolveStepHeader = ({
   printRecountForm,
   refreshCountItems,
   isFormDisabled,
+  hasMissingRootCauses,
   sortByProductName,
   setSortByProductName,
   importItems,
@@ -99,13 +100,21 @@ const ResolveStepHeader = ({
             StartIcon={<RiSave2Line size={18} />}
             disabled={isFormDisabled}
           />
-          <Button
-            onClick={next}
-            label="react.default.button.next.label"
-            defaultLabel="Next"
-            variant="primary"
-            disabled={isFormDisabled}
-          />
+          <CustomTooltip
+            content={translate(
+              'react.cycleCount.rootCauseRequiredForAllLines.label',
+              'A root cause is required for all lines with a discrepancy.',
+            )}
+            disabled={!hasMissingRootCauses}
+          >
+            <Button
+              onClick={next}
+              label="react.default.button.next.label"
+              defaultLabel="Next"
+              variant="primary"
+              disabled={isFormDisabled || hasMissingRootCauses}
+            />
+          </CustomTooltip>
         </div>
       </div>
       <AlertMessage show={importErrors.length > 0} message={importErrors} danger />
@@ -121,6 +130,7 @@ ResolveStepHeader.propTypes = {
   printRecountForm: PropTypes.func.isRequired,
   refreshCountItems: PropTypes.func.isRequired,
   isFormDisabled: PropTypes.bool.isRequired,
+  hasMissingRootCauses: PropTypes.bool.isRequired,
   sortByProductName: PropTypes.bool.isRequired,
   setSortByProductName: PropTypes.func.isRequired,
   importItems: PropTypes.func.isRequired,
