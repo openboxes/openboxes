@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog/1.9"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog/1.9 http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-1.9.xsd">
+
+    <!-- product.upc is matched exactly on every product scan (ProductLookupResolver) -->
+    <changeSet author="abalcerzak" id="071220261200-0">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists indexName="idx_product_upc"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="product" indexName="idx_product_upc">
+            <column name="upc" />
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>
