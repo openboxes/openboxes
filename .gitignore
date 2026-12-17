@@ -11,6 +11,7 @@
 classes/
 eclipse
 stacktrace.log
+hs_err_pid*.log
 target
 target-eclipse/
 web-app/WEB-INF/
