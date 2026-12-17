@@ -20,12 +20,16 @@ const TRANSLATION_PREFIXES = ['default', 'dashboard', 'combinedShipments', 'prod
 class MainRouter extends React.Component {
   componentDidMount() {
     this.props.fetchSessionInfo().then(() => {
-      this.props.initialize({
-        // Register Crowdin for translation mode without exposing it in ordinary locale selectors.
-        languages: [...this.props.supportedLocales, {
+      // Register Crowdin for translation mode without exposing it in ordinary locale selectors.
+      const languages = [...this.props.supportedLocales];
+      if (this.props.localizationModeAvailable) {
+        languages.push({
           code: this.props.localizationModeLocale,
           name: this.props.localizationModeLocale,
-        }],
+        });
+      }
+      this.props.initialize({
+        languages,
         options: {
           renderToStaticMarkup,
           onMissingTranslation,
@@ -59,6 +63,7 @@ class MainRouter extends React.Component {
 const mapStateToProps = (state) => ({
   locale: state.session.activeLanguage,
   supportedLocales: state.session.supportedLocales,
+  localizationModeAvailable: state.session.localizationModeAvailable,
   localizationModeLocale: state.session.localizationModeLocale,
 });
 
@@ -69,6 +74,7 @@ export default withLocalize(connect(mapStateToProps, {
 MainRouter.propTypes = {
   initialize: PropTypes.func.isRequired,
   locale: PropTypes.string.isRequired,
+  localizationModeAvailable: PropTypes.bool.isRequired,
   localizationModeLocale: PropTypes.string.isRequired,
   fetchTranslations: PropTypes.func.isRequired,
   setActiveLanguage: PropTypes.func.isRequired,

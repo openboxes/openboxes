@@ -22,7 +22,10 @@ class LocaleManager {
     @Value('${openboxes.locale.defaultLocale}')
     Locale defaultLocale
 
-    @Value('${openboxes.locale.localizationModeLocale}')
+    @Value('${openboxes.crowdin.inContextLocalization.enabled:false}')
+    boolean inContextLocalizationEnabled
+
+    @Value('${openboxes.crowdin.inContextLocalization.locale}')
     Locale localizationModeLocale
 
     /**
@@ -80,12 +83,22 @@ class LocaleManager {
 
         // Don't allow the previous locale to be the localization mode locale. We don't want to ever restore to it.
         Locale previousLocale = previousLocaleToUse ?: getCurrentLocale()
-        sessionManager.setPreviousLocale(previousLocale == localizationModeLocale ? null : previousLocale)
+        sessionManager.setPreviousLocale(isLocalizationModeLocale(previousLocale) ? null : previousLocale)
 
         sessionManager.setLocale(locale)
-        sessionManager.setIsInLocalizationMode(locale == localizationModeLocale)
+        sessionManager.setIsInLocalizationMode(isLocalizationModeLocale(locale))
 
         return locale
+    }
+
+    /**
+     * Whether the given locale is the reserved Crowdin in-context localization locale.
+     *
+     * Returns false whenever the in-context localization feature is disabled so that the configured pseudo-locale
+     * is treated as an ordinary locale.
+     */
+    private boolean isLocalizationModeLocale(Locale locale) {
+        return inContextLocalizationEnabled && locale != null && locale == localizationModeLocale
     }
 
     /**
@@ -100,7 +113,7 @@ class LocaleManager {
      * Put the user in localization mode by setting their local to the special Crowdin pseudo-language.
      */
     void enableLocalizationMode() {
-        if (sessionManager.isInLocalizationMode()) {
+        if (!inContextLocalizationEnabled || sessionManager.isInLocalizationMode()) {
             return
         }
 
