@@ -6,6 +6,7 @@ import spock.lang.PendingFeature
 import org.pih.warehouse.api.PickTaskStatus
 import org.pih.warehouse.api.regression.obaf.support.ObafTaskIntegrationSpec
 import org.pih.warehouse.api.picking.SearchPickTaskCommand
+import org.pih.warehouse.core.ActivityCode
 import org.pih.warehouse.core.DeliveryTypeCode
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.inventory.InventoryItem
@@ -611,6 +612,60 @@ class PickTaskIntegrationSpec extends ObafTaskIntegrationSpec {
         } catch (Throwable t) {
             return t
         }
+    }
+
+    // ------------------------------------------------------------------ staged locations of an order
+
+    void 'populateOrderStagedLocations: each order on the page gets the lanes its lines are staged in, most tasks first'() {
+        given: 'two orders staged in the same two lanes, with the task counts the other way round'
+        PickSite s = pickSite('PT-SL')
+        String lane2 = bin(s.dc, 'LANE2', [ActivityCode.STAGING_LOCATION, ActivityCode.HOLD_STOCK, s.deliveryType.activityCode], false)
+        PickOrder a = pickOrder(s, [1, 1, 1])
+        PickOrder b = pickOrder(s, [1, 1, 1])
+        pickAndDrop(s, a.taskIds[0..0], s.staging)
+        pickAndDrop(s, a.taskIds[1..2], lane2)
+        pickAndDrop(s, b.taskIds[0..1], s.staging)
+        pickAndDrop(s, b.taskIds[2..2], lane2)
+
+        expect:
+        orderStagedLocations(s.dc) == [
+                (a.requisitionId): [[lane: 'LANE2', taskCount: 2], [lane: 'STAGE', taskCount: 1]],
+                (b.requisitionId): [[lane: 'STAGE', taskCount: 2], [lane: 'LANE2', taskCount: 1]],
+        ]
+    }
+
+    void 'populateOrderStagedLocations: a zero-quantity short pick, STAGED with no staging location, is left out'() {
+        given:
+        PickSite s = pickSite('PT-SLZ')
+        PickOrder o = pickOrder(s, [2, 3])
+        String picker = person()
+        pickAndDrop(s, o.taskIds[0..0], s.staging)
+        pickPatch(o.taskIds[1], [action: 'start', assigneeId: picker])
+
+        when:
+        Throwable e = pickPatch(o.taskIds[1], [action: 'short-pick', quantityPicked: 0, pickedById: picker, reasonCode: 'STOCKOUT'])
+
+        then:
+        e == null
+        tx { PicklistItem p = PicklistItem.get(o.taskIds[1]); [p.status, p.stagingLocation?.id] } == ['STAGED', null]
+        orderStagedLocations(s.dc) == [(o.requisitionId): [[lane: 'STAGE', taskCount: 1]]]
+    }
+
+    void pickAndDrop(PickSite s, List<String> taskIds, String lane) {
+        String picker = person()
+        taskIds.each { assert pickPatch(it, [action: 'pick', outboundContainerId: s.tote, pickedById: picker]) == null }
+        tx { pickTaskService.drop(s.tote, [action: 'drop', stagingLocationId: lane, stagedById: picker]) }
+    }
+
+    /** orderStagedLocations per order for all STAGED tasks of the depot, loaded like one page of the search endpoint. */
+    Map<String, List<Map>> orderStagedLocations(String dc) {
+        return tx {
+            List<PickTask> tasks = pickTaskService.search(cmd(dc, [status: [PickTaskStatus.STAGED]]), new grails.web.servlet.mvc.GrailsParameterMap([:], null))
+            pickTaskService.populateOrderStagedLocations(tasks)
+            tasks.collectEntries { PickTask t ->
+                [(t.requisition.id): t.orderStagedLocations.collect { [lane: prefixOf(it.location.name as String), taskCount: it.taskCount] }]
+            }
+        } as Map<String, List<Map>>
     }
 
     // ------------------------------------------------------------------ rollback

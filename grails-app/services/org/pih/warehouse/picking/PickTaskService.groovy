@@ -157,6 +157,42 @@ class PickTaskService {
         return tasks
     }
 
+    /**
+     * Where the staged lines of each task's order sit, with one query for all the orders of the tasks.
+     */
+    @Transactional(readOnly = true)
+    void populateOrderStagedLocations(Collection<PickTask> tasks) {
+        List<String> requisitionIds = tasks.collect { it.requisition?.id }.findAll().unique()
+        if (!requisitionIds) {
+            return
+        }
+
+        List<Object[]> rows = PicklistItem.executeQuery("""
+            select pl.requisition.id, pli.stagingLocation.id, count(pli.id)
+            from PicklistItem pli join pli.picklist pl
+            where pl.requisition.id in (:requisitionIds)
+              and pli.status = :status
+              and pli.dateStaged is not null
+              and pli.stagingLocation is not null
+            group by pl.requisition.id, pli.stagingLocation.id
+        """, [requisitionIds: requisitionIds, status: PickTaskStatus.STAGED.name()])
+
+        Map<String, List<Map>> locationsByRequisition = [:].withDefault { [] }
+        if (rows) {
+            Map<String, Location> locations = Location.getAll(rows.collect { it[1] }.unique()).collectEntries { [(it.id): it] }
+            rows.each { Object[] row ->
+                locationsByRequisition[row[0]] << [location: locations[row[1]].toBaseJson(), taskCount: row[2] as Integer]
+            }
+            locationsByRequisition.values().each { List<Map> stagedLocations ->
+                stagedLocations.sort { Map a, Map b -> b.taskCount <=> a.taskCount ?: a.location.name <=> b.location.name }
+            }
+        }
+
+        tasks.each { PickTask task ->
+            task.orderStagedLocations = locationsByRequisition[task.requisition?.id]
+        }
+    }
+
     private void annotateStockIssues(List<PickTask> tasks) {
         tasks.each { PickTask task ->
             task.hasStockIssue = !hasPickedStockStillAvailable(task)

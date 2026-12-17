@@ -57,6 +57,7 @@ class PickTaskApiController extends RestfulController<PickTask> {
         Integer offset = params.int('offset') ?: 0
 
         def tasks = pickTaskService.search(command, params)
+        pickTaskService.populateOrderStagedLocations(tasks)
 
         render ([
                 data: tasks,
@@ -91,6 +92,7 @@ class PickTaskApiController extends RestfulController<PickTask> {
             render (status: HttpStatus.NOT_FOUND.value(), [errorCode: 404, message: "Pick task not found"] as JSON)
             return
         }
+        pickTaskService.populateOrderStagedLocations([task])
 
         render ([data: task.toJson()] as JSON)
     }
@@ -106,6 +108,7 @@ class PickTaskApiController extends RestfulController<PickTask> {
         if (!task) {
             return render(status: HttpStatus.NOT_FOUND.value())
         }
+        pickTaskService.populateOrderStagedLocations([task])
 
         render([data: task.toJson()] as JSON)
     }
@@ -124,6 +127,7 @@ class PickTaskApiController extends RestfulController<PickTask> {
         }
 
         List<PickTask> newTasks = pickTaskService.reallocate(task, jsonBody.picklistItems as List)
+        pickTaskService.populateOrderStagedLocations(newTasks)
 
         render([data: newTasks.collect { it.toJson() }] as JSON)
     }
