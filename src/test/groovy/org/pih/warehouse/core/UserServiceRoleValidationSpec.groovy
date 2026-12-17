@@ -220,4 +220,42 @@ class UserServiceRoleValidationSpec extends Specification implements ServiceUnit
         manager.roles.contains(financeRole)
         manager.roles.contains(invoiceRole)
     }
+
+    void "should set updatedBy to the current user only when roles change"() {
+        given:
+        manager.save(validate: false, flush: true)
+        new AuthService().setCurrentUser(superuser)
+
+        when:
+        service.validateAndApplyRoleChanges(superuser, manager, [managerRole.id])
+
+        then:
+        assert manager.updatedBy == null
+
+        when:
+        service.validateAndApplyRoleChanges(superuser, manager, [browserRole.id])
+
+        then:
+        assert manager.updatedBy == superuser
+
+        cleanup:
+        new AuthService().setCurrentUser(null)
+    }
+
+    void "should set updatedBy to the current user when a location role is added"() {
+        given:
+        manager.password = manager.passwordConfirm = 'password'
+        manager.save(validate: false, flush: true)
+        new AuthService().setCurrentUser(superuser)
+        Location location = new Location(name: 'Depot').save(validate: false)
+
+        when:
+        service.saveLocationRole(location, null, [browserRole], manager, superuser.id)
+
+        then:
+        assert manager.updatedBy == superuser
+
+        cleanup:
+        new AuthService().setCurrentUser(null)
+    }
 }
