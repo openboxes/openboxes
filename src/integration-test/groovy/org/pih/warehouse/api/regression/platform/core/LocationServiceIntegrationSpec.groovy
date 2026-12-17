@@ -1,6 +1,8 @@
 package org.pih.warehouse.api.regression.platform.core
 
 import spock.lang.PendingFeature
+import org.hibernate.FlushMode
+import org.hibernate.Session
 
 
 
@@ -20,6 +22,9 @@ class LocationServiceIntegrationSpec extends ServiceIntegrationSpec {
 
     public static final String RECEIVING_LOCATION_TYPE_ID = 'ff8081816482352b01648249e8cc0001'
     public static final String DISPENSARY_LOCATION_TYPE_ID = '3'
+    private static final Set<String> EMPLOYEE_LOCATION_ACTIVITIES = (
+            [ActivityCode.OUTBOUND_CONTAINER, ActivityCode.HOLD_STOCK, ActivityCode.EMPLOYEE_LOCATION] +
+                    DeliveryTypeCode.values()*.activityCode.findAll())*.name() as Set
 
     LocationService locationService
 
@@ -357,5 +362,54 @@ class LocationServiceIntegrationSpec extends ServiceIntegrationSpec {
         IllegalArgumentException noLocation = thrown()
         noLocation.message == 'location.cannotImportBinLocationsWithoutParentLocation.message'
 
+    }
+
+    void 'a receiving location looked up twice in one transaction is created once'() {
+        given:
+        String shipmentNumber = uniqueName('SHIP')
+
+        when: 'the session does not flush the first bin before the second lookup, as in an auto-receipt'
+        Map result = asAdminAt(depot) {
+            Location.withSession { Session session -> session.setHibernateFlushMode(FlushMode.MANUAL) }
+            Location first = locationService.findOrCreateInternalLocation(shipmentNumber, shipmentNumber,
+                    LocationType.get(RECEIVING_LOCATION_TYPE_ID), Location.get(depot.id))
+            Location second = locationService.findOrCreateInternalLocation(shipmentNumber, shipmentNumber,
+                    LocationType.get(RECEIVING_LOCATION_TYPE_ID), Location.get(depot.id))
+            [first: first.id, second: second.id]
+        }
+
+        then:
+        result.second == result.first
+        committed { Location.countByParentLocationAndName(Location.get(depot.id), "R-${shipmentNumber}".toString()) } == 1
+    }
+
+    void 'an employee location is created once per person and facility'() {
+        given:
+        Person picker = newPicker()
+
+        when:
+        Map result = asAdminAt(depot) {
+            Location created = locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
+            Location found = locationService.findOrCreateEmployeeLocation(Location.get(depot.id), Person.get(picker.id))
+            [created   : created.id, found: found.id, number: created.locationNumber,
+             activities: created.supportedActivities as Set, picksStock: created.supports(ActivityCode.PICK_STOCK)]
+        }
+
+        then:
+        result.created == result.found
+        committed { Location.countByLocationNumber(result.number) } == 1
+        result.activities == EMPLOYEE_LOCATION_ACTIVITIES
+        !result.picksStock
+    }
+
+    /** A person without a user account, and the location type employee locations are created with. */
+    private Person newPicker() {
+        return committed {
+            if (!LocationType.findByName(Constants.OUTBOUND_CONTAINER_LOCATION_TYPE_NAME)) {
+                new LocationType(name: Constants.OUTBOUND_CONTAINER_LOCATION_TYPE_NAME,
+                        locationTypeCode: LocationTypeCode.INTERNAL).save(failOnError: true, flush: true)
+            }
+            new Person(firstName: uniqueName('Picker'), lastName: 'Tester').save(failOnError: true, flush: true)
+        }
     }
 }
