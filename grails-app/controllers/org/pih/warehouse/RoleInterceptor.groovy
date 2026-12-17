@@ -108,7 +108,11 @@ class RoleInterceptor {
     ]
 
     RoleInterceptor() {
-        matchAll().except(uri: '/static/**').except(controller: "errors").except(uri: "/info").except(uri: "/health")
+        matchAll().except(uri: '/static/**')
+                .except(controller: "errors")
+                .except(controller: "customErrors")
+                .except(uri: "/info")
+                .except(uri: "/health")
     }
 
     boolean before() {

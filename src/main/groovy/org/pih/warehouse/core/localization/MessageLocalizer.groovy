@@ -54,7 +54,7 @@ class MessageLocalizer {
         }
         // Keep the existing behaviour of returning the most generic code as-is when no message
         // is configured, so that it's obvious that the code is missing a localization.
-        return error.code
+        return error.code ?: error.defaultMessage
     }
 
     /**
