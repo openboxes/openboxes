@@ -584,7 +584,9 @@ class OrderService {
 
     void updateProductUnitPrice(OrderItem orderItem) {
         Boolean enabled = Holders.grailsApplication.config.openboxes.purchasing.updateUnitPrice.enabled
-        if (enabled) {
+        // The unit price is optional on order items, so there is nothing to sync when it is missing
+        // (the same guard as updateProductPackage, see #6463).
+        if (enabled && orderItem.unitPrice != null) {
             UpdateUnitPriceMethodCode method = Holders.grailsApplication.config.openboxes.purchasing.updateUnitPrice.method
             if (method == UpdateUnitPriceMethodCode.LAST_PURCHASE_PRICE) {
                 BigDecimal pricePerPackage = orderItem.unitPrice * orderItem?.order?.lookupCurrentExchangeRate()
@@ -601,6 +603,12 @@ class OrderService {
     }
 
     void updateProductPackage(OrderItem orderItem) {
+        // The unit price is optional on order items, so there is no package price to sync when it is missing
+        if (orderItem.unitPrice == null) {
+            log.warn("Skipping product package update for order item ${orderItem.id} because it has no unit price")
+            return
+        }
+
         // Convert package price to default currency
         BigDecimal packagePrice = orderItem.unitPrice * orderItem?.order?.lookupCurrentExchangeRate()
 
