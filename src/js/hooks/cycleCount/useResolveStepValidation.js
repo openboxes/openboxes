@@ -10,6 +10,7 @@ import useTranslate from 'hooks/useTranslate';
 const useResolveStepValidation = ({ tableData }) => {
   const validationErrors = useRef({});
   const [hasMissingRootCauses, setHasMissingRootCauses] = useState(false);
+  const lastHasMissingRootCauses = useRef(false);
   // isValid is null only at the beginning, after submitting
   const isValid = useRef(null);
   const translate = useTranslate();
@@ -127,7 +128,14 @@ const useResolveStepValidation = ({ tableData }) => {
   };
 
   const refreshMissingRootCauses = () => {
-    setHasMissingRootCauses(validateRootCauses().length > 0);
+    const hasMissing = validateRootCauses().length > 0;
+    // Every cell calls this on mount and a rerender of the step mounts the cells again,
+    // so setting an unchanged value would cause an infinite loop.
+    if (hasMissing === lastHasMissingRootCauses.current) {
+      return;
+    }
+    lastHasMissingRootCauses.current = hasMissing;
+    setHasMissingRootCauses(hasMissing);
   };
 
   const resetValidationState = () => {

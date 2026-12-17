@@ -62,4 +62,21 @@ describe('useResolveStepValidation - root cause', () => {
     act(() => result.current.refreshMissingRootCauses());
     expect(result.current.hasMissingRootCauses).toBe(false);
   });
+
+  it('does not rerender when refreshing does not change hasMissingRootCauses', () => {
+    const tableData = buildTableData([
+      { id: 'row', quantityOnHand: 10, quantityRecounted: 8 },
+    ]);
+    const onRender = vi.fn();
+    const { result } = renderHook(() => {
+      onRender();
+      return useResolveStepValidation({ tableData });
+    });
+    act(() => result.current.refreshMissingRootCauses());
+    onRender.mockClear();
+
+    act(() => result.current.refreshMissingRootCauses());
+
+    expect(onRender).not.toHaveBeenCalled();
+  });
 });
