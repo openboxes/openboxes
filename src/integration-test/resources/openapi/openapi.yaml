@@ -170,6 +170,8 @@ paths:
     $ref: 'paths/dashboard.yaml#/~1api~1dashboard~1{id}~1config'
   '/api/dashboard/{id}/subdashboardKeys':
     $ref: 'paths/dashboard.yaml#/~1api~1dashboard~1{id}~1subdashboardKeys'
+  '/api/deliveryTypeCodeOptions':
+    $ref: 'paths/select-options.yaml#/~1api~1deliveryTypeCodeOptions'
   '/api/facilities/{facilityId}/cycle-counts/candidates':
     $ref: 'paths/cycle-count.yaml#/~1api~1facilities~1{facilityId}~1cycle-counts~1candidates'
   '/api/facilities/{facilityId}/cycle-counts/requests/batch':
@@ -240,6 +242,8 @@ paths:
     $ref: 'paths/putaway-task.yaml#/~1api~1facilities~1{facility}~1putaway-tasks~1{id}~1alternate-destinations'
   '/api/facilities/{facility}/putaway-tasks/{id}/status':
     $ref: 'paths/putaway-task.yaml#/~1api~1facilities~1{facility}~1putaway-tasks~1{id}~1status'
+  '/api/fulfillmentPolicyOptions':
+    $ref: 'paths/select-options.yaml#/~1api~1fulfillmentPolicyOptions'
   '/api/fulfillments':
     $ref: 'paths/fulfillment.yaml#/~1api~1fulfillments'
   '/api/fulfillments/validate':

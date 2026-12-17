@@ -92,6 +92,30 @@ export default (isRequest) => ({
       loadOptions: fetchPeople,
     }),
   },
+  ...(!isRequest && {
+    picker: {
+      type: FilterSelectField,
+      attributes: {
+        async: true,
+        openOnClick: false,
+        autoload: false,
+        cache: false,
+        valueKey: 'id',
+        labelKey: 'name',
+        options: [],
+        filterOptions: (options) => options,
+        filterElement: true,
+        placeholder: 'react.stockMovement.outbound.filters.picker.label',
+        defaultPlaceholder: 'Picker',
+        showLabelTooltip: true,
+      },
+      getDynamicAttr: ({
+        fetchPeople,
+      }) => ({
+        loadOptions: fetchPeople,
+      }),
+    },
+  }),
   ...(isRequest && {
     approver: {
       type: FilterSelectField,
@@ -177,21 +201,55 @@ export default (isRequest) => ({
       showLabelTooltip: true,
     },
   },
-  priorityLevel: {
+  ...(isRequest && {
+    priorityLevel: {
+      type: FilterSelectField,
+      attributes: {
+        multi: true,
+        filterElement: true,
+        placeholder: 'react.stockMovement.outbound.filters.priority.label',
+        defaultPlaceholder: 'Priority',
+        showLabelTooltip: true,
+        closeMenuOnSelect: false,
+        blurInputOnSelect: false,
+      },
+      getDynamicAttr: ({ priorityLevels }) => ({
+        options: priorityLevels,
+      }),
+    },
+  }),
+  deliveryTypeCode: {
     type: FilterSelectField,
     attributes: {
       multi: true,
       filterElement: true,
-      placeholder: 'react.stockMovement.outbound.filters.priority.label',
-      defaultPlaceholder: 'Priority',
+      placeholder: 'react.stockMovement.outbound.filters.deliveryType.label',
+      defaultPlaceholder: 'Delivery Type',
       showLabelTooltip: true,
       closeMenuOnSelect: false,
       blurInputOnSelect: false,
     },
-    getDynamicAttr: ({ priorityLevels }) => ({
-      options: priorityLevels,
+    getDynamicAttr: ({ deliveryTypeCodes }) => ({
+      options: deliveryTypeCodes,
     }),
   },
+  ...(!isRequest && {
+    fulfillmentPolicy: {
+      type: FilterSelectField,
+      attributes: {
+        multi: true,
+        filterElement: true,
+        placeholder: 'react.stockMovement.outbound.filters.fulfillmentPolicy.label',
+        defaultPlaceholder: 'Fulfillment Policy',
+        showLabelTooltip: true,
+        closeMenuOnSelect: false,
+        blurInputOnSelect: false,
+      },
+      getDynamicAttr: ({ fulfillmentPolicies }) => ({
+        options: fulfillmentPolicies,
+      }),
+    },
+  }),
   createdAfter: {
     type: DateFilter,
     attributes: {

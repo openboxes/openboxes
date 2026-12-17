@@ -203,6 +203,7 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
             "issuanceAttemptCount",
             "mostRecentErrorMessage",
             "inErrorState",
+            "effectiveFulfillmentPolicy",
     ]
     static hasOne = [picklist: Picklist]
     static hasMany = [
@@ -293,7 +294,11 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
         allocationSourceStrategy(nullable: true)
         autoIssuanceRequested(nullable: true)
         negativeAllocationAllowed(nullable: true)
-        fulfillmentPolicy(nullable: true)
+        fulfillmentPolicy(nullable: true, validator: { value -> value != FulfillmentPolicy.NONE })
+    }
+
+    FulfillmentPolicy getEffectiveFulfillmentPolicy() {
+        return fulfillmentPolicy ?: FulfillmentPolicy.getDefault()
     }
 
     Comment getRecentComment() {

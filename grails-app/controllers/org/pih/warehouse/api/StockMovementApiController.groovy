@@ -28,6 +28,7 @@ import org.pih.warehouse.inventory.InventoryItem
 import org.pih.warehouse.inventory.OutboundStockMovementService
 import org.pih.warehouse.inventory.StockMovementService
 import org.pih.warehouse.product.Product
+import org.pih.warehouse.requisition.FulfillmentPolicy
 import org.pih.warehouse.requisition.PriorityLevel
 import org.pih.warehouse.requisition.Requisition
 import org.pih.warehouse.requisition.RequisitionSourceType
@@ -68,6 +69,7 @@ class StockMovementApiController {
         stockMovement.origin = origin
         stockMovement.destination = destination
         stockMovement.requestedBy = params.requestedBy ? Person.get(params.requestedBy) : null
+        stockMovement.picker = params.picker ? Person.get(params.picker) : null
         stockMovement.createdBy = params.createdBy ? User.get(params.createdBy) : null
         stockMovement.updatedBy = params.updatedBy ? User.get(params.updatedBy) : null
         stockMovement.receiptStatusCodes = params.receiptStatusCode ? params?.list("receiptStatusCode") as ShipmentStatusCode[] : null
@@ -75,7 +77,8 @@ class StockMovementApiController {
         stockMovement.requestType = params.requestType ? params.requestType as RequisitionType : null
         stockMovement.sourceType = params.sourceType ? params.sourceType as RequisitionSourceType : null
         stockMovement.approvers = params.approver ? User.getAll(params.list("approver"))?.findAll{ it } : null
-        stockMovement.deliveryTypeCode = params.deliveryTypeCode ? DeliveryTypeCode.valueOf(params.deliveryTypeCode) : null
+        stockMovement.deliveryTypeCodes = params.deliveryTypeCode ? params.list("deliveryTypeCode") as DeliveryTypeCode[] : null
+        stockMovement.fulfillmentPolicies = params.fulfillmentPolicy ? params.list("fulfillmentPolicy") as FulfillmentPolicy[] : null
         stockMovement.priorityLevels = params.priorityLevel ? params.list("priorityLevel") as PriorityLevel[] : null
 
         if (params.q) {

@@ -14,6 +14,14 @@ import { formatDate, getLocaleCode } from 'utils/translation-utils';
 import 'react-datepicker/dist/react-datepicker.css';
 import 'components/form-elements/DateFilter/DateFilter.scss';
 
+const POPPER_MODIFIERS = {
+  preventOverflow: {
+    enabled: true,
+    escapeWithReference: false,
+    boundariesElement: 'viewport',
+  },
+};
+
 const CustomInput = React.forwardRef((props, ref) => {
   const {
     onClick,
@@ -119,6 +127,7 @@ const DateFilter = (props) => {
         onClickOutside={onBlur}
         disabledKeyboardNavigation
         popperClassName="force-on-top"
+        popperModifiers={POPPER_MODIFIERS}
         showYearDropdown
         locale={localeCodeToDisplay}
         scrollableYearDropdown

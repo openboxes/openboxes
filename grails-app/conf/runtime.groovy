@@ -5,6 +5,7 @@ import org.pih.warehouse.core.RoleType
 import org.pih.warehouse.core.identification.RandomCondition
 import org.pih.warehouse.allocation.AllocationSourceStrategy
 import org.pih.warehouse.allocation.RotationRule
+import org.pih.warehouse.requisition.FulfillmentPolicy
 
 // OpenBoxes identifier config
 openboxes.identifier.attempts.max = 10
@@ -92,6 +93,9 @@ openboxes.client.autosave.maxRetryDelay = 40000
 // Auto-refresh of list pages (OBLS-1117), interval in ms
 openboxes.client.autoRefresh.interval = 30000
 
+// Requisition statuses list selected by default on the Outbound Movement List, e.g. ["PICKING"] (or defaultRequisitionStatuses: [PICKING] in openboxes.yml)
+openboxes.client.outbound.defaultRequisitionStatuses = []
+
 // Backdata configuration (OBPIH-6332)
 openboxes.dashboard.backdatedShipments.daysOffset = 1
 openboxes.dashboard.backdatedShipments.monthsLimit = 6
@@ -105,6 +109,9 @@ openboxes.cycleCount.products.maxAmount = 50
 
 openboxes.order.allocation.source = AllocationSourceStrategy.STORAGE_FIRST
 openboxes.order.allocation.rotation = RotationRule.FEFO
+
+// Fulfillment policy for requisitions that don't have one set
+openboxes.requisition.fulfillmentPolicy.default = FulfillmentPolicy.NONE
 
 openboxes.security.rbac.rules = [
     [controller: '*', actions: ['delete'], accessRules: [ minimumRequiredRole: RoleType.ROLE_SUPERUSER ]],

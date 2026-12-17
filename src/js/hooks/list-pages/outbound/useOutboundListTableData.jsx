@@ -32,11 +32,14 @@ const useOutboundListTableData = (filterParams) => {
       origin,
       destination,
       requestedBy,
+      picker,
       createdBy,
       updatedBy,
       shipmentType,
       approver,
       priorityLevel,
+      deliveryTypeCode,
+      fulfillmentPolicy,
     } = filterParams;
     return _.omitBy({
       ...filterParams,
@@ -47,11 +50,14 @@ const useOutboundListTableData = (filterParams) => {
       origin: origin?.id,
       destination: destination?.id,
       requestedBy: requestedBy?.id,
+      picker: picker?.id,
       createdBy: createdBy?.id,
       updatedBy: updatedBy?.id,
       shipmentType: shipmentType?.map?.(({ id }) => id),
       approver: approver?.map?.(({ id }) => id),
       priorityLevel: priorityLevel?.map?.(({ id }) => id),
+      deliveryTypeCode: deliveryTypeCode?.map?.(({ id }) => id),
+      fulfillmentPolicy: fulfillmentPolicy?.map?.(({ id }) => id),
       ...sortingParams,
     }, (value) => {
       if (typeof value === 'object' && _.isEmpty(value)) return true;

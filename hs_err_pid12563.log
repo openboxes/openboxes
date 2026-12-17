@@ -1,0 +1,2063 @@
+#
+# A fatal error has been detected by the Java Runtime Environment:
+#
+#  SIGSEGV (0xb) at pc=0x00007e408274bec2, pid=12563, tid=0x00007e405d3ff6c0
+#
+# JRE version: OpenJDK Runtime Environment (8.0_492-b09) (build 1.8.0_492-8u492-ga~us2-0ubuntu1~25.10.1-b09)
+# Java VM: OpenJDK 64-Bit Server VM (25.492-b09 mixed mode linux-amd64 compressed oops)
+# Problematic frame:
+# J 23167 C2 groovy.lang.MetaClassImpl.createStaticSite(Lorg/codehaus/groovy/runtime/callsite/CallSite;[Ljava/lang/Object;)Lorg/codehaus/groovy/runtime/callsite/CallSite; (50 bytes) @ 0x00007e408274bec2 [0x00007e408274bd60+0x162]
+#
+# Failed to write core dump. Core dumps have been disabled. To enable core dumping, try "ulimit -c unlimited" before starting Java again
+#
+# If you would like to submit a bug report, please visit:
+#   http://bugreport.sun.com/bugreport/
+#
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x00007e3fb951c000):  JavaThread "quartzScheduler_Worker-6" [_thread_in_Java, id=12733, stack(0x00007e405d300000,0x00007e405d400000)]
+
+siginfo: si_signo: 11 (SIGSEGV), si_code: 1 (SEGV_MAPERR), si_addr: 0x0000000000001fa8
+
+Registers:
+RAX=0x0000000000000000, RBX=0x00000007c00c72c0, RCX=0x00007e408f63f000, RDX=0x00000006f103e760
+RSP=0x00007e405d3f25f0, RBP=0x0000000789a5c460, RSI=0x00000007c00bef38, RDI=0x00000007c0001ef8
+R8 =0x0000000789a5c470, R9 =0x0000000000000001, R10=0x00000000000003f4, R11=0x0000000000000002
+R12=0x0000000000000000, R13=0x00000006c9922a68, R14=0x00000000bfba992e, R15=0x00007e3fb951c000
+RIP=0x00007e408274bec2, EFLAGS=0x0000000000010202, CSGSFS=0x002b000000000033, ERR=0x0000000000000004
+  TRAPNO=0x000000000000000e
+
+Top of Stack: (sp=0x00007e405d3f25f0)
+0x00007e405d3f25f0:   0000000789a5c438 00007e4094a71d0b
+0x00007e405d3f2600:   00007e3f0c3d7480 00000006f103e760
+0x00007e405d3f2610:   00007e405d3f26c8 00000006d26a43e0
+0x00007e405d3f2620:   00000006c0356138 5f9536febe4e5c00
+0x00007e405d3f2630:   00000006f103e760 00007e407e60a714
+0x00007e405d3f2640:   00007e3fb951c000 00007e3fe85a6f78
+0x00007e405d3f2650:   00007e3fb951c000 00007e405d3f26e0
+0x00007e405d3f2660:   00007e405d3f2720 00007e4094a7a986
+0x00007e405d3f2670:   00007e3fb951c000 00007e3fb951c000
+0x00007e405d3f2680:   fffffffffffffffe 00007e3fb951c000
+0x00007e405d3f2690:   00007e406d0b0028 00007e3fb951c000
+0x00007e405d3f26a0:   00007e405d3f2810 00000007c007ea20
+0x00007e405d3f26b0:   00000007c007e440 00007e408d0f5fe0
+0x00007e405d3f26c0:   00007e40950a97c0 00000007c28d51d0
+0x00007e405d3f26d0:   00007e4090ef8500 00007e4094c9365b
+0x00007e405d3f26e0:   00007e4090ef8500 00007e405d3f2720
+0x00007e405d3f26f0:   00007e405d3f2710 00007e4094c948bf
+0x00007e405d3f2700:   00007e3f04b87330 00000006c9922a68
+0x00007e405d3f2710:   00000006f103e760 0000000789a5c438
+0x00007e405d3f2720:   00000006c0324468 00007e40bfba992e
+0x00007e405d3f2730:   00000006d26a43e0 000000000000000c
+0x00007e405d3f2740:   00007e4000000000 00007e40950a97c0
+0x00007e405d3f2750:   00000006f103e760 00007e40858fa734
+0x00007e405d3f2760:   00007e405d3f2780 00007e40947060ae
+0x00007e405d3f2770:   00007e3fb951c000 00007e3f0c3dbfc0
+0x00007e405d3f2780:   00007e405d3f2890 00007e40948c4b4c
+0x00007e405d3f2790:   0000000000000004 00000000000003d8
+0x00007e405d3f27a0:   00007e3ff00bec00 00007e3ff00bec10
+0x00007e405d3f27b0:   00000006f103e760 00000006c9922a68
+0x00007e405d3f27c0:   0000000789a5c438 00007e3fe85a6f78
+0x00007e405d3f27d0:   00007e405d3f004a 00007e3fb951c240
+0x00007e405d3f27e0:   00000006f103e760 00007e407d60ef60 
+
+Instructions: (pc=0x00007e408274bec2)
+0x00007e408274bea2:   bb c0 72 0c c0 07 00 00 00 0f 1f 44 00 00 4c 8b
+0x00007e408274beb2:   14 24 47 8b 54 8a 10 45 85 d2 0f 84 af 00 00 00
+0x00007e408274bec2:   47 8b 44 d4 08 49 c1 e0 03 49 8b 78 30 48 3b fb
+0x00007e408274bed2:   0f 85 90 00 00 00 49 c1 e2 03 45 8b 42 0c 4d 8b 
+
+Register to memory mapping:
+
+RAX=0x0000000000000000 is an unknown value
+RBX=0x00000007c00c72c0 is pointing into metadata
+RCX=0x00007e408f63f000 is an unknown value
+RDX=0x00000006f103e760 is an oop
+org.codehaus.groovy.runtime.callsite.AbstractCallSite 
+ - klass: 'org/codehaus/groovy/runtime/callsite/AbstractCallSite'
+RSP=0x00007e405d3f25f0 is pointing into the stack for thread: 0x00007e3fb951c000
+RBP=0x0000000789a5c460 is an oop
+[Ljava.lang.Class; 
+ - klass: 'java/lang/Class'[]
+ - length: 2
+RSI=0x00000007c00bef38 is pointing into metadata
+RDI=0x00000007c0001ef8 is pointing into metadata
+R8 =0x0000000789a5c470 is an oop
+[B 
+ - klass: {type array byte}
+ - length: 125
+R9 =0x0000000000000001 is an unknown value
+R10=0x00000000000003f4 is an unknown value
+R11=0x0000000000000002 is an unknown value
+R12=0x0000000000000000 is an unknown value
+R13=0x00000006c9922a68 is an oop
+java.lang.Class 
+ - klass: 'java/lang/Class'
+R14=0x00000000bfba992e is an unknown value
+R15=0x00007e3fb951c000 is a thread
+
+
+Stack: [0x00007e405d300000,0x00007e405d400000],  sp=0x00007e405d3f25f0,  free space=969k
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+J 23167 C2 groovy.lang.MetaClassImpl.createStaticSite(Lorg/codehaus/groovy/runtime/callsite/CallSite;[Ljava/lang/Object;)Lorg/codehaus/groovy/runtime/callsite/CallSite; (50 bytes) @ 0x00007e408274bec2 [0x00007e408274bd60+0x162]
+J 7144 C1 org.codehaus.groovy.runtime.callsite.CallSiteArray.createCallStaticSite(Lorg/codehaus/groovy/runtime/callsite/CallSite;Ljava/lang/Class;[Ljava/lang/Object;)Lorg/codehaus/groovy/runtime/callsite/CallSite; (58 bytes) @ 0x00007e407e60a714 [0x00007e407e609b40+0xbd4]
+J 36276 C1 org.codehaus.groovy.runtime.callsite.CallSiteArray.createCallSite(Lorg/codehaus/groovy/runtime/callsite/CallSite;Ljava/lang/Object;[Ljava/lang/Object;)Lorg/codehaus/groovy/runtime/callsite/CallSite; (64 bytes) @ 0x00007e40858fa734 [0x00007e40858fa2c0+0x474]
+J 26894 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.call(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (7 bytes) @ 0x00007e407d60ef60 [0x00007e407d60ef20+0x40]
+J 20479 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.call(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; (42 bytes) @ 0x00007e408167b68c [0x00007e408167b580+0x10c]
+j  org.pih.warehouse.core.EventType$$EVdrclD3.executeQuery(Ljava/lang/CharSequence;)Ljava/util/List;+14
+j  org.pih.warehouse.core.EventType$$DVdrclD3.executeQuery(Lorg/pih/warehouse/core/EventType;Ljava/lang/CharSequence;)Ljava/util/List;+1
+j  org.pih.warehouse.core.EventType.executeQuery(Ljava/lang/CharSequence;)Ljava/util/List;+23
+v  ~StubRoutines::call_stub
+V  [libjvm.so+0x6cc6c2]
+V  [libjvm.so+0xa4742b]
+V  [libjvm.so+0xa49196]
+V  [libjvm.so+0x7869e1]  JVM_InvokeMethod+0x261
+J 3980  sun.reflect.NativeMethodAccessorImpl.invoke0(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (0 bytes) @ 0x00007e407e27306d [0x00007e407e272f80+0xed]
+J 13217 C2 sun.reflect.NativeMethodAccessorImpl.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (104 bytes) @ 0x00007e407d79c634 [0x00007e407d79c5c0+0x74]
+J 4125 C2 java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (62 bytes) @ 0x00007e407e323450 [0x00007e407e3233c0+0x90]
+J 29654 C2 org.springsource.loaded.ri.ReflectiveInterceptor.jlrMethodInvoke(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (2214 bytes) @ 0x00007e407eecf598 [0x00007e407eece360+0x1238]
+J 9085 C2 org.codehaus.groovy.runtime.metaclass.MethodMetaProperty$GetBeanMethodMetaProperty.getProperty(Ljava/lang/Object;)Ljava/lang/Object; (12 bytes) @ 0x00007e407ee56d44 [0x00007e407ee56ca0+0xa4]
+J 19854 C1 org.codehaus.groovy.runtime.callsite.GetEffectivePogoPropertySite.getProperty(Ljava/lang/Object;)Ljava/lang/Object; (15 bytes) @ 0x00007e407d351d3c [0x00007e407d351c20+0x11c]
+J 18149 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.callGroovyObjectGetProperty(Ljava/lang/Object;)Ljava/lang/Object; (33 bytes) @ 0x00007e4081355240 [0x00007e40813551e0+0x60]
+J 19245 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.callGroovyObjectGetPropertySafe(Ljava/lang/Object;)Ljava/lang/Object; (12 bytes) @ 0x00007e407d307568 [0x00007e407d307520+0x48]
+j  org.pih.warehouse.core.Event$$EVdrclD3.toJson(Lorg/pih/warehouse/core/Event;)Ljava/util/Map;+125
+v  ~StubRoutines::call_stub
+V  [libjvm.so+0x6cc6c2]
+V  [libjvm.so+0xa4742b]
+V  [libjvm.so+0xa49196]
+V  [libjvm.so+0x7869e1]  JVM_InvokeMethod+0x261
+J 3980  sun.reflect.NativeMethodAccessorImpl.invoke0(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (0 bytes) @ 0x00007e407e27306d [0x00007e407e272f80+0xed]
+J 13217 C2 sun.reflect.NativeMethodAccessorImpl.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (104 bytes) @ 0x00007e407d79c634 [0x00007e407d79c5c0+0x74]
+J 35898 C2 org.springsource.loaded.ri.ReloadedTypeInvoker$2.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (70 bytes) @ 0x00007e40823e3c70 [0x00007e40823e3a60+0x210]
+J 29654 C2 org.springsource.loaded.ri.ReflectiveInterceptor.jlrMethodInvoke(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (2214 bytes) @ 0x00007e407eeceed8 [0x00007e407eece360+0xb78]
+j  org.grails.orm.hibernate.proxy.GroovyAwareJavassistLazyInitializer.invoke(Ljava/lang/Object;Ljava/lang/reflect/Method;Ljava/lang/reflect/Method;[Ljava/lang/Object;)Ljava/lang/Object;+135
+j  org.pih.warehouse.core.Event_$$_jvstc42_5e.toJson()Ljava/util/Map;+23
+v  ~StubRoutines::call_stub
+V  [libjvm.so+0x6cc6c2]
+V  [libjvm.so+0xa4742b]
+V  [libjvm.so+0xa49196]
+V  [libjvm.so+0x7869e1]  JVM_InvokeMethod+0x261
+J 3980  sun.reflect.NativeMethodAccessorImpl.invoke0(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (0 bytes) @ 0x00007e407e27306d [0x00007e407e272f80+0xed]
+J 13217 C2 sun.reflect.NativeMethodAccessorImpl.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (104 bytes) @ 0x00007e407d79c634 [0x00007e407d79c5c0+0x74]
+J 4125 C2 java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (62 bytes) @ 0x00007e407e323450 [0x00007e407e3233c0+0x90]
+J 29654 C2 org.springsource.loaded.ri.ReflectiveInterceptor.jlrMethodInvoke(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (2214 bytes) @ 0x00007e407eecf598 [0x00007e407eece360+0x1238]
+J 9085 C2 org.codehaus.groovy.runtime.metaclass.MethodMetaProperty$GetBeanMethodMetaProperty.getProperty(Ljava/lang/Object;)Ljava/lang/Object; (12 bytes) @ 0x00007e407ee56d44 [0x00007e407ee56ca0+0xa4]
+J 19854 C1 org.codehaus.groovy.runtime.callsite.GetEffectivePogoPropertySite.getProperty(Ljava/lang/Object;)Ljava/lang/Object; (15 bytes) @ 0x00007e407d351d3c [0x00007e407d351c20+0x11c]
+J 7969 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.callGetProperty(Ljava/lang/Object;)Ljava/lang/Object; (12 bytes) @ 0x00007e407e9a29fc [0x00007e407e9a29a0+0x5c]
+J 17581 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.callGetPropertySafe(Ljava/lang/Object;)Ljava/lang/Object; (12 bytes) @ 0x00007e407d3d5ba8 [0x00007e407d3d5b60+0x48]
+j  org.pih.warehouse.core.Event$$EVdrclD3.compareTo(Lorg/pih/warehouse/core/Event;Ljava/lang/Object;)I+9
+v  ~StubRoutines::call_stub
+V  [libjvm.so+0x6cc6c2]
+V  [libjvm.so+0xa4742b]
+V  [libjvm.so+0xa49196]
+V  [libjvm.so+0x7869e1]  JVM_InvokeMethod+0x261
+J 3980  sun.reflect.NativeMethodAccessorImpl.invoke0(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (0 bytes) @ 0x00007e407e27306d [0x00007e407e272f80+0xed]
+J 13217 C2 sun.reflect.NativeMethodAccessorImpl.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (104 bytes) @ 0x00007e407d79c634 [0x00007e407d79c5c0+0x74]
+J 35898 C2 org.springsource.loaded.ri.ReloadedTypeInvoker$2.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (70 bytes) @ 0x00007e40823e3c70 [0x00007e40823e3a60+0x210]
+J 29654 C2 org.springsource.loaded.ri.ReflectiveInterceptor.jlrMethodInvoke(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (2214 bytes) @ 0x00007e407eeceed8 [0x00007e407eece360+0xb78]
+j  org.grails.orm.hibernate.proxy.GroovyAwareJavassistLazyInitializer.invoke(Ljava/lang/Object;Ljava/lang/reflect/Method;Ljava/lang/reflect/Method;[Ljava/lang/Object;)Ljava/lang/Object;+135
+J 34728 C2 org.pih.warehouse.core.Event_$$_jvstc42_5e.compareTo(Ljava/lang/Object;)I (37 bytes) @ 0x00007e407ec13e78 [0x00007e407ec13d60+0x118]
+J 9469 C2 java.util.TreeMap.put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; (247 bytes) @ 0x00007e407f55d8e4 [0x00007e407f55cc40+0xca4]
+J 32086 C2 java.util.TreeSet.addAll(Ljava/util/Collection;)Z (105 bytes) @ 0x00007e40848773f0 [0x00007e4084877200+0x1f0]
+J 30292 C2 org.hibernate.collection.internal.PersistentSet.endRead()Z (24 bytes) @ 0x00007e4082915d78 [0x00007e4082915d20+0x58]
+J 28032 C2 org.hibernate.engine.loading.internal.CollectionLoadContext.endLoadingCollection(Lorg/hibernate/engine/loading/internal/LoadingCollectionEntry;Lorg/hibernate/persister/collection/CollectionPersister;)V (407 bytes) @ 0x00007e4081fc7f08 [0x00007e4081fc7e20+0xe8]
+J 28079 C2 org.hibernate.engine.loading.internal.CollectionLoadContext.endLoadingCollections(Lorg/hibernate/persister/collection/CollectionPersister;)V (259 bytes) @ 0x00007e4080de29b0 [0x00007e4080de25a0+0x410]
+J 30783 C2 org.hibernate.loader.plan.exec.process.internal.ResultSetProcessorImpl.extractResults(Ljava/sql/ResultSet;Lorg/hibernate/engine/spi/SharedSessionContractImplementor;Lorg/hibernate/engine/spi/QueryParameters;Lorg/hibernate/loader/plan/exec/query/spi/NamedParameterContext;ZZLorg/hibernate/transform/ResultTransformer;Ljava/util/List;)Ljava/util/List; (219 bytes) @ 0x00007e40844790f8 [0x00007e4084477aa0+0x1658]
+J 26815 C2 org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader.executeLoad(Lorg/hibernate/engine/spi/SharedSessionContractImplementor;Lorg/hibernate/engine/spi/QueryParameters;Lorg/hibernate/loader/plan/exec/spi/LoadQueryDetails;ZLorg/hibernate/transform/ResultTransformer;Ljava/util/List;)Ljava/util/List; (306 bytes) @ 0x00007e40836356f8 [0x00007e40836354e0+0x218]
+J 30456 C2 org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader.executeLoad(Lorg/hibernate/engine/spi/SharedSessionContractImplementor;Lorg/hibernate/engine/spi/QueryParameters;Lorg/hibernate/loader/plan/exec/spi/LoadQueryDetails;ZLorg/hibernate/transform/ResultTransformer;)Ljava/util/List; (23 bytes) @ 0x00007e407ec0eb00 [0x00007e407ec0ea20+0xe0]
+J 28104 C2 org.hibernate.collection.internal.AbstractPersistentCollection$4.doWork()Ljava/lang/Object; (22 bytes) @ 0x00007e4083d14c2c [0x00007e4083d126c0+0x256c]
+J 26587 C2 org.hibernate.collection.internal.AbstractPersistentCollection.withTemporarySessionIfNeeded(Lorg/hibernate/collection/internal/AbstractPersistentCollection$LazyInitializationWork;)Ljava/lang/Object; (328 bytes) @ 0x00007e40834e3718 [0x00007e40834e3600+0x118]
+J 23509 C2 org.hibernate.collection.internal.PersistentSet.iterator()Ljava/util/Iterator; (22 bytes) @ 0x00007e4082a53da0 [0x00007e4082a53b00+0x2a0]
+J 27996 C2 org.codehaus.groovy.runtime.DefaultGroovyMethods.find(Ljava/util/Collection;Lgroovy/lang/Closure;)Ljava/lang/Object; (57 bytes) @ 0x00007e4083d01e24 [0x00007e4083d01aa0+0x384]
+J 30560 C2 org.codehaus.groovy.runtime.dgm$194.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (14 bytes) @ 0x00007e407dd43eec [0x00007e407dd43e40+0xac]
+J 8993 C2 org.codehaus.groovy.runtime.callsite.PojoMetaMethodSite$PojoMetaMethodSiteNoUnwrapNoCoerce.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (16 bytes) @ 0x00007e407de182d4 [0x00007e407de18280+0x54]
+J 36138 C1 org.codehaus.groovy.runtime.callsite.PojoMetaMethodSite.call(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (23 bytes) @ 0x00007e407fe31684 [0x00007e407fe31480+0x204]
+J 26894 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.call(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (7 bytes) @ 0x00007e407d60ef7c [0x00007e407d60ef20+0x5c]
+J 17048 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.call(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; (37 bytes) @ 0x00007e4080ace1bc [0x00007e4080ace0c0+0xfc]
+J 21070 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.callSafe(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; (13 bytes) @ 0x00007e408011b2ac [0x00007e408011b260+0x4c]
+j  org.pih.warehouse.shipping.Shipment$$EVdrclDC.getEventByCode(Lorg/pih/warehouse/shipping/Shipment;Lorg/pih/warehouse/core/EventCode;)Lorg/pih/warehouse/core/Event;+132
+j  org.pih.warehouse.shipping.Shipment$$DVdrclDC.getEventByCode(Lorg/pih/warehouse/shipping/Shipment;Lorg/pih/warehouse/core/EventCode;)Lorg/pih/warehouse/core/Event;+2
+j  org.pih.warehouse.shipping.Shipment.getEventByCode(Lorg/pih/warehouse/core/EventCode;)Lorg/pih/warehouse/core/Event;+39
+j  org.pih.warehouse.shipping.Shipment$getEventByCode$6.callCurrent(Lgroovy/lang/GroovyObject;[Ljava/lang/Object;)Ljava/lang/Object;+19
+J 36546 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.callCurrent(Lgroovy/lang/GroovyObject;[Ljava/lang/Object;)Ljava/lang/Object; (7 bytes) @ 0x00007e4083cf7928 [0x00007e4083cf7520+0x408]
+J 21396 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.callCurrent(Lgroovy/lang/GroovyObject;Ljava/lang/Object;)Ljava/lang/Object; (37 bytes) @ 0x00007e407e6021fc [0x00007e407e602100+0xfc]
+j  org.pih.warehouse.shipping.Shipment$$EVdrclDC.hasShipped(Lorg/pih/warehouse/shipping/Shipment;)Ljava/lang/Boolean;+23
+j  org.pih.warehouse.shipping.Shipment$$DVdrclDC.hasShipped(Lorg/pih/warehouse/shipping/Shipment;)Ljava/lang/Boolean;+1
+j  org.pih.warehouse.shipping.Shipment.hasShipped()Ljava/lang/Boolean;+38
+j  org.pih.warehouse.shipping.Shipment$hasShipped$5.call(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;+13
+J 26894 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.call(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (7 bytes) @ 0x00007e407d60ef7c [0x00007e407d60ef20+0x5c]
+J 18244 C2 org.codehaus.groovy.runtime.callsite.AbstractCallSite.call(Ljava/lang/Object;)Ljava/lang/Object; (9 bytes) @ 0x00007e407e102aec [0x00007e407e102aa0+0x4c]
+j  org.pih.warehouse.receiving.ReceiptService$$EVdrclDu.$tt__receiveInboundShipment(Lorg/pih/warehouse/receiving/ReceiptService;Lorg/pih/warehouse/shipping/Shipment;Ljava/lang/Boolean;Lorg/springframework/transaction/TransactionStatus;)V+346
+v  ~StubRoutines::call_stub
+V  [libjvm.so+0x6cc6c2]
+V  [libjvm.so+0xa4742b]
+V  [libjvm.so+0xa49196]
+V  [libjvm.so+0x7869e1]  JVM_InvokeMethod+0x261
+J 3980  sun.reflect.NativeMethodAccessorImpl.invoke0(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (0 bytes) @ 0x00007e407e27306d [0x00007e407e272f80+0xed]
+J 13217 C2 sun.reflect.NativeMethodAccessorImpl.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (104 bytes) @ 0x00007e407d79c634 [0x00007e407d79c5c0+0x74]
+J 35898 C2 org.springsource.loaded.ri.ReloadedTypeInvoker$2.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (70 bytes) @ 0x00007e40823e3c70 [0x00007e40823e3a60+0x210]
+J 29654 C2 org.springsource.loaded.ri.ReflectiveInterceptor.jlrMethodInvoke(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (2214 bytes) @ 0x00007e407eeceed8 [0x00007e407eece360+0xb78]
+J 7068 C2 groovy.lang.MetaMethod.doMethodInvoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; (22 bytes) @ 0x00007e407d85f164 [0x00007e407d85f0e0+0x84]
+J 35181 C2 groovy.lang.MetaClassImpl.invokeMethod(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;[Ljava/lang/Object;ZZ)Ljava/lang/Object; (1088 bytes) @ 0x00007e408593ab30 [0x00007e408593a680+0x4b0]
+...<more frames>...
+
+
+---------------  P R O C E S S  ---------------
+
+Java Threads: ( => current thread )
+  0x00007e3fc0235800 JavaThread "MySQL Statement Cancellation Timer" daemon [_thread_blocked, id=72179, stack(0x00007e4056b00000,0x00007e4056c00000)]
+  0x00007e3fc0234800 JavaThread "MySQL Statement Cancellation Timer" daemon [_thread_blocked, id=72178, stack(0x00007e4056400000,0x00007e4056500000)]
+  0x00007e3fc0233000 JavaThread "MySQL Statement Cancellation Timer" daemon [_thread_blocked, id=72177, stack(0x00007e4056f00000,0x00007e4057000000)]
+  0x00007e3fc0238000 JavaThread "MySQL Statement Cancellation Timer" daemon [_thread_blocked, id=71772, stack(0x00007e4056a00000,0x00007e4056b00000)]
+  0x00007e408c01a000 JavaThread "DestroyJavaVM" [_thread_blocked, id=12564, stack(0x00007e4095100000,0x00007e4095200000)]
+  0x00007e3fb912a000 JavaThread "Thread-5" daemon [_thread_blocked, id=12854, stack(0x00007e4057400000,0x00007e4057500000)]
+  0x00007e3fb912d000 JavaThread "Thread-7" [_thread_blocked, id=12853, stack(0x00007e4057500000,0x00007e4057600000)]
+  0x00007e408da03000 JavaThread "Thread-6" daemon [_thread_in_native, id=12852, stack(0x00007e4057800000,0x00007e4057900000)]
+  0x00007e3fb85cd000 JavaThread "http-nio-8080-AsyncTimeout" daemon [_thread_blocked, id=12850, stack(0x00007e4057900000,0x00007e4057a00000)]
+  0x00007e3fb85cb800 JavaThread "http-nio-8080-Acceptor" daemon [_thread_in_native, id=12849, stack(0x00007e4057a00000,0x00007e4057b00000)]
+  0x00007e3fb85ca000 JavaThread "http-nio-8080-Poller" daemon [_thread_in_native, id=12848, stack(0x00007e4057b00000,0x00007e4057c00000)]
+  0x00007e408d24a000 JavaThread "http-nio-8080-exec-10" daemon [_thread_blocked, id=12847, stack(0x00007e4057c00000,0x00007e4057d00000)]
+  0x00007e408d248000 JavaThread "http-nio-8080-exec-9" daemon [_thread_blocked, id=12846, stack(0x00007e4057d00000,0x00007e4057e00000)]
+  0x00007e408d246800 JavaThread "http-nio-8080-exec-8" daemon [_thread_blocked, id=12845, stack(0x00007e4057e00000,0x00007e4057f00000)]
+  0x00007e408d245000 JavaThread "http-nio-8080-exec-7" daemon [_thread_blocked, id=12844, stack(0x00007e4057f00000,0x00007e4058000000)]
+  0x00007e408c45d000 JavaThread "http-nio-8080-exec-6" daemon [_thread_blocked, id=12843, stack(0x00007e405c000000,0x00007e405c100000)]
+  0x00007e408c45b800 JavaThread "http-nio-8080-exec-5" daemon [_thread_blocked, id=12842, stack(0x00007e405c100000,0x00007e405c200000)]
+  0x00007e408c459800 JavaThread "http-nio-8080-exec-4" daemon [_thread_blocked, id=12841, stack(0x00007e405c200000,0x00007e405c300000)]
+  0x00007e408fa86000 JavaThread "http-nio-8080-exec-3" daemon [_thread_blocked, id=12840, stack(0x00007e405c300000,0x00007e405c400000)]
+  0x00007e408fa85000 JavaThread "http-nio-8080-exec-2" daemon [_thread_blocked, id=12839, stack(0x00007e406f900000,0x00007e406fa00000)]
+  0x00007e408fa84000 JavaThread "http-nio-8080-exec-1" daemon [_thread_blocked, id=12838, stack(0x00007e4074020000,0x00007e4074120000)]
+  0x00007e3fb9538000 JavaThread "quartzScheduler_QuartzSchedulerThread" [_thread_blocked, id=12738, stack(0x00007e405ce00000,0x00007e405cf00000)]
+  0x00007e3fb9522800 JavaThread "quartzScheduler_Worker-10" [_thread_in_Java, id=12737, stack(0x00007e405cf00000,0x00007e405d000000)]
+  0x00007e3fb9521000 JavaThread "quartzScheduler_Worker-9" [_thread_in_vm, id=12736, stack(0x00007e405d000000,0x00007e405d100000)]
+  0x00007e3fb951f800 JavaThread "quartzScheduler_Worker-8" [_thread_blocked, id=12735, stack(0x00007e405d100000,0x00007e405d200000)]
+  0x00007e3fb951d800 JavaThread "quartzScheduler_Worker-7" [_thread_blocked, id=12734, stack(0x00007e405d200000,0x00007e405d300000)]
+=>0x00007e3fb951c000 JavaThread "quartzScheduler_Worker-6" [_thread_in_Java, id=12733, stack(0x00007e405d300000,0x00007e405d400000)]
+  0x00007e3fb951a000 JavaThread "quartzScheduler_Worker-5" [_thread_blocked, id=12732, stack(0x00007e405d400000,0x00007e405d500000)]
+  0x00007e3fb9518800 JavaThread "quartzScheduler_Worker-4" [_thread_blocked, id=12731, stack(0x00007e405d500000,0x00007e405d600000)]
+  0x00007e3fb94c0800 JavaThread "quartzScheduler_Worker-3" [_thread_blocked, id=12730, stack(0x00007e4064000000,0x00007e4064100000)]
+  0x00007e3fb94ff000 JavaThread "quartzScheduler_Worker-2" [_thread_blocked, id=12729, stack(0x00007e4064100000,0x00007e4064200000)]
+  0x00007e3fb94e5000 JavaThread "quartzScheduler_Worker-1" [_thread_blocked, id=12728, stack(0x00007e406c000000,0x00007e406c100000)]
+  0x00007e3fb8fa3800 JavaThread "container-0" [_thread_blocked, id=12717, stack(0x00007e406c100000,0x00007e406c200000)]
+  0x00007e3fb8fa0000 JavaThread "ContainerBackgroundProcessor[StandardEngine[Tomcat]]" daemon [_thread_blocked, id=12716, stack(0x00007e406f800000,0x00007e406f900000)]
+  0x00007e3fb83c3000 JavaThread "mysql-cj-abandoned-connection-cleanup" daemon [_thread_blocked, id=12681, stack(0x00007e4074600000,0x00007e4074700000)]
+  0x00007e3fb83b8800 JavaThread "Tomcat JDBC Pool Cleaner[414493378:1797265372460]" daemon [_thread_blocked, id=12680, stack(0x00007e4074700000,0x00007e4074800000)]
+  0x00007e408d0f7000 JavaThread "FileSystemWatcher: files=#2639 cl=sun.misc.Launcher$AppClassLoader@18b4aac2" daemon [_thread_in_vm, id=12606, stack(0x00007e4074c50000,0x00007e4074d50000)]
+  0x00007e408d081800 JavaThread "Service Thread" daemon [_thread_blocked, id=12604, stack(0x00007e4074f19000,0x00007e4075019000)]
+  0x00007e408d07d800 JavaThread "C1 CompilerThread11" daemon [_thread_blocked, id=12603, stack(0x00007e407501a000,0x00007e407511a000)]
+  0x00007e408d07b800 JavaThread "C1 CompilerThread10" daemon [_thread_blocked, id=12602, stack(0x00007e407511b000,0x00007e407521b000)]
+  0x00007e408d079800 JavaThread "C1 CompilerThread9" daemon [_thread_blocked, id=12601, stack(0x00007e407521c000,0x00007e407531c000)]
+  0x00007e408d077000 JavaThread "C1 CompilerThread8" daemon [_thread_blocked, id=12600, stack(0x00007e407531d000,0x00007e407541d000)]
+  0x00007e408d075000 JavaThread "C2 CompilerThread7" daemon [_thread_blocked, id=12599, stack(0x00007e407541e000,0x00007e407551e000)]
+  0x00007e408d073000 JavaThread "C2 CompilerThread6" daemon [_thread_in_native, id=12598, stack(0x00007e407551f000,0x00007e407561f000)]
+  0x00007e408d071000 JavaThread "C2 CompilerThread5" daemon [_thread_blocked, id=12597, stack(0x00007e4075620000,0x00007e4075720000)]
+  0x00007e408d06f000 JavaThread "C2 CompilerThread4" daemon [_thread_in_native, id=12596, stack(0x00007e4075721000,0x00007e4075821000)]
+  0x00007e408d065000 JavaThread "C2 CompilerThread3" daemon [_thread_blocked, id=12595, stack(0x00007e4075822000,0x00007e4075922000)]
+  0x00007e408d062800 JavaThread "C2 CompilerThread2" daemon [_thread_blocked, id=12594, stack(0x00007e4075923000,0x00007e4075a23000)]
+  0x00007e408d060800 JavaThread "C2 CompilerThread1" daemon [_thread_in_native, id=12593, stack(0x00007e4075a24000,0x00007e4075b24000)]
+  0x00007e408d05e800 JavaThread "C2 CompilerThread0" daemon [_thread_blocked, id=12592, stack(0x00007e4075b25000,0x00007e4075c25000)]
+  0x00007e408d05a000 JavaThread "JDWP Event Helper Thread" daemon [_thread_blocked, id=12591, stack(0x00007e4075c2c000,0x00007e4075d2c000)]
+  0x00007e408d055800 JavaThread "JDWP Transport Listener: dt_socket" daemon [_thread_in_native, id=12590, stack(0x00007e4075d2c000,0x00007e4075e2c000)]
+  0x00007e408c2cf000 JavaThread "Signal Dispatcher" daemon [_thread_blocked, id=12589, stack(0x00007e40768ec000,0x00007e40769ec000)]
+  0x00007e408c29f000 JavaThread "Finalizer" daemon [_thread_blocked, id=12580, stack(0x00007e40769ec000,0x00007e4076aec000)]
+  0x00007e408c29a800 JavaThread "Reference Handler" daemon [_thread_blocked, id=12579, stack(0x00007e4076aec000,0x00007e4076bec000)]
+
+Other Threads:
+  0x00007e408c291000 VMThread [stack: 0x00007e4076bed000,0x00007e4076ced000] [id=12578]
+  0x00007e408d084000 WatcherThread [stack: 0x00007e4074e19000,0x00007e4074f19000] [id=12605]
+
+VM state:not at safepoint (normal execution)
+
+VM Mutex/Monitor currently owned by a thread: None
+
+heap address: 0x00000006c0000000, size: 4096 MB, Compressed Oops mode: Zero based, Oop shift amount: 3
+Narrow klass base: 0x0000000000000000, Narrow klass shift: 3
+Compressed class space size: 1073741824 Address: 0x00000007c0000000
+
+Heap:
+ PSYoungGen      total 1043456K, used 756150K [0x000000076ab00000, 0x00000007c0000000, 0x00000007c0000000)
+  eden space 796672K, 63% used [0x000000076ab00000,0x0000000789c85398,0x000000079b500000)
+  from space 246784K, 99% used [0x000000079b500000,0x00000007aa5e8758,0x00000007aa600000)
+  to   space 328192K, 0% used [0x00000007abf80000,0x00000007abf80000,0x00000007c0000000)
+ ParOldGen       total 2796544K, used 959875K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa960f88,0x000000076ab00000)
+ Metaspace       used 632916K, capacity 643192K, committed 651160K, reserved 1654784K
+  class space    used 41314K, capacity 43972K, committed 45784K, reserved 1048576K
+
+Card table byte_map: [0x00007e4092c3f000,0x00007e4093440000] byte_map_base: 0x00007e408f63f000
+
+Marking Bits: (ParMarkBitMap*) 0x00007e4095033740
+ Begin Bits: [0x00007e403d000000, 0x00007e4041000000)
+ End Bits:   [0x00007e4041000000, 0x00007e4045000000)
+
+Polling page: 0x00007e4095664000
+
+CodeCache: size=245760Kb used=141084Kb max_used=143784Kb free=104675Kb
+ bounds [0x00007e407d000000, 0x00007e4085e60000, 0x00007e408c000000]
+ total_blobs=25622 nmethods=24745 adapters=791
+ compilation: enabled
+
+Compilation events (10 events):
+Event: 63744.735 Thread 0x00007e408d07d800 36591       3       org.pih.warehouse.requisition.RequisitionStatus::getMetaClass (159 bytes)
+Event: 63744.737 Thread 0x00007e408d07d800 nmethod 36591 0x00007e4081c16710 code [0x00007e4081c16aa0, 0x00007e4081c18488]
+Event: 63744.737 Thread 0x00007e408d079800 36592   !   3       java_lang_CharSequence$toString$0::call (31 bytes)
+Event: 63744.738 Thread 0x00007e408d079800 nmethod 36592 0x00007e407e1c65d0 code [0x00007e407e1c67a0, 0x00007e407e1c6de8]
+Event: 63744.740 Thread 0x00007e408d07b800 36593       3       org.pih.warehouse.core.User::$getStaticMetaClass (101 bytes)
+Event: 63744.741 Thread 0x00007e408d065000 nmethod 36578 0x00007e4082324290 code [0x00007e4082325600, 0x00007e408232b290]
+Event: 63744.742 Thread 0x00007e408d077000 36594       3       org.pih.warehouse.core.Person::getMetaClass (159 bytes)
+Event: 63744.743 Thread 0x00007e408d07b800 nmethod 36593 0x00007e407f2a8e50 code [0x00007e407f2a92a0, 0x00007e407f2abed8]
+Event: 63744.743 Thread 0x00007e408d073000 36595   !   4       org.grails.orm.hibernate.proxy.GroovyAwareJavassistLazyInitializer::invoke (201 bytes)
+Event: 63744.744 Thread 0x00007e408d077000 nmethod 36594 0x00007e40837f3250 code [0x00007e40837f35a0, 0x00007e40837f4d48]
+
+GC Heap History (10 events):
+Event: 63526.267 GC heap before
+{Heap before GC invocations=436 (full 7):
+ PSYoungGen      total 939008K, used 798173K [0x000000076ab00000, 0x00000007b4d00000, 0x00000007c0000000)
+  eden space 695296K, 100% used [0x000000076ab00000,0x0000000795200000,0x0000000795200000)
+  from space 243712K, 42% used [0x00000007a5f00000,0x00000007ac377770,0x00000007b4d00000)
+  to   space 259584K, 0% used [0x0000000795200000,0x0000000795200000,0x00000007a4f80000)
+ ParOldGen       total 2796544K, used 959867K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa95ef88,0x000000076ab00000)
+ Metaspace       used 416907K, capacity 426498K, committed 439832K, reserved 1449984K
+  class space    used 29329K, capacity 31808K, committed 38488K, reserved 1048576K
+Event: 63526.284 GC heap after
+Heap after GC invocations=436 (full 7):
+ PSYoungGen      total 954880K, used 125830K [0x000000076ab00000, 0x00000007b8400000, 0x00000007c0000000)
+  eden space 695296K, 0% used [0x000000076ab00000,0x000000076ab00000,0x0000000795200000)
+  from space 259584K, 48% used [0x0000000795200000,0x000000079cce19e8,0x00000007a4f80000)
+  to   space 253952K, 0% used [0x00000007a8c00000,0x00000007a8c00000,0x00000007b8400000)
+ ParOldGen       total 2796544K, used 959867K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa95ef88,0x000000076ab00000)
+ Metaspace       used 416907K, capacity 426498K, committed 439832K, reserved 1449984K
+  class space    used 29329K, capacity 31808K, committed 38488K, reserved 1048576K
+}
+Event: 63527.313 GC heap before
+{Heap before GC invocations=437 (full 7):
+ PSYoungGen      total 954880K, used 821126K [0x000000076ab00000, 0x00000007b8400000, 0x00000007c0000000)
+  eden space 695296K, 100% used [0x000000076ab00000,0x0000000795200000,0x0000000795200000)
+  from space 259584K, 48% used [0x0000000795200000,0x000000079cce19e8,0x00000007a4f80000)
+  to   space 253952K, 0% used [0x00000007a8c00000,0x00000007a8c00000,0x00000007b8400000)
+ ParOldGen       total 2796544K, used 959867K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa95ef88,0x000000076ab00000)
+ Metaspace       used 422915K, capacity 432526K, committed 445464K, reserved 1456128K
+  class space    used 29670K, capacity 32194K, committed 38488K, reserved 1048576K
+Event: 63527.333 GC heap after
+Heap after GC invocations=437 (full 7):
+ PSYoungGen      total 1013760K, used 149647K [0x000000076ab00000, 0x00000007b8a80000, 0x00000007c0000000)
+  eden space 759808K, 0% used [0x000000076ab00000,0x000000076ab00000,0x0000000799100000)
+  from space 253952K, 58% used [0x00000007a8c00000,0x00000007b1e23f60,0x00000007b8400000)
+  to   space 257024K, 0% used [0x0000000799100000,0x0000000799100000,0x00000007a8c00000)
+ ParOldGen       total 2796544K, used 959867K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa95ef88,0x000000076ab00000)
+ Metaspace       used 422915K, capacity 432526K, committed 445464K, reserved 1456128K
+  class space    used 29670K, capacity 32194K, committed 38488K, reserved 1048576K
+}
+Event: 63530.450 GC heap before
+{Heap before GC invocations=438 (full 7):
+ PSYoungGen      total 1013760K, used 909455K [0x000000076ab00000, 0x00000007b8a80000, 0x00000007c0000000)
+  eden space 759808K, 100% used [0x000000076ab00000,0x0000000799100000,0x0000000799100000)
+  from space 253952K, 58% used [0x00000007a8c00000,0x00000007b1e23f60,0x00000007b8400000)
+  to   space 257024K, 0% used [0x0000000799100000,0x0000000799100000,0x00000007a8c00000)
+ ParOldGen       total 2796544K, used 959867K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa95ef88,0x000000076ab00000)
+ Metaspace       used 515046K, capacity 524748K, committed 533272K, reserved 1544192K
+  class space    used 34516K, capacity 37045K, committed 39000K, reserved 1048576K
+Event: 63530.471 GC heap after
+Heap after GC invocations=438 (full 7):
+ PSYoungGen      total 1016832K, used 194620K [0x000000076ab00000, 0x00000007bec00000, 0x00000007c0000000)
+  eden space 759808K, 0% used [0x000000076ab00000,0x000000076ab00000,0x0000000799100000)
+  from space 257024K, 75% used [0x0000000799100000,0x00000007a4f0f158,0x00000007a8c00000)
+  to   space 274944K, 0% used [0x00000007adf80000,0x00000007adf80000,0x00000007bec00000)
+ ParOldGen       total 2796544K, used 959875K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa960f88,0x000000076ab00000)
+ Metaspace       used 515046K, capacity 524748K, committed 533272K, reserved 1544192K
+  class space    used 34516K, capacity 37045K, committed 39000K, reserved 1048576K
+}
+Event: 63531.776 GC heap before
+{Heap before GC invocations=439 (full 7):
+ PSYoungGen      total 1016832K, used 954428K [0x000000076ab00000, 0x00000007bec00000, 0x00000007c0000000)
+  eden space 759808K, 100% used [0x000000076ab00000,0x0000000799100000,0x0000000799100000)
+  from space 257024K, 75% used [0x0000000799100000,0x00000007a4f0f158,0x00000007a8c00000)
+  to   space 274944K, 0% used [0x00000007adf80000,0x00000007adf80000,0x00000007bec00000)
+ ParOldGen       total 2796544K, used 959875K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa960f88,0x000000076ab00000)
+ Metaspace       used 524910K, capacity 534672K, committed 543256K, reserved 1552384K
+  class space    used 35249K, capacity 37813K, committed 39768K, reserved 1048576K
+Event: 63531.829 GC heap after
+Heap after GC invocations=439 (full 7):
+ PSYoungGen      total 1071616K, used 227458K [0x000000076ab00000, 0x00000007c0000000, 0x00000007c0000000)
+  eden space 796672K, 0% used [0x000000076ab00000,0x000000076ab00000,0x000000079b500000)
+  from space 274944K, 82% used [0x00000007adf80000,0x00000007bbda08c0,0x00000007bec00000)
+  to   space 300544K, 0% used [0x000000079b500000,0x000000079b500000,0x00000007ada80000)
+ ParOldGen       total 2796544K, used 959875K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa960f88,0x000000076ab00000)
+ Metaspace       used 524910K, capacity 534672K, committed 543256K, reserved 1552384K
+  class space    used 35249K, capacity 37813K, committed 39768K, reserved 1048576K
+}
+Event: 63732.477 GC heap before
+{Heap before GC invocations=440 (full 7):
+ PSYoungGen      total 1071616K, used 1024130K [0x000000076ab00000, 0x00000007c0000000, 0x00000007c0000000)
+  eden space 796672K, 100% used [0x000000076ab00000,0x000000079b500000,0x000000079b500000)
+  from space 274944K, 82% used [0x00000007adf80000,0x00000007bbda08c0,0x00000007bec00000)
+  to   space 300544K, 0% used [0x000000079b500000,0x000000079b500000,0x00000007ada80000)
+ ParOldGen       total 2796544K, used 959875K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa960f88,0x000000076ab00000)
+ Metaspace       used 529264K, capacity 539088K, committed 547480K, reserved 1556480K
+  class space    used 35620K, capacity 38198K, committed 40152K, reserved 1048576K
+Event: 63732.510 GC heap after
+Heap after GC invocations=440 (full 7):
+ PSYoungGen      total 1043456K, used 246689K [0x000000076ab00000, 0x00000007c0000000, 0x00000007c0000000)
+  eden space 796672K, 0% used [0x000000076ab00000,0x000000076ab00000,0x000000079b500000)
+  from space 246784K, 99% used [0x000000079b500000,0x00000007aa5e8758,0x00000007aa600000)
+  to   space 328192K, 0% used [0x00000007abf80000,0x00000007abf80000,0x00000007c0000000)
+ ParOldGen       total 2796544K, used 959875K [0x00000006c0000000, 0x000000076ab00000, 0x000000076ab00000)
+  object space 2796544K, 34% used [0x00000006c0000000,0x00000006fa960f88,0x000000076ab00000)
+ Metaspace       used 529264K, capacity 539088K, committed 547480K, reserved 1556480K
+  class space    used 35620K, capacity 38198K, committed 40152K, reserved 1048576K
+}
+
+Deoptimization events (10 events):
+Event: 63744.729 Thread 0x00007e3fb9522800 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00007e4084a638c0 method=org.pih.warehouse.core.history.EventLog.listDirtyPropertyNames()Ljava/util/List; @ 10
+Event: 63744.729 Thread 0x00007e3fb9522800 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00007e407fbc2f50 method=org.pih.warehouse.core.history.EventLog.org_grails_datastore_mapping_dirty_checking_DirtyCheckable__$changedProperties$get()Ljava/util/Map; @ 10
+Event: 63744.733 Thread 0x00007e3fb951c000 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00007e40810150ec method=org.pih.warehouse.shipping.Shipment.hasShipped()Ljava/lang/Boolean; @ 10
+Event: 63744.736 Thread 0x00007e3fb951c000 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00007e4084796988 method=org.pih.warehouse.shipping.Shipment.getEventByCode(Lorg/pih/warehouse/core/EventCode;)Lorg/pih/warehouse/core/Event; @ 10
+Event: 63744.736 Thread 0x00007e3fb951c000 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00007e4084752304 method=org.pih.warehouse.shipping.Shipment$_getEventByCode_closure40.$getCallSiteArray()[Lorg/codehaus/groovy/runtime/callsite/CallSite; @ 9
+Event: 63744.742 Thread 0x00007e3fb951c000 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00007e4083f2ecd4 method=org.pih.warehouse.core.Event.org_grails_datastore_gorm_GormValidateable__skipValidate$set(Z)Z @ 10
+Event: 63744.742 Thread 0x00007e3fb951c000 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00007e407d5ac108 method=org.pih.warehouse.core.EventType.$getCallSiteArray()[Lorg/codehaus/groovy/runtime/callsite/CallSite; @ 9
+Event: 63744.742 Thread 0x00007e3fb951c000 Uncommon trap: reason=null_assert action=make_not_entrant pc=0x00007e4082583058 method=org.springsource.loaded.ReloadableType.getLatestTypeDescriptor()Lorg/springsource/loaded/TypeDescriptor; @ 4
+Event: 63744.743 Thread 0x00007e3fb951c000 Uncommon trap: reason=class_check action=maybe_recompile pc=0x00007e4084c2b308 method=org.pih.warehouse.core.Event_$$_jvstc42_5e.getMetaClass()Lgroovy/lang/MetaClass; @ 28
+Event: 63744.743 Thread 0x00007e3fb951c000 Uncommon trap: reason=class_check action=maybe_recompile pc=0x00007e4084c2b308 method=org.pih.warehouse.core.Event_$$_jvstc42_5e.getMetaClass()Lgroovy/lang/MetaClass; @ 28
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (10 events):
+Event: 63744.727 Thread 0x00007e3fb951c000 Exception <a 'java/lang/reflect/InvocationTargetException'> (0x0000000786d96eb8) thrown at [/build/openjdk-8-G7KKow/openjdk-8-8u492-ga~us2/src/hotspot/src/share/vm/runtime/reflection.cpp, line 1089]
+Event: 63744.728 Thread 0x00007e3fb951c000 Exception <a 'java/lang/reflect/InvocationTargetException'> (0x0000000786d97c38) thrown at [/build/openjdk-8-G7KKow/openjdk-8-8u492-ga~us2/src/hotspot/src/share/vm/runtime/reflection.cpp, line 1089]
+Event: 63744.728 Thread 0x00007e3fb951c000 Exception <a 'java/lang/reflect/InvocationTargetException'> (0x0000000787143ad8) thrown at [/build/openjdk-8-G7KKow/openjdk-8-8u492-ga~us2/src/hotspot/src/share/vm/runtime/reflection.cpp, line 1089]
+Event: 63744.728 Thread 0x00007e3fb951c000 Exception <a 'java/lang/reflect/InvocationTargetException'> (0x0000000787144670) thrown at [/build/openjdk-8-G7KKow/openjdk-8-8u492-ga~us2/src/hotspot/src/share/vm/runtime/reflection.cpp, line 1089]
+Event: 63744.728 Thread 0x00007e3fb951c000 Exception <a 'java/lang/reflect/InvocationTargetException'> (0x0000000787145040) thrown at [/build/openjdk-8-G7KKow/openjdk-8-8u492-ga~us2/src/hotspot/src/share/vm/runtime/reflection.cpp, line 1089]
+Event: 63744.728 Thread 0x00007e3fb951c000 Exception <a 'java/lang/reflect/InvocationTargetException'> (0x00000007871459f0) thrown at [/build/openjdk-8-G7KKow/openjdk-8-8u492-ga~us2/src/hotspot/src/share/vm/runtime/reflection.cpp, line 1089]
+Event: 63744.739 Thread 0x00007e3fb951c000 Exception <a 'java/lang/ClassNotFoundException': org/pih/warehouse/core/EventBeanInfo> (0x0000000788d23de0) thrown at [/build/openjdk-8-G7KKow/openjdk-8-8u492-ga~us2/src/hotspot/src/share/vm/classfile/systemDictionary.cpp, line 217]
+Event: 63744.740 Thread 0x00007e3fb951c000 Exception <a 'java/lang/ClassNotFoundException': org/pih/warehouse/core/EventCustomizer> (0x0000000788da3258) thrown at [/build/openjdk-8-G7KKow/openjdk-8-8u492-ga~us2/src/hotspot/src/share/vm/classfile/systemDictionary.cpp, line 217]
+Event: 63744.745 Thread 0x00007e3fb951c000 Exception <a 'java/lang/ClassNotFoundException': org/pih/warehouse/core/EventTypeBeanInfo> (0x00000007895dd818) thrown at [/build/openjdk-8-G7KKow/openjdk-8-8u492-ga~us2/src/hotspot/src/share/vm/classfile/systemDictionary.cpp, line 217]
+Event: 63744.746 Thread 0x00007e3fb951c000 Exception <a 'java/lang/ClassNotFoundException': org/pih/warehouse/core/EventTypeCustomizer> (0x0000000789665950) thrown at [/build/openjdk-8-G7KKow/openjdk-8-8u492-ga~us2/src/hotspot/src/share/vm/classfile/systemDictionary.cpp, line 217]
+
+Events (10 events):
+Event: 63744.746 Thread 0x00007e3fb951c000 DEOPT PACKING pc=0x00007e40808a9698 sp=0x00007e405d3f14d0
+Event: 63744.746 Thread 0x00007e3fb951c000 DEOPT UNPACKING pc=0x00007e407d0474c4 sp=0x00007e405d3f1220 mode 1
+Event: 63744.746 Thread 0x00007e3fb951c000 DEOPT PACKING pc=0x00007e407e801020 sp=0x00007e405d3f1570
+Event: 63744.746 Thread 0x00007e3fb951c000 DEOPT UNPACKING pc=0x00007e407d0474c4 sp=0x00007e405d3f1268 mode 1
+Event: 63744.746 Thread 0x00007e3fb951c000 DEOPT PACKING pc=0x00007e4080395d64 sp=0x00007e405d3f1d10
+Event: 63744.746 Thread 0x00007e3fb951c000 DEOPT UNPACKING pc=0x00007e407d0474c4 sp=0x00007e405d3f19d8 mode 1
+Event: 63744.746 loading class org/pih/warehouse/core/EventTypeCustomizer
+Event: 63744.746 loading class org/pih/warehouse/core/EventTypeCustomizer done
+Event: 63744.746 Thread 0x00007e3fb951c000 DEOPT PACKING pc=0x00007e407e13fc94 sp=0x00007e405d3f1ca0
+Event: 63744.746 Thread 0x00007e3fb951c000 DEOPT UNPACKING pc=0x00007e407d0474c4 sp=0x00007e405d3f19e8 mode 1
+
+
+Dynamic libraries:
+6c0000000-76ab00000 rw-p 00000000 00:00 0 
+76ab00000-7c0000000 rw-p 00000000 00:00 0 
+7c0000000-7c2cb6000 rw-p 00000000 00:00 0 
+7c2cb6000-800000000 ---p 00000000 00:00 0 
+5cc406cc3000-5cc406cc4000 r--p 00000000 fc:01 20054482                   /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java
+5cc406cc4000-5cc406cc5000 r-xp 00001000 fc:01 20054482                   /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java
+5cc406cc5000-5cc406cc6000 r--p 00002000 fc:01 20054482                   /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java
+5cc406cc6000-5cc406cc7000 r--p 00002000 fc:01 20054482                   /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java
+5cc406cc7000-5cc406cc8000 rw-p 00003000 fc:01 20054482                   /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java
+5cc435b25000-5cc43614f000 rw-p 00000000 00:00 0                          [heap]
+7e3ef8000000-7e3ef8021000 rw-p 00000000 00:00 0 
+7e3ef8021000-7e3efc000000 ---p 00000000 00:00 0 
+7e3efc000000-7e3efd0e9000 rw-p 00000000 00:00 0 
+7e3efd0e9000-7e3f00000000 ---p 00000000 00:00 0 
+7e3f00000000-7e3f0138e000 rw-p 00000000 00:00 0 
+7e3f0138e000-7e3f04000000 ---p 00000000 00:00 0 
+7e3f04200000-7e3f04340000 rw-p 00000000 00:00 0 
+7e3f04340000-7e3f04400000 ---p 00000000 00:00 0 
+7e3f04400000-7e3f04600000 rw-p 00000000 00:00 0 
+7e3f04600000-7e3f04800000 rw-p 00000000 00:00 0 
+7e3f04800000-7e3f04a00000 rw-p 00000000 00:00 0 
+7e3f04a00000-7e3f04c00000 rw-p 00000000 00:00 0 
+7e3f04c00000-7e3f04e00000 rw-p 00000000 00:00 0 
+7e3f04e00000-7e3f05000000 rw-p 00000000 00:00 0 
+7e3f05000000-7e3f05200000 rw-p 00000000 00:00 0 
+7e3f05200000-7e3f05400000 rw-p 00000000 00:00 0 
+7e3f05400000-7e3f05600000 rw-p 00000000 00:00 0 
+7e3f05600000-7e3f05800000 rw-p 00000000 00:00 0 
+7e3f05800000-7e3f05a00000 rw-p 00000000 00:00 0 
+7e3f05a00000-7e3f05c00000 rw-p 00000000 00:00 0 
+7e3f05c00000-7e3f05e00000 rw-p 00000000 00:00 0 
+7e3f05e00000-7e3f06000000 rw-p 00000000 00:00 0 
+7e3f06000000-7e3f06200000 rw-p 00000000 00:00 0 
+7e3f06200000-7e3f06400000 rw-p 00000000 00:00 0 
+7e3f06400000-7e3f06600000 rw-p 00000000 00:00 0 
+7e3f06600000-7e3f06800000 rw-p 00000000 00:00 0 
+7e3f06800000-7e3f06a00000 rw-p 00000000 00:00 0 
+7e3f06a00000-7e3f06c00000 rw-p 00000000 00:00 0 
+7e3f06c00000-7e3f06e00000 rw-p 00000000 00:00 0 
+7e3f06e00000-7e3f07000000 rw-p 00000000 00:00 0 
+7e3f07000000-7e3f07200000 rw-p 00000000 00:00 0 
+7e3f07200000-7e3f07400000 rw-p 00000000 00:00 0 
+7e3f07400000-7e3f07600000 rw-p 00000000 00:00 0 
+7e3f07600000-7e3f07800000 rw-p 00000000 00:00 0 
+7e3f07800000-7e3f07a00000 rw-p 00000000 00:00 0 
+7e3f07a00000-7e3f07c00000 rw-p 00000000 00:00 0 
+7e3f07c00000-7e3f07e00000 rw-p 00000000 00:00 0 
+7e3f07e00000-7e3f08000000 rw-p 00000000 00:00 0 
+7e3f08000000-7e3f08970000 rw-p 00000000 00:00 0 
+7e3f08970000-7e3f0c000000 ---p 00000000 00:00 0 
+7e3f0c200000-7e3f0c400000 rw-p 00000000 00:00 0 
+7e3f0c400000-7e3f0c600000 rw-p 00000000 00:00 0 
+7e3f0c600000-7e3f0c800000 rw-p 00000000 00:00 0 
+7e3f0c800000-7e3f0ca00000 rw-p 00000000 00:00 0 
+7e3f0ca00000-7e3f0cc00000 rw-p 00000000 00:00 0 
+7e3f0cc00000-7e3f0ce00000 rw-p 00000000 00:00 0 
+7e3f0ce00000-7e3f0d000000 rw-p 00000000 00:00 0 
+7e3f0d000000-7e3f0d200000 rw-p 00000000 00:00 0 
+7e3f0d200000-7e3f0d400000 rw-p 00000000 00:00 0 
+7e3f0d400000-7e3f0d600000 rw-p 00000000 00:00 0 
+7e3f0d600000-7e3f0d800000 rw-p 00000000 00:00 0 
+7e3f0d800000-7e3f0da00000 rw-p 00000000 00:00 0 
+7e3f0da00000-7e3f0dc00000 rw-p 00000000 00:00 0 
+7e3f0dc00000-7e3f0de00000 rw-p 00000000 00:00 0 
+7e3f0de00000-7e3f0e000000 rw-p 00000000 00:00 0 
+7e3f0e000000-7e3f0e200000 rw-p 00000000 00:00 0 
+7e3f0e200000-7e3f0e400000 rw-p 00000000 00:00 0 
+7e3f0e400000-7e3f0e600000 rw-p 00000000 00:00 0 
+7e3f0e600000-7e3f0e800000 rw-p 00000000 00:00 0 
+7e3f0e800000-7e3f0ea00000 rw-p 00000000 00:00 0 
+7e3f0ea00000-7e3f0ec00000 rw-p 00000000 00:00 0 
+7e3f0ec00000-7e3f0ee00000 rw-p 00000000 00:00 0 
+7e3f0ee00000-7e3f0f000000 rw-p 00000000 00:00 0 
+7e3f0f000000-7e3f0f200000 rw-p 00000000 00:00 0 
+7e3f0f200000-7e3f0f400000 rw-p 00000000 00:00 0 
+7e3f0f400000-7e3f0f600000 rw-p 00000000 00:00 0 
+7e3f0f600000-7e3f0f800000 rw-p 00000000 00:00 0 
+7e3f0f800000-7e3f0fa00000 rw-p 00000000 00:00 0 
+7e3f0fa00000-7e3f0fc00000 rw-p 00000000 00:00 0 
+7e3f0fc00000-7e3f0fe00000 rw-p 00000000 00:00 0 
+7e3f0fe00000-7e3f10000000 rw-p 00000000 00:00 0 
+7e3f10000000-7e3f10021000 rw-p 00000000 00:00 0 
+7e3f10021000-7e3f14000000 ---p 00000000 00:00 0 
+7e3f14000000-7e3f164f5000 rw-p 00000000 00:00 0 
+7e3f164f5000-7e3f18000000 ---p 00000000 00:00 0 
+7e3f18000000-7e3f18021000 rw-p 00000000 00:00 0 
+7e3f18021000-7e3f1c000000 ---p 00000000 00:00 0 
+7e3f1c000000-7e3f1c021000 rw-p 00000000 00:00 0 
+7e3f1c021000-7e3f20000000 ---p 00000000 00:00 0 
+7e3f20000000-7e3f20096000 rw-p 00000000 00:00 0 
+7e3f20096000-7e3f24000000 ---p 00000000 00:00 0 
+7e3f24000000-7e3f24021000 rw-p 00000000 00:00 0 
+7e3f24021000-7e3f28000000 ---p 00000000 00:00 0 
+7e3f28000000-7e3f280ba000 rw-p 00000000 00:00 0 
+7e3f280ba000-7e3f2c000000 ---p 00000000 00:00 0 
+7e3f2c000000-7e3f2c05a000 rw-p 00000000 00:00 0 
+7e3f2c05a000-7e3f30000000 ---p 00000000 00:00 0 
+7e3f30000000-7e3f3008f000 rw-p 00000000 00:00 0 
+7e3f3008f000-7e3f34000000 ---p 00000000 00:00 0 
+7e3f34000000-7e3f34058000 rw-p 00000000 00:00 0 
+7e3f34058000-7e3f38000000 ---p 00000000 00:00 0 
+7e3f38000000-7e3f380ad000 rw-p 00000000 00:00 0 
+7e3f380ad000-7e3f3c000000 ---p 00000000 00:00 0 
+7e3f3c000000-7e3f3c17e000 rw-p 00000000 00:00 0 
+7e3f3c17e000-7e3f40000000 ---p 00000000 00:00 0 
+7e3f40000000-7e3f40021000 rw-p 00000000 00:00 0 
+7e3f40021000-7e3f44000000 ---p 00000000 00:00 0 
+7e3f44000000-7e3f4404f000 rw-p 00000000 00:00 0 
+7e3f4404f000-7e3f48000000 ---p 00000000 00:00 0 
+7e3f48000000-7e3f48022000 rw-p 00000000 00:00 0 
+7e3f48022000-7e3f4c000000 ---p 00000000 00:00 0 
+7e3f4c000000-7e3f4ce43000 rw-p 00000000 00:00 0 
+7e3f4ce43000-7e3f50000000 ---p 00000000 00:00 0 
+7e3f50000000-7e3f50021000 rw-p 00000000 00:00 0 
+7e3f50021000-7e3f54000000 ---p 00000000 00:00 0 
+7e3f54000000-7e3f54021000 rw-p 00000000 00:00 0 
+7e3f54021000-7e3f58000000 ---p 00000000 00:00 0 
+7e3f58000000-7e3f580e5000 rw-p 00000000 00:00 0 
+7e3f580e5000-7e3f5c000000 ---p 00000000 00:00 0 
+7e3f5c000000-7e3f5c021000 rw-p 00000000 00:00 0 
+7e3f5c021000-7e3f60000000 ---p 00000000 00:00 0 
+7e3f60000000-7e3f607ec000 rw-p 00000000 00:00 0 
+7e3f607ec000-7e3f64000000 ---p 00000000 00:00 0 
+7e3f64000000-7e3f64847000 rw-p 00000000 00:00 0 
+7e3f64847000-7e3f68000000 ---p 00000000 00:00 0 
+7e3f68000000-7e3f683a6000 rw-p 00000000 00:00 0 
+7e3f683a6000-7e3f6c000000 ---p 00000000 00:00 0 
+7e3f6c000000-7e3f6c91c000 rw-p 00000000 00:00 0 
+7e3f6c91c000-7e3f70000000 ---p 00000000 00:00 0 
+7e3f70000000-7e3f70449000 rw-p 00000000 00:00 0 
+7e3f70449000-7e3f74000000 ---p 00000000 00:00 0 
+7e3f74000000-7e3f743e2000 rw-p 00000000 00:00 0 
+7e3f743e2000-7e3f78000000 ---p 00000000 00:00 0 
+7e3f78000000-7e3f79b45000 rw-p 00000000 00:00 0 
+7e3f79b45000-7e3f7c000000 ---p 00000000 00:00 0 
+7e3f7c000000-7e3f7d3cf000 rw-p 00000000 00:00 0 
+7e3f7d3cf000-7e3f80000000 ---p 00000000 00:00 0 
+7e3f80000000-7e3f80108000 rw-p 00000000 00:00 0 
+7e3f80108000-7e3f84000000 ---p 00000000 00:00 0 
+7e3f84000000-7e3f8419a000 rw-p 00000000 00:00 0 
+7e3f8419a000-7e3f88000000 ---p 00000000 00:00 0 
+7e3f88000000-7e3f880b4000 rw-p 00000000 00:00 0 
+7e3f880b4000-7e3f8c000000 ---p 00000000 00:00 0 
+7e3f8c000000-7e3f8c24b000 rw-p 00000000 00:00 0 
+7e3f8c24b000-7e3f90000000 ---p 00000000 00:00 0 
+7e3f90000000-7e3f900f1000 rw-p 00000000 00:00 0 
+7e3f900f1000-7e3f94000000 ---p 00000000 00:00 0 
+7e3f94000000-7e3f94034000 rw-p 00000000 00:00 0 
+7e3f94034000-7e3f98000000 ---p 00000000 00:00 0 
+7e3f98000000-7e3f9807c000 rw-p 00000000 00:00 0 
+7e3f9807c000-7e3f9c000000 ---p 00000000 00:00 0 
+7e3f9c000000-7e3f9c08c000 rw-p 00000000 00:00 0 
+7e3f9c08c000-7e3fa0000000 ---p 00000000 00:00 0 
+7e3fa0000000-7e3fa013f000 rw-p 00000000 00:00 0 
+7e3fa013f000-7e3fa4000000 ---p 00000000 00:00 0 
+7e3fa4000000-7e3fa430c000 rw-p 00000000 00:00 0 
+7e3fa430c000-7e3fa8000000 ---p 00000000 00:00 0 
+7e3fa8000000-7e3fa8021000 rw-p 00000000 00:00 0 
+7e3fa8021000-7e3fac000000 ---p 00000000 00:00 0 
+7e3fac000000-7e3fac131000 rw-p 00000000 00:00 0 
+7e3fac131000-7e3fb0000000 ---p 00000000 00:00 0 
+7e3fb0000000-7e3fb01e4000 rw-p 00000000 00:00 0 
+7e3fb01e4000-7e3fb4000000 ---p 00000000 00:00 0 
+7e3fb4000000-7e3fb4021000 rw-p 00000000 00:00 0 
+7e3fb4021000-7e3fb8000000 ---p 00000000 00:00 0 
+7e3fb8000000-7e3fb9554000 rw-p 00000000 00:00 0 
+7e3fb9554000-7e3fbc000000 ---p 00000000 00:00 0 
+7e3fbc000000-7e3fbc697000 rw-p 00000000 00:00 0 
+7e3fbc697000-7e3fc0000000 ---p 00000000 00:00 0 
+7e3fc0000000-7e3fc047d000 rw-p 00000000 00:00 0 
+7e3fc047d000-7e3fc4000000 ---p 00000000 00:00 0 
+7e3fc4000000-7e3fc4048000 rw-p 00000000 00:00 0 
+7e3fc4048000-7e3fc8000000 ---p 00000000 00:00 0 
+7e3fc8000000-7e3fc8021000 rw-p 00000000 00:00 0 
+7e3fc8021000-7e3fcc000000 ---p 00000000 00:00 0 
+7e3fcc000000-7e3fcd1b1000 rw-p 00000000 00:00 0 
+7e3fcd1b1000-7e3fd0000000 ---p 00000000 00:00 0 
+7e3fd0000000-7e3fd0dc6000 rw-p 00000000 00:00 0 
+7e3fd0dc6000-7e3fd4000000 ---p 00000000 00:00 0 
+7e3fd4000000-7e3fd4021000 rw-p 00000000 00:00 0 
+7e3fd4021000-7e3fd8000000 ---p 00000000 00:00 0 
+7e3fd8000000-7e3fd8b2a000 rw-p 00000000 00:00 0 
+7e3fd8b2a000-7e3fdc000000 ---p 00000000 00:00 0 
+7e3fdc000000-7e3fdcdda000 rw-p 00000000 00:00 0 
+7e3fdcdda000-7e3fe0000000 ---p 00000000 00:00 0 
+7e3fe0000000-7e3fe3ea2000 rw-p 00000000 00:00 0 
+7e3fe3ea2000-7e3fe4000000 ---p 00000000 00:00 0 
+7e3fe4000000-7e3fe610b000 rw-p 00000000 00:00 0 
+7e3fe610b000-7e3fe8000000 ---p 00000000 00:00 0 
+7e3fe8000000-7e3febe9c000 rw-p 00000000 00:00 0 
+7e3febe9c000-7e3fec000000 ---p 00000000 00:00 0 
+7e3fec000000-7e3feff20000 rw-p 00000000 00:00 0 
+7e3feff20000-7e3ff0000000 ---p 00000000 00:00 0 
+7e3ff0000000-7e3ff3ffe000 rw-p 00000000 00:00 0 
+7e3ff3ffe000-7e3ff4000000 ---p 00000000 00:00 0 
+7e3ff4000000-7e3ff7ffb000 rw-p 00000000 00:00 0 
+7e3ff7ffb000-7e3ff8000000 ---p 00000000 00:00 0 
+7e3ff8000000-7e3ffc000000 rw-p 00000000 00:00 0 
+7e3ffc000000-7e3fffffe000 rw-p 00000000 00:00 0 
+7e3fffffe000-7e4000000000 ---p 00000000 00:00 0 
+7e4000000000-7e4000021000 rw-p 00000000 00:00 0 
+7e4000021000-7e4004000000 ---p 00000000 00:00 0 
+7e4004000000-7e4007ffc000 rw-p 00000000 00:00 0 
+7e4007ffc000-7e4008000000 ---p 00000000 00:00 0 
+7e4008000000-7e4008021000 rw-p 00000000 00:00 0 
+7e4008021000-7e400c000000 ---p 00000000 00:00 0 
+7e400c000000-7e400c021000 rw-p 00000000 00:00 0 
+7e400c021000-7e4010000000 ---p 00000000 00:00 0 
+7e4010000000-7e4010021000 rw-p 00000000 00:00 0 
+7e4010021000-7e4014000000 ---p 00000000 00:00 0 
+7e4014000000-7e4014021000 rw-p 00000000 00:00 0 
+7e4014021000-7e4018000000 ---p 00000000 00:00 0 
+7e4018000000-7e4018021000 rw-p 00000000 00:00 0 
+7e4018021000-7e401c000000 ---p 00000000 00:00 0 
+7e401c000000-7e401c74a000 rw-p 00000000 00:00 0 
+7e401c74a000-7e4020000000 ---p 00000000 00:00 0 
+7e4020000000-7e4020021000 rw-p 00000000 00:00 0 
+7e4020021000-7e4024000000 ---p 00000000 00:00 0 
+7e4024000000-7e4024021000 rw-p 00000000 00:00 0 
+7e4024021000-7e4028000000 ---p 00000000 00:00 0 
+7e4028000000-7e4028050000 rw-p 00000000 00:00 0 
+7e4028050000-7e402c000000 ---p 00000000 00:00 0 
+7e402c200000-7e402c400000 rw-p 00000000 00:00 0 
+7e402c400000-7e402c600000 rw-p 00000000 00:00 0 
+7e402c600000-7e402c800000 rw-p 00000000 00:00 0 
+7e402c800000-7e402ca00000 rw-p 00000000 00:00 0 
+7e402ca00000-7e402cc00000 rw-p 00000000 00:00 0 
+7e402cc00000-7e402ce00000 rw-p 00000000 00:00 0 
+7e402ce00000-7e402d000000 rw-p 00000000 00:00 0 
+7e402d000000-7e402d200000 rw-p 00000000 00:00 0 
+7e402d200000-7e402d400000 rw-p 00000000 00:00 0 
+7e402d400000-7e402d600000 rw-p 00000000 00:00 0 
+7e402d600000-7e402d800000 rw-p 00000000 00:00 0 
+7e402d800000-7e402da00000 rw-p 00000000 00:00 0 
+7e402da00000-7e402dc00000 rw-p 00000000 00:00 0 
+7e402dc00000-7e402de00000 rw-p 00000000 00:00 0 
+7e402de00000-7e402e000000 rw-p 00000000 00:00 0 
+7e402e000000-7e402e200000 rw-p 00000000 00:00 0 
+7e402e200000-7e402e400000 rw-p 00000000 00:00 0 
+7e402e400000-7e402e600000 rw-p 00000000 00:00 0 
+7e402e600000-7e402e800000 rw-p 00000000 00:00 0 
+7e402e800000-7e402ea00000 rw-p 00000000 00:00 0 
+7e402ea00000-7e402ec00000 rw-p 00000000 00:00 0 
+7e402ec00000-7e402ee00000 rw-p 00000000 00:00 0 
+7e402ee00000-7e402f000000 rw-p 00000000 00:00 0 
+7e402f000000-7e402f200000 rw-p 00000000 00:00 0 
+7e402f200000-7e402f400000 rw-p 00000000 00:00 0 
+7e402f400000-7e402f600000 rw-p 00000000 00:00 0 
+7e402f600000-7e402f800000 rw-p 00000000 00:00 0 
+7e402f800000-7e402fa00000 rw-p 00000000 00:00 0 
+7e402fa00000-7e402fc00000 rw-p 00000000 00:00 0 
+7e402fc00000-7e402fe00000 rw-p 00000000 00:00 0 
+7e402fe00000-7e4030000000 rw-p 00000000 00:00 0 
+7e4030000000-7e403002d000 rw-p 00000000 00:00 0 
+7e403002d000-7e4034000000 ---p 00000000 00:00 0 
+7e4034200000-7e4034400000 rw-p 00000000 00:00 0 
+7e4034400000-7e4034600000 rw-p 00000000 00:00 0 
+7e4034600000-7e4034800000 rw-p 00000000 00:00 0 
+7e4034800000-7e40349f6000 rw-p 00000000 00:00 0 
+7e40349f6000-7e4034a00000 ---p 00000000 00:00 0 
+7e4034a00000-7e4034c00000 rw-p 00000000 00:00 0 
+7e4034c00000-7e4034e00000 rw-p 00000000 00:00 0 
+7e4034e00000-7e4035000000 rw-p 00000000 00:00 0 
+7e4035000000-7e4035200000 rw-p 00000000 00:00 0 
+7e4035200000-7e4035400000 rw-p 00000000 00:00 0 
+7e4035400000-7e4035600000 rw-p 00000000 00:00 0 
+7e4035600000-7e4035800000 rw-p 00000000 00:00 0 
+7e4035800000-7e4035a00000 rw-p 00000000 00:00 0 
+7e4035a00000-7e4035c00000 rw-p 00000000 00:00 0 
+7e4035c00000-7e4035e00000 rw-p 00000000 00:00 0 
+7e4035e00000-7e4036000000 rw-p 00000000 00:00 0 
+7e4036000000-7e4036200000 rw-p 00000000 00:00 0 
+7e4036200000-7e4036400000 rw-p 00000000 00:00 0 
+7e4036400000-7e4036600000 rw-p 00000000 00:00 0 
+7e4036600000-7e4036800000 rw-p 00000000 00:00 0 
+7e4036800000-7e4036a00000 rw-p 00000000 00:00 0 
+7e4036a00000-7e4036c00000 rw-p 00000000 00:00 0 
+7e4036c00000-7e4036e00000 rw-p 00000000 00:00 0 
+7e4036e00000-7e4037000000 rw-p 00000000 00:00 0 
+7e4037000000-7e4037200000 rw-p 00000000 00:00 0 
+7e4037200000-7e4037400000 rw-p 00000000 00:00 0 
+7e4037400000-7e4037600000 rw-p 00000000 00:00 0 
+7e4037600000-7e4037800000 rw-p 00000000 00:00 0 
+7e4037800000-7e4037a00000 rw-p 00000000 00:00 0 
+7e4037a00000-7e4037c00000 rw-p 00000000 00:00 0 
+7e4037c00000-7e4037e00000 rw-p 00000000 00:00 0 
+7e4037e00000-7e4038000000 rw-p 00000000 00:00 0 
+7e4038000000-7e4038038000 rw-p 00000000 00:00 0 
+7e4038038000-7e403c000000 ---p 00000000 00:00 0 
+7e403c200000-7e403c400000 rw-p 00000000 00:00 0 
+7e403c400000-7e403c600000 rw-p 00000000 00:00 0 
+7e403c600000-7e403c800000 rw-p 00000000 00:00 0 
+7e403c800000-7e403ca00000 rw-p 00000000 00:00 0 
+7e403ca00000-7e403cc00000 rw-p 00000000 00:00 0 
+7e403cc00000-7e403ce00000 rw-p 00000000 00:00 0 
+7e403ce00000-7e403d000000 rw-p 00000000 00:00 0 
+7e403d000000-7e4045000000 rw-p 00000000 00:00 0 
+7e4045200000-7e4045400000 rw-p 00000000 00:00 0 
+7e4045400000-7e4045600000 rw-p 00000000 00:00 0 
+7e4045600000-7e4045800000 rw-p 00000000 00:00 0 
+7e4045800000-7e4045a00000 rw-p 00000000 00:00 0 
+7e4045a00000-7e4045c00000 rw-p 00000000 00:00 0 
+7e4045c00000-7e4045e00000 rw-p 00000000 00:00 0 
+7e4045e00000-7e4046000000 rw-p 00000000 00:00 0 
+7e4046000000-7e4046200000 rw-p 00000000 00:00 0 
+7e4046200000-7e4046400000 rw-p 00000000 00:00 0 
+7e4046400000-7e4046600000 rw-p 00000000 00:00 0 
+7e4046800000-7e4046a00000 rw-p 00000000 00:00 0 
+7e4046a00000-7e4046c00000 rw-p 00000000 00:00 0 
+7e4046c00000-7e4046e00000 rw-p 00000000 00:00 0 
+7e4046e00000-7e4047000000 rw-p 00000000 00:00 0 
+7e4047000000-7e4047200000 rw-p 00000000 00:00 0 
+7e4047200000-7e4047400000 rw-p 00000000 00:00 0 
+7e4047400000-7e4047600000 rw-p 00000000 00:00 0 
+7e4047600000-7e4047800000 rw-p 00000000 00:00 0 
+7e4047800000-7e4047a00000 rw-p 00000000 00:00 0 
+7e4047a00000-7e4047c00000 rw-p 00000000 00:00 0 
+7e4047c00000-7e4047e00000 rw-p 00000000 00:00 0 
+7e4047e00000-7e4048000000 rw-p 00000000 00:00 0 
+7e4048000000-7e404802e000 rw-p 00000000 00:00 0 
+7e404802e000-7e404c000000 ---p 00000000 00:00 0 
+7e404c200000-7e404c400000 rw-p 00000000 00:00 0 
+7e404c400000-7e404c600000 rw-p 00000000 00:00 0 
+7e404c600000-7e404c800000 rw-p 00000000 00:00 0 
+7e404ca00000-7e404cc00000 rw-p 00000000 00:00 0 
+7e404cc00000-7e404ce00000 rw-p 00000000 00:00 0 
+7e404ce00000-7e404d000000 rw-p 00000000 00:00 0 
+7e404d000000-7e404d200000 rw-p 00000000 00:00 0 
+7e404d200000-7e404d400000 rw-p 00000000 00:00 0 
+7e404d600000-7e404d800000 rw-p 00000000 00:00 0 
+7e404d800000-7e404da00000 rw-p 00000000 00:00 0 
+7e404da00000-7e404dc00000 rw-p 00000000 00:00 0 
+7e404de00000-7e404e000000 rw-p 00000000 00:00 0 
+7e404e000000-7e404e200000 rw-p 00000000 00:00 0 
+7e404e200000-7e404e400000 rw-p 00000000 00:00 0 
+7e404e400000-7e404e600000 rw-p 00000000 00:00 0 
+7e404e600000-7e404e800000 rw-p 00000000 00:00 0 
+7e404e800000-7e404ea00000 rw-p 00000000 00:00 0 
+7e404ea00000-7e404ec00000 rw-p 00000000 00:00 0 
+7e404ec00000-7e404ee00000 rw-p 00000000 00:00 0 
+7e404ee00000-7e404f000000 rw-p 00000000 00:00 0 
+7e404f000000-7e404f200000 rw-p 00000000 00:00 0 
+7e404f200000-7e404f400000 rw-p 00000000 00:00 0 
+7e404f400000-7e404f5fa000 rw-p 00000000 00:00 0 
+7e404f5fa000-7e404f600000 ---p 00000000 00:00 0 
+7e404f600000-7e404f800000 rw-p 00000000 00:00 0 
+7e404f800000-7e404fa00000 rw-p 00000000 00:00 0 
+7e404fa00000-7e404fc00000 rw-p 00000000 00:00 0 
+7e404fc00000-7e404fe00000 rw-p 00000000 00:00 0 
+7e404fe00000-7e4050000000 rw-p 00000000 00:00 0 
+7e4050000000-7e4050021000 rw-p 00000000 00:00 0 
+7e4050021000-7e4054000000 ---p 00000000 00:00 0 
+7e4054100000-7e4054103000 ---p 00000000 00:00 0 
+7e4054103000-7e4054200000 rw-p 00000000 00:00 0 
+7e4054200000-7e4054400000 rw-p 00000000 00:00 0 
+7e4054400000-7e4054600000 rw-p 00000000 00:00 0 
+7e4054600000-7e4054800000 rw-p 00000000 00:00 0 
+7e4054800000-7e4054a00000 rw-p 00000000 00:00 0 
+7e4054a00000-7e4054c00000 rw-p 00000000 00:00 0 
+7e4054c00000-7e4054e00000 rw-p 00000000 00:00 0 
+7e4054e00000-7e4055000000 rw-p 00000000 00:00 0 
+7e4055000000-7e4055200000 rw-p 00000000 00:00 0 
+7e4055200000-7e4055400000 rw-p 00000000 00:00 0 
+7e4055400000-7e4055600000 rw-p 00000000 00:00 0 
+7e4055600000-7e4055800000 rw-p 00000000 00:00 0 
+7e4055800000-7e4055a00000 rw-p 00000000 00:00 0 
+7e4055a00000-7e4055c00000 rw-p 00000000 00:00 0 
+7e4055c00000-7e4055e00000 rw-p 00000000 00:00 0 
+7e4055e00000-7e4056000000 rw-p 00000000 00:00 0 
+7e4056000000-7e4056200000 rw-p 00000000 00:00 0 
+7e4056200000-7e4056400000 rw-p 00000000 00:00 0 
+7e4056400000-7e4056403000 ---p 00000000 00:00 0 
+7e4056403000-7e4056500000 rw-p 00000000 00:00 0 
+7e4056500000-7e4056503000 ---p 00000000 00:00 0 
+7e4056503000-7e4056600000 rw-p 00000000 00:00 0 
+7e4056600000-7e4056800000 rw-p 00000000 00:00 0 
+7e4056800000-7e4056803000 ---p 00000000 00:00 0 
+7e4056803000-7e4056900000 rw-p 00000000 00:00 0 
+7e4056900000-7e4056903000 ---p 00000000 00:00 0 
+7e4056903000-7e4056a00000 rw-p 00000000 00:00 0 
+7e4056a00000-7e4056a03000 ---p 00000000 00:00 0 
+7e4056a03000-7e4056b00000 rw-p 00000000 00:00 0 
+7e4056b00000-7e4056b03000 ---p 00000000 00:00 0 
+7e4056b03000-7e4056c00000 rw-p 00000000 00:00 0 
+7e4056c00000-7e4056c03000 ---p 00000000 00:00 0 
+7e4056c03000-7e4056d00000 rw-p 00000000 00:00 0 
+7e4056d00000-7e4056d03000 ---p 00000000 00:00 0 
+7e4056d03000-7e4056e00000 rw-p 00000000 00:00 0 
+7e4056e00000-7e4056e03000 ---p 00000000 00:00 0 
+7e4056e03000-7e4056f00000 rw-p 00000000 00:00 0 
+7e4056f00000-7e4056f03000 ---p 00000000 00:00 0 
+7e4056f03000-7e4057000000 rw-p 00000000 00:00 0 
+7e4057000000-7e4057003000 ---p 00000000 00:00 0 
+7e4057003000-7e4057100000 rw-p 00000000 00:00 0 
+7e4057100000-7e4057103000 ---p 00000000 00:00 0 
+7e4057103000-7e4057200000 rw-p 00000000 00:00 0 
+7e4057200000-7e4057400000 rw-p 00000000 00:00 0 
+7e4057400000-7e4057403000 ---p 00000000 00:00 0 
+7e4057403000-7e4057500000 rw-p 00000000 00:00 0 
+7e4057500000-7e4057503000 ---p 00000000 00:00 0 
+7e4057503000-7e4057600000 rw-p 00000000 00:00 0 
+7e4057600000-7e4057800000 rw-p 00000000 00:00 0 
+7e4057800000-7e4057803000 ---p 00000000 00:00 0 
+7e4057803000-7e4057900000 rw-p 00000000 00:00 0 
+7e4057900000-7e4057903000 ---p 00000000 00:00 0 
+7e4057903000-7e4057a00000 rw-p 00000000 00:00 0 
+7e4057a00000-7e4057a03000 ---p 00000000 00:00 0 
+7e4057a03000-7e4057b00000 rw-p 00000000 00:00 0 
+7e4057b00000-7e4057b03000 ---p 00000000 00:00 0 
+7e4057b03000-7e4057c00000 rw-p 00000000 00:00 0 
+7e4057c00000-7e4057c03000 ---p 00000000 00:00 0 
+7e4057c03000-7e4057d00000 rw-p 00000000 00:00 0 
+7e4057d00000-7e4057d03000 ---p 00000000 00:00 0 
+7e4057d03000-7e4057e00000 rw-p 00000000 00:00 0 
+7e4057e00000-7e4057e03000 ---p 00000000 00:00 0 
+7e4057e03000-7e4057f00000 rw-p 00000000 00:00 0 
+7e4057f00000-7e4057f03000 ---p 00000000 00:00 0 
+7e4057f03000-7e4058000000 rw-p 00000000 00:00 0 
+7e4058000000-7e4058021000 rw-p 00000000 00:00 0 
+7e4058021000-7e405c003000 ---p 00000000 00:00 0 
+7e405c003000-7e405c100000 rw-p 00000000 00:00 0 
+7e405c100000-7e405c103000 ---p 00000000 00:00 0 
+7e405c103000-7e405c200000 rw-p 00000000 00:00 0 
+7e405c200000-7e405c203000 ---p 00000000 00:00 0 
+7e405c203000-7e405c300000 rw-p 00000000 00:00 0 
+7e405c300000-7e405c303000 ---p 00000000 00:00 0 
+7e405c303000-7e405c400000 rw-p 00000000 00:00 0 
+7e405c400000-7e405c600000 rw-p 00000000 00:00 0 
+7e405c600000-7e405c800000 rw-p 00000000 00:00 0 
+7e405c800000-7e405ca00000 rw-p 00000000 00:00 0 
+7e405ca00000-7e405cc00000 rw-p 00000000 00:00 0 
+7e405cc00000-7e405ce00000 rw-p 00000000 00:00 0 
+7e405ce00000-7e405ce03000 ---p 00000000 00:00 0 
+7e405ce03000-7e405cf00000 rw-p 00000000 00:00 0 
+7e405cf00000-7e405cf03000 ---p 00000000 00:00 0 
+7e405cf03000-7e405d000000 rw-p 00000000 00:00 0 
+7e405d000000-7e405d003000 ---p 00000000 00:00 0 
+7e405d003000-7e405d100000 rw-p 00000000 00:00 0 
+7e405d100000-7e405d103000 ---p 00000000 00:00 0 
+7e405d103000-7e405d200000 rw-p 00000000 00:00 0 
+7e405d200000-7e405d203000 ---p 00000000 00:00 0 
+7e405d203000-7e405d300000 rw-p 00000000 00:00 0 
+7e405d300000-7e405d303000 ---p 00000000 00:00 0 
+7e405d303000-7e405d400000 rw-p 00000000 00:00 0 
+7e405d400000-7e405d403000 ---p 00000000 00:00 0 
+7e405d403000-7e405d500000 rw-p 00000000 00:00 0 
+7e405d500000-7e405d503000 ---p 00000000 00:00 0 
+7e405d503000-7e405d600000 rw-p 00000000 00:00 0 
+7e405d600000-7e405d800000 rw-p 00000000 00:00 0 
+7e405d800000-7e405da00000 rw-p 00000000 00:00 0 
+7e405da00000-7e405dc00000 rw-p 00000000 00:00 0 
+7e405dc00000-7e405de00000 rw-p 00000000 00:00 0 
+7e405de00000-7e405e000000 rw-p 00000000 00:00 0 
+7e405e000000-7e405e200000 rw-p 00000000 00:00 0 
+7e405e200000-7e405e400000 rw-p 00000000 00:00 0 
+7e405e400000-7e405e600000 rw-p 00000000 00:00 0 
+7e405e600000-7e405e800000 rw-p 00000000 00:00 0 
+7e405e800000-7e405ea00000 rw-p 00000000 00:00 0 
+7e405ea00000-7e405ec00000 rw-p 00000000 00:00 0 
+7e405ec00000-7e405ee00000 rw-p 00000000 00:00 0 
+7e405ee00000-7e405f000000 rw-p 00000000 00:00 0 
+7e405f000000-7e405f200000 rw-p 00000000 00:00 0 
+7e405f200000-7e405f400000 rw-p 00000000 00:00 0 
+7e405f400000-7e405f600000 rw-p 00000000 00:00 0 
+7e405f600000-7e405f800000 rw-p 00000000 00:00 0 
+7e405f800000-7e405fa00000 rw-p 00000000 00:00 0 
+7e405fa00000-7e405fc00000 rw-p 00000000 00:00 0 
+7e405fc00000-7e405fe00000 rw-p 00000000 00:00 0 
+7e405fe00000-7e4060000000 rw-p 00000000 00:00 0 
+7e4060000000-7e4060036000 rw-p 00000000 00:00 0 
+7e4060036000-7e4064003000 ---p 00000000 00:00 0 
+7e4064003000-7e4064100000 rw-p 00000000 00:00 0 
+7e4064100000-7e4064103000 ---p 00000000 00:00 0 
+7e4064103000-7e4064200000 rw-p 00000000 00:00 0 
+7e4064200000-7e4064400000 rw-p 00000000 00:00 0 
+7e4064400000-7e4064600000 rw-p 00000000 00:00 0 
+7e4064600000-7e4064800000 rw-p 00000000 00:00 0 
+7e4064800000-7e4064a00000 rw-p 00000000 00:00 0 
+7e4064a00000-7e4064c00000 rw-p 00000000 00:00 0 
+7e4064c00000-7e4064e00000 rw-p 00000000 00:00 0 
+7e4064e00000-7e4065000000 rw-p 00000000 00:00 0 
+7e4065000000-7e4065200000 rw-p 00000000 00:00 0 
+7e4065200000-7e4065400000 rw-p 00000000 00:00 0 
+7e4065400000-7e4065600000 rw-p 00000000 00:00 0 
+7e4065600000-7e4065800000 rw-p 00000000 00:00 0 
+7e4065800000-7e4065a00000 rw-p 00000000 00:00 0 
+7e4065a00000-7e4065c00000 rw-p 00000000 00:00 0 
+7e4065c00000-7e4065e00000 rw-p 00000000 00:00 0 
+7e4065e00000-7e4066000000 rw-p 00000000 00:00 0 
+7e4066000000-7e4066200000 rw-p 00000000 00:00 0 
+7e4066200000-7e4066400000 rw-p 00000000 00:00 0 
+7e4066400000-7e4066600000 rw-p 00000000 00:00 0 
+7e4066600000-7e4066800000 rw-p 00000000 00:00 0 
+7e4066800000-7e4066a00000 rw-p 00000000 00:00 0 
+7e4066a00000-7e4066c00000 rw-p 00000000 00:00 0 
+7e4066c00000-7e4066e00000 rw-p 00000000 00:00 0 
+7e4066e00000-7e4067000000 rw-p 00000000 00:00 0 
+7e4067000000-7e4067200000 rw-p 00000000 00:00 0 
+7e4067200000-7e4067400000 rw-p 00000000 00:00 0 
+7e4067400000-7e4067600000 rw-p 00000000 00:00 0 
+7e4067600000-7e4067800000 rw-p 00000000 00:00 0 
+7e4067800000-7e4067a00000 rw-p 00000000 00:00 0 
+7e4067a00000-7e4067c00000 rw-p 00000000 00:00 0 
+7e4067c00000-7e4067e00000 rw-p 00000000 00:00 0 
+7e4067e00000-7e4068000000 rw-p 00000000 00:00 0 
+7e4068000000-7e4068039000 rw-p 00000000 00:00 0 
+7e4068039000-7e406c003000 ---p 00000000 00:00 0 
+7e406c003000-7e406c100000 rw-p 00000000 00:00 0 
+7e406c100000-7e406c103000 ---p 00000000 00:00 0 
+7e406c103000-7e406c200000 rw-p 00000000 00:00 0 
+7e406c200000-7e406c400000 rw-p 00000000 00:00 0 
+7e406c400000-7e406c600000 rw-p 00000000 00:00 0 
+7e406c600000-7e406c800000 rw-p 00000000 00:00 0 
+7e406c800000-7e406ca00000 rw-p 00000000 00:00 0 
+7e406ca00000-7e406cc00000 rw-p 00000000 00:00 0 
+7e406cc00000-7e406ce00000 rw-p 00000000 00:00 0 
+7e406ce00000-7e406d000000 rw-p 00000000 00:00 0 
+7e406d000000-7e406d200000 rw-p 00000000 00:00 0 
+7e406d200000-7e406d400000 rw-p 00000000 00:00 0 
+7e406d400000-7e406d600000 rw-p 00000000 00:00 0 
+7e406d600000-7e406d800000 rw-p 00000000 00:00 0 
+7e406d800000-7e406da00000 rw-p 00000000 00:00 0 
+7e406da00000-7e406dc00000 rw-p 00000000 00:00 0 
+7e406dc00000-7e406de00000 rw-p 00000000 00:00 0 
+7e406de00000-7e406e000000 rw-p 00000000 00:00 0 
+7e406e000000-7e406e200000 rw-p 00000000 00:00 0 
+7e406e200000-7e406e400000 rw-p 00000000 00:00 0 
+7e406e400000-7e406e600000 rw-p 00000000 00:00 0 
+7e406e600000-7e406e800000 rw-p 00000000 00:00 0 
+7e406e800000-7e406ea00000 rw-p 00000000 00:00 0 
+7e406ea00000-7e406ec00000 rw-p 00000000 00:00 0 
+7e406ec00000-7e406ee00000 rw-p 00000000 00:00 0 
+7e406ee00000-7e406f000000 rw-p 00000000 00:00 0 
+7e406f000000-7e406f200000 rw-p 00000000 00:00 0 
+7e406f200000-7e406f400000 rw-p 00000000 00:00 0 
+7e406f400000-7e406f600000 rw-p 00000000 00:00 0 
+7e406f600000-7e406f800000 rw-p 00000000 00:00 0 
+7e406f800000-7e406f803000 ---p 00000000 00:00 0 
+7e406f803000-7e406f900000 rw-p 00000000 00:00 0 
+7e406f900000-7e406f903000 ---p 00000000 00:00 0 
+7e406f903000-7e406fa00000 rw-p 00000000 00:00 0 
+7e406fa00000-7e406fc00000 rw-p 00000000 00:00 0 
+7e406fc00000-7e406fe00000 rw-p 00000000 00:00 0 
+7e406fe00000-7e4070000000 rw-p 00000000 00:00 0 
+7e4070000000-7e4070021000 rw-p 00000000 00:00 0 
+7e4070021000-7e4074000000 ---p 00000000 00:00 0 
+7e4074020000-7e4074023000 ---p 00000000 00:00 0 
+7e4074023000-7e4074120000 rw-p 00000000 00:00 0 
+7e4074120000-7e407414d000 r--p 00000000 fc:01 20054495                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libawt.so
+7e407414d000-7e40741c3000 r-xp 0002d000 fc:01 20054495                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libawt.so
+7e40741c3000-7e40741cf000 r--p 000a3000 fc:01 20054495                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libawt.so
+7e40741cf000-7e40741d0000 r--p 000af000 fc:01 20054495                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libawt.so
+7e40741d0000-7e40741db000 rw-p 000b0000 fc:01 20054495                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libawt.so
+7e40741db000-7e4074400000 rw-p 00000000 00:00 0 
+7e4074400000-7e4074600000 rw-p 00000000 00:00 0 
+7e4074600000-7e4074603000 ---p 00000000 00:00 0 
+7e4074603000-7e4074700000 rw-p 00000000 00:00 0 
+7e4074700000-7e4074703000 ---p 00000000 00:00 0 
+7e4074703000-7e4074800000 rw-p 00000000 00:00 0 
+7e4074800000-7e4074a00000 rw-p 00000000 00:00 0 
+7e4074a00000-7e4074c00000 rw-p 00000000 00:00 0 
+7e4074c50000-7e4074c53000 ---p 00000000 00:00 0 
+7e4074c53000-7e4074d50000 rw-p 00000000 00:00 0 
+7e4074d50000-7e4074d62000 r--s 0034c000 fc:01 20054992                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/resources.jar
+7e4074da1000-7e4074da2000 r--p 00000000 fc:01 15741583                   /usr/lib/x86_64-linux-gnu/libnss_mdns4_minimal.so.2
+7e4074da2000-7e4074da4000 r-xp 00001000 fc:01 15741583                   /usr/lib/x86_64-linux-gnu/libnss_mdns4_minimal.so.2
+7e4074da4000-7e4074da5000 r--p 00003000 fc:01 15741583                   /usr/lib/x86_64-linux-gnu/libnss_mdns4_minimal.so.2
+7e4074da5000-7e4074da6000 r--p 00003000 fc:01 15741583                   /usr/lib/x86_64-linux-gnu/libnss_mdns4_minimal.so.2
+7e4074da6000-7e4074da7000 rw-p 00004000 fc:01 15741583                   /usr/lib/x86_64-linux-gnu/libnss_mdns4_minimal.so.2
+7e4074db9000-7e4074dbe000 r--s 002fa000 fc:01 20054528                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/charsets.jar
+7e4074dbe000-7e4074dc6000 r--p 00000000 fc:01 20054522                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libsunec.so
+7e4074dc6000-7e4074ddf000 r-xp 00008000 fc:01 20054522                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libsunec.so
+7e4074ddf000-7e4074de9000 r--p 00021000 fc:01 20054522                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libsunec.so
+7e4074de9000-7e4074ded000 r--p 0002a000 fc:01 20054522                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libsunec.so
+7e4074ded000-7e4074dee000 rw-p 0002e000 fc:01 20054522                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libsunec.so
+7e4074dee000-7e4074df0000 r--s 00016000 fc:01 20054962                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/jce.jar
+7e4074df0000-7e4074df3000 r--p 00000000 fc:01 20054496                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libawt_headless.so
+7e4074df3000-7e4074df7000 r-xp 00003000 fc:01 20054496                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libawt_headless.so
+7e4074df7000-7e4074df9000 r--p 00007000 fc:01 20054496                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libawt_headless.so
+7e4074df9000-7e4074dfa000 r--p 00008000 fc:01 20054496                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libawt_headless.so
+7e4074dfa000-7e4074dfb000 rw-p 00009000 fc:01 20054496                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libawt_headless.so
+7e4074dfb000-7e4074dff000 r--p 00000000 fc:01 20054515                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libmanagement.so
+7e4074dff000-7e4074e03000 r-xp 00004000 fc:01 20054515                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libmanagement.so
+7e4074e03000-7e4074e05000 r--p 00008000 fc:01 20054515                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libmanagement.so
+7e4074e05000-7e4074e06000 r--p 00009000 fc:01 20054515                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libmanagement.so
+7e4074e06000-7e4074e07000 rw-p 0000a000 fc:01 20054515                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libmanagement.so
+7e4074e07000-7e4074e18000 r--s 001c5000 fc:01 20054973                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/jsse.jar
+7e4074e18000-7e4074f19000 rw-p 00000000 00:00 0 
+7e4074f19000-7e4074f1c000 ---p 00000000 00:00 0 
+7e4074f1c000-7e407501a000 rw-p 00000000 00:00 0 
+7e407501a000-7e407501d000 ---p 00000000 00:00 0 
+7e407501d000-7e407511b000 rw-p 00000000 00:00 0 
+7e407511b000-7e407511e000 ---p 00000000 00:00 0 
+7e407511e000-7e407521c000 rw-p 00000000 00:00 0 
+7e407521c000-7e407521f000 ---p 00000000 00:00 0 
+7e407521f000-7e407531d000 rw-p 00000000 00:00 0 
+7e407531d000-7e4075320000 ---p 00000000 00:00 0 
+7e4075320000-7e407541e000 rw-p 00000000 00:00 0 
+7e407541e000-7e4075421000 ---p 00000000 00:00 0 
+7e4075421000-7e407551f000 rw-p 00000000 00:00 0 
+7e407551f000-7e4075522000 ---p 00000000 00:00 0 
+7e4075522000-7e4075620000 rw-p 00000000 00:00 0 
+7e4075620000-7e4075623000 ---p 00000000 00:00 0 
+7e4075623000-7e4075721000 rw-p 00000000 00:00 0 
+7e4075721000-7e4075724000 ---p 00000000 00:00 0 
+7e4075724000-7e4075822000 rw-p 00000000 00:00 0 
+7e4075822000-7e4075825000 ---p 00000000 00:00 0 
+7e4075825000-7e4075923000 rw-p 00000000 00:00 0 
+7e4075923000-7e4075926000 ---p 00000000 00:00 0 
+7e4075926000-7e4075a24000 rw-p 00000000 00:00 0 
+7e4075a24000-7e4075a27000 ---p 00000000 00:00 0 
+7e4075a27000-7e4075b25000 rw-p 00000000 00:00 0 
+7e4075b25000-7e4075b28000 ---p 00000000 00:00 0 
+7e4075b28000-7e4075c25000 rw-p 00000000 00:00 0 
+7e4075c25000-7e4075c2c000 r--s 000d3000 fc:01 20054972                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/jfr.jar
+7e4075c2c000-7e4075c2f000 ---p 00000000 00:00 0 
+7e4075c2f000-7e4075d2c000 rw-p 00000000 00:00 0 
+7e4075d2c000-7e4075d2f000 ---p 00000000 00:00 0 
+7e4075d2f000-7e4075e2c000 rw-p 00000000 00:00 0 
+7e4075e2c000-7e4075e2e000 r--p 00000000 fc:01 20054498                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libdt_socket.so
+7e4075e2e000-7e4075e31000 r-xp 00002000 fc:01 20054498                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libdt_socket.so
+7e4075e31000-7e4075e32000 r--p 00005000 fc:01 20054498                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libdt_socket.so
+7e4075e32000-7e4075e33000 r--p 00005000 fc:01 20054498                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libdt_socket.so
+7e4075e33000-7e4075e34000 rw-p 00006000 fc:01 20054498                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libdt_socket.so
+7e4075e34000-7e4075e39000 r--p 00000000 fc:01 20054517                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnet.so
+7e4075e39000-7e4075e4a000 r-xp 00005000 fc:01 20054517                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnet.so
+7e4075e4a000-7e4075e4e000 r--p 00016000 fc:01 20054517                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnet.so
+7e4075e4e000-7e4075e4f000 r--p 00019000 fc:01 20054517                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnet.so
+7e4075e4f000-7e4075e50000 rw-p 0001a000 fc:01 20054517                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnet.so
+7e4075e50000-7e4075e57000 r--p 00000000 fc:01 20054518                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnio.so
+7e4075e57000-7e4075e60000 r-xp 00007000 fc:01 20054518                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnio.so
+7e4075e60000-7e4075e63000 r--p 00010000 fc:01 20054518                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnio.so
+7e4075e63000-7e4075e64000 r--p 00012000 fc:01 20054518                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnio.so
+7e4075e64000-7e4075e65000 rw-p 00013000 fc:01 20054518                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnio.so
+7e4075e65000-7e4075e6c000 r--s 00065000 fc:01 3692353                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/springloaded/1.2.8.RELEASE/b60bac05b0451cdc1863bfec617f39aa0dcaaa43/springloaded-1.2.8.RELEASE.jar
+7e4075e6c000-7e4075e79000 r--s 00109000 fc:01 3691926                    /home/user/.gradle/caches/modules-2/files-2.1/org.mozilla/rhino/1.7R4/e982f2136574b9a423186fbaeaaa98dc3e5a5288/rhino-1.7R4.jar
+7e4075e79000-7e4075eb8000 r--s 0041c000 fc:01 3692048                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.javascript/closure-compiler-unshaded/v20180716/b870c25dab5e90a17b02fb0b0a3641c7963139ea/closure-compiler-unshaded-v20180716.jar
+7e4075eb8000-7e4075ec1000 r--s 0002d000 fc:01 2001447                    /home/user/.gradle/caches/modules-2/files-2.1/xml-apis/xml-apis/1.4.01/3789d9fada2d3d458c4ba2de349d48780f381ee3/xml-apis-1.4.01.jar
+7e4075ec1000-7e4075ec2000 r--s 00001000 fc:01 3802799                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-shared-resources/1.16/75809160dd805a8ce29b655671cd29e47da43efd/batik-shared-resources-1.16.jar
+7e4075ec2000-7e4075ec3000 r--s 00002000 fc:01 3802797                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-i18n/1.16/6e45a40b5e67f89d528bb511d7d938c161dcbc1f/batik-i18n-1.16.jar
+7e4075ec3000-7e4075ec5000 r--s 00001000 fc:01 3802795                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-constants/1.16/924370bb08a8ef1d3983d5ea587a17c7845d9af6/batik-constants-1.16.jar
+7e4075ec5000-7e4075ec9000 r--s 0001c000 fc:01 3802805                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-util/1.16/cc144a6a69fac333e5ed10ac3169768ceff2b840/batik-util-1.16.jar
+7e4075ec9000-7e4075ecb000 r--s 00007000 fc:01 3802791                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-xml/1.16/3055a9f0b0ee5b327c35c62749189b1c4683bc56/batik-xml-1.16.jar
+7e4075ecb000-7e4075ecc000 r--s 00002000 fc:01 3802787                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-ext/1.16/3114e178d00db9053498f23cc46668b93c44dbc5/batik-ext-1.16.jar
+7e4075ecc000-7e4075ee4000 r--s 00115000 fc:01 3692196                    /home/user/.gradle/caches/modules-2/files-2.1/xerces/xercesImpl/2.9.1/7bc7e49ddfe4fb5f193ed37ecc96c12292c8ceb6/xercesImpl-2.9.1.jar
+7e4075ee4000-7e4075f2a000 r--s 002ec000 fc:01 3802821                    /home/user/.gradle/caches/modules-2/files-2.1/org.odftoolkit/odfdom-java/0.8.7/7ddf653d762a5ff2ad7d9c6ea8d01d0a40e2aa2b/odfdom-java-0.8.7.jar
+7e4075f2a000-7e4075f2e000 r--s 0000c000 fc:01 2006224                    /home/user/.gradle/caches/modules-2/files-2.1/javax.validation/validation-api/1.1.0.Final/8613ae82954779d518631e05daa73a6a954817d5/validation-api-1.1.0.Final.jar
+7e4075f2e000-7e4075f34000 r--s 00027000 fc:01 3693807                    /home/user/.gradle/caches/modules-2/files-2.1/opensymphony/sitemesh/2.4/fa84c82cce30a9a632c08dd2277d63993d972cf5/sitemesh-2.4.jar
+7e4075f34000-7e4075f38000 r--s 00028000 fc:01 3693793                    /home/user/.gradle/caches/modules-2/files-2.1/com.thoughtworks.qdox/qdox/1.12/466993f8362511ecc42e6508d3db1880bfcd5c56/qdox-1.12.jar
+7e4075f38000-7e4075f3c000 r--s 00043000 fc:01 3693819                    /home/user/.gradle/caches/modules-2/files-2.1/org.docx4j.org.apache/xalan-serializer/8.0.0/f11e6f8f715770bff4c507efadf9264e50cff3bf/xalan-serializer-8.0.0.jar
+7e4075f3c000-7e4075f40000 r--s 00015000 fc:01 3802733                    /home/user/.gradle/caches/modules-2/files-2.1/com.github.virtuald/curvesapi/1.04/3386abf821719bc89c7685f9eaafaf4a842f0199/curvesapi-1.04.jar
+7e4075f40000-7e4075f42000 r--s 00005000 fc:01 3802735                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.odfdom.converter.core/2.0.4/1cac7d2798416e559fa16075c4c0deb6c980f76a/fr.opensagres.odfdom.converter.core-2.0.4.jar
+7e4075f42000-7e4075f44000 r--s 0000c000 fc:01 3802727                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.itext.extension/2.0.4/6503c914b3a5ead7d119027aa65d375e0ec29006/fr.opensagres.xdocreport.itext.extension-2.0.4.jar
+7e4075f44000-7e4075f48000 r--s 000a4000 fc:01 3802753                    /home/user/.gradle/caches/modules-2/files-2.1/org.plutext/jaxb-xslfo/1.0.1/85441209652b216f61160445b399f5bc97e370c6/jaxb-xslfo-1.0.1.jar
+7e4075f48000-7e4075f4d000 r--s 00026000 fc:01 3693811                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/scaffolding-core/1.1.1/c79e9bd310896f3afbba331170c54fa2ce7f9a5d/scaffolding-core-1.1.1.jar
+7e4075f4d000-7e4075f51000 r--s 00040000 fc:01 3693805                    /home/user/.gradle/caches/modules-2/files-2.1/xalan/serializer/2.7.2/24247f3bb052ee068971393bdb83e04512bb1c3c/serializer-2.7.2.jar
+7e4075f51000-7e4075f53000 r--s 00009000 fc:01 2001463                    /home/user/.gradle/caches/modules-2/files-2.1/jakarta.activation/jakarta.activation-api/1.2.1/562a587face36ec7eff2db7f2fc95425c6602bc1/jakarta.activation-api-1.2.1.jar
+7e4075f53000-7e4075f58000 r--s 00049000 fc:01 2001469                    /home/user/.gradle/caches/modules-2/files-2.1/com.sun.xml.fastinfoset/FastInfoset/1.2.16/4eb6a0adad553bf759ffe86927df6f3b848c8bea/FastInfoset-1.2.16.jar
+7e4075f58000-7e4075f5a000 r--s 00005000 fc:01 2001473                    /home/user/.gradle/caches/modules-2/files-2.1/com.sun.istack/istack-commons-runtime/3.0.8/d6a97364045aa6b99bf2d3c566a3f98599c2d296/istack-commons-runtime-3.0.8.jar
+7e4075f5a000-7e4075f5c000 r--s 00010000 fc:01 2001476                    /home/user/.gradle/caches/modules-2/files-2.1/org.glassfish.jaxb/txw2/2.3.2/ce5be7da2e442c25ec14c766cb60cb802741727b/txw2-2.3.2.jar
+7e4075f5c000-7e4075f60000 r--s 00019000 fc:01 2001480                    /home/user/.gradle/caches/modules-2/files-2.1/jakarta.xml.bind/jakarta.xml.bind-api/2.3.2/8d49996a4338670764d7ca4b85a1c4ccf7fe665d/jakarta.xml.bind-api-2.3.2.jar
+7e4075f60000-7e4075f62000 r--s 00008000 fc:01 2001428                    /home/user/.gradle/caches/modules-2/files-2.1/org.jvnet.staxex/stax-ex/1.8.1/78011e483a21102fb4858f3e8f269a677e50aa23/stax-ex-1.8.1.jar
+7e4075f62000-7e4075f68000 r--s 00178000 fc:01 3693823                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.pdfbox/fontbox/2.0.24/df8ecb3006dfcd52355a5902096e5ec34f06112e/fontbox-2.0.24.jar
+7e4075f68000-7e4075f6b000 r--s 00026000 fc:01 3693783                    /home/user/.gradle/caches/modules-2/files-2.1/org.antlr/antlr-runtime/3.5.2/cd9cd41361c155f3af0f653009dcecb08d8b4afd/antlr-runtime-3.5.2.jar
+7e4075f6b000-7e4075f6d000 r--s 00014000 fc:01 3693779                    /home/user/.gradle/caches/modules-2/files-2.1/net.arnx/wmf2svg/0.9.8/365614a3ee72ec475d9032f906d37b753fbe2bfa/wmf2svg-0.9.8.jar
+7e4075f6d000-7e4075f81000 r--s 001a7000 fc:01 3693815                    /home/user/.gradle/caches/modules-2/files-2.1/org.docx4j.org.apache/xalan-interpretive/8.0.0/f1d0b839f0df50c8b2cf565e0f3ed3bc5154c9ac/xalan-interpretive-8.0.0.jar
+7e4075f81000-7e4075f82000 r--s 00000000 fc:01 3693775                    /home/user/.gradle/caches/modules-2/files-2.1/org.docx4j.org.apache/xalan-metainf/8.0.0/2c539f28c021a6bdf943c4dcafd73281088e48e7/xalan-metainf-8.0.0.jar
+7e4075f82000-7e4075f93000 r--s 000e8000 fc:01 2004204                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.21/4ec95b60d4e86b5c95a0e919cb172a0af98011ef/commons-compress-1.21.jar
+7e4075f93000-7e4075f97000 r--s 00015000 fc:01 3693777                    /home/user/.gradle/caches/modules-2/files-2.1/net.engio/mbassador/1.3.2/4ebb2c5f853bf8a5f87147b186a9758d2e2ec0af/mbassador-1.3.2.jar
+7e4075f97000-7e4075f9c000 r--s 00040000 fc:01 3693771                    /home/user/.gradle/caches/modules-2/files-2.1/org.plutext/jaxb-svg11/1.0.2/3c0cd54d5691f5b5f8c60ed0c06353ff1db424e1/jaxb-svg11-1.0.2.jar
+7e4075f9c000-7e4075f9e000 r--s 00002000 fc:01 3693765                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.tomcat/tomcat-annotations-api/8.5.88/c7e30adfd7334d7e80692a97bb35bbbf20bfe74e/tomcat-annotations-api-8.5.88.jar
+7e4075f9e000-7e4075fa2000 r--s 001c7000 fc:01 3038279                    /home/user/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna/5.13.0/1200e7ebeedbe0d10062093f32925a912020e747/jna-5.13.0.jar
+7e4075fa2000-7e4075fa6000 r--s 0004c000 fc:01 3693797                    /home/user/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-core/2.9.10/66b715dec9dd8b0f39f3296e67e05913bf422d0c/jackson-core-2.9.10.jar
+7e4075fa6000-7e4075fa9000 r--s 0000e000 fc:01 3693795                    /home/user/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.9.10/53ab2f0f92e87ea4874c8c6997335c211d81e636/jackson-annotations-2.9.10.jar
+7e4075fa9000-7e4075fbc000 r--s 00137000 fc:01 3693789                    /home/user/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-databind/2.9.10.8/9c1489f31d79994d53966dc8bbc387466b2e47ef/jackson-databind-2.9.10.8.jar
+7e4075fbc000-7e4075fd3000 r--s 000fe000 fc:01 3693799                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-core/4.3.30.RELEASE/b255bb7389e582d24574f75bc0c880ffb8103dfa/spring-core-4.3.30.RELEASE.jar
+7e4075fd3000-7e4075fd8000 r--s 0003f000 fc:01 3693769                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-expression/4.3.30.RELEASE/6ce0709c6899dde41a7213ccccfe2535e34c80fe/spring-expression-4.3.30.RELEASE.jar
+7e4075fd8000-7e4075fe6000 r--s 000ad000 fc:01 3693785                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-beans/4.3.30.RELEASE/fd6d361c817081ef9d2101e912b2cd9825c9f02a/spring-beans-4.3.30.RELEASE.jar
+7e4075fe6000-7e4075fef000 r--s 00054000 fc:01 3693767                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-aop/4.3.30.RELEASE/b2a6f86ea659114df66cc5d5763667c96336efd/spring-aop-4.3.30.RELEASE.jar
+7e4075fef000-7e4076009000 r--s 000fe000 fc:01 3693763                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-context/4.3.30.RELEASE/6a66a573322d555fb97ce44419f032d266f94cc4/spring-context-4.3.30.RELEASE.jar
+7e4076009000-7e407601b000 r--s 000b9000 fc:01 3693791                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-web/4.3.30.RELEASE/9b7860a324f4b2f2bc31bcdd99c7ee51fe32e0c8/spring-web-4.3.30.RELEASE.jar
+7e407601b000-7e407601f000 r--s 0002a000 fc:01 3693755                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-context-support/4.3.30.RELEASE/4c7c506cc5ea5b95c4938695873fcb3e951222b/spring-context-support-4.3.30.RELEASE.jar
+7e407601f000-7e4076031000 r--s 000d0000 fc:01 3693813                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-webmvc/4.3.30.RELEASE/6bbc129acbda0a7e511438899adfe8544598a6bb/spring-webmvc-4.3.30.RELEASE.jar
+7e4076031000-7e4076041000 r--s 00097000 fc:01 3693761                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework.boot/spring-boot/1.5.22.RELEASE/61678d6778e3ee6e25a150cd9acc2592cc12de4d/spring-boot-1.5.22.RELEASE.jar
+7e4076041000-7e4076061000 r--s 000e7000 fc:01 3693821                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework.boot/spring-boot-autoconfigure/1.5.22.RELEASE/c33894ae17e8c58baad6b89cc573cbecdb14e06d/spring-boot-autoconfigure-1.5.22.RELEASE.jar
+7e4076061000-7e4076067000 r--s 0003c000 fc:01 3802717                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-jexl/2.1.1/6ecc181debade00230aa1e17666c4ea0371beaaa/commons-jexl-2.1.1.jar
+7e4076067000-7e407606f000 r--s 00068000 fc:01 3802719                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-jexl3/3.2/405cd82b0ab78cfe062346d2b33957d6160f7222/commons-jexl3-3.2.jar
+7e407606f000-7e4076072000 r--s 00008000 fc:01 3802705                    /home/user/.gradle/caches/modules-2/files-2.1/org.jadira.usertype/usertype.spi/2.0.1/7c9f9461233d87b26edba79b19cde49ae1e87e1/usertype.spi-2.0.1.jar
+7e4076072000-7e4076075000 r--s 00017000 fc:01 3802697                    /home/user/.gradle/caches/modules-2/files-2.1/org.ocpsoft.prettytime/prettytime/4.0.0.Final/72bec9d6b648dd4e0b51d15c5008070205613559/prettytime-4.0.0.Final.jar
+7e4076075000-7e4076076000 r--s 00003000 fc:01 3802699                    /home/user/.gradle/caches/modules-2/files-2.1/com.virtualdogbert/GroovyConfigWriter/1.1/47abfab2506275e9c6b6e943035dd5f076725571/GroovyConfigWriter-1.1.jar
+7e4076076000-7e40760b0000 r--s 0023c000 fc:01 3802767                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlbeans/xmlbeans/3.1.0/6dac1f897dfb3e3f17fc79b18a3353b2e51c464e/xmlbeans-3.1.0.jar
+7e40760b0000-7e407616b000 r--s 004ec000 fc:01 3802823                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.poi/poi-ooxml-schemas/3.17/890114bfa82f5b6380ea0e9b0bf49b0af797b414/poi-ooxml-schemas-3.17.jar
+7e407616b000-7e407616c000 r--s 00004000 fc:01 3802695                    /home/user/.gradle/caches/modules-2/files-2.1/net.sf.opencsv/opencsv/2.3/c23708cdb9e80a144db433e23344a788a1fd6599/opencsv-2.3.jar
+7e407616c000-7e4076170000 r--s 00019000 fc:01 3692158                    /home/user/.gradle/caches/modules-2/files-2.1/com.googlecode.concurrentlinkedhashmap/concurrentlinkedhashmap-lru/1.4.2/2eaf3d3c9746d526ff7e5b93931d482c3887e6ac/concurrentlinkedhashmap-lru-1.4.2.jar
+7e4076170000-7e4076171000 r--s 0000e000 fc:01 3692156                    /home/user/.gradle/caches/modules-2/files-2.1/org.codehaus.jsr166-mirror/jsr166y/1.7.0/8547fcb1c29b4f8c745c3f49a536aca58fc30f54/jsr166y-1.7.0.jar
+7e4076171000-7e4076177000 r--s 00037000 fc:01 3692164                    /home/user/.gradle/caches/modules-2/files-2.1/org.multiverse/multiverse-core/0.7.0/db77d55199bc5672f05f5d725b70dd10033251ed/multiverse-core-0.7.0.jar
+7e4076177000-7e407617f000 r--s 00049000 fc:01 2004206                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/httpcore/4.4.16/51cf043c87253c9f58b539c9f7e44c8894223850/httpcore-4.4.16.jar
+7e407617f000-7e4076182000 r--s 0001d000 fc:01 3802703                    /home/user/.gradle/caches/modules-2/files-2.1/p6spy/p6spy/3.9.1/a393fe91de298097b0242a9f380267e2bb1e1003/p6spy-3.9.1.jar
+7e4076182000-7e407618d000 r--s 000ad000 fc:01 3802731                    /home/user/.gradle/caches/modules-2/files-2.1/io.sentry/sentry/6.34.0/eb4771466aa5ec553e5151e69a37bc8a3f2974ce/sentry-6.34.0.jar
+7e407618d000-7e407618f000 r--s 0000e000 fc:01 3802687                    /home/user/.gradle/caches/modules-2/files-2.1/oro/oro/2.0.8/5592374f834645c4ae250f4c9fbb314c9369d698/oro-2.0.8.jar
+7e407618f000-7e40761ab000 r--s 00159000 fc:01 3802713                    /home/user/.gradle/caches/modules-2/files-2.1/org.freemarker/freemarker/2.3.28/7200064467a935052f99d114c2c05c3d189bc6d6/freemarker-2.3.28.jar
+7e40761ab000-7e40761ad000 r--s 0001a000 fc:01 3802689                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.odfdom.converter.pdf/2.0.4/fffd1a071caa9c59e97863b440dcdaf0e5aa574c/fr.opensagres.odfdom.converter.pdf-2.0.4.jar
+7e40761ad000-7e40761b0000 r--s 00015000 fc:01 3802677                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.core/2.0.4/9ac5b3d5c12f3aa660b79d6a411e8bbf39bdab37/fr.opensagres.xdocreport.core-2.0.4.jar
+7e40761b0000-7e40761b2000 r--s 0000c000 fc:01 3802675                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.odfdom.converter.xhtml/2.0.4/914b38489f564e81ceb5f284ca376ef656de4c5f/fr.opensagres.odfdom.converter.xhtml-2.0.4.jar
+7e40761b2000-7e40761bc000 r--s 00086000 fc:01 3691990                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-lang3/3.12.0/c6842c86792ff03b9f1d1fe2aab8dc23aa6c6f0e/commons-lang3-3.12.0.jar
+7e40761bc000-7e40761cc000 r--s 00079000 fc:01 3693781                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework.boot/spring-boot-actuator/1.5.22.RELEASE/d2ccf7b49ffcc91d8d95906662a8a60a5501abd3/spring-boot-actuator-1.5.22.RELEASE.jar
+7e40761cc000-7e40761d1000 r--s 0004b000 fc:01 2007253                    /home/user/.gradle/caches/modules-2/files-2.1/org.dom4j/dom4j/2.1.4/35c16721b88cf17b8279fcb134c0abb161cc0e9b/dom4j-2.1.4.jar
+7e40761d1000-7e40761d3000 r--s 0000e000 fc:01 3693743                    /home/user/.gradle/caches/modules-2/files-2.1/com.fasterxml/classmate/1.3.4/3d5f48f10bbe4eb7bd862f10c0583be2e0053c6/classmate-1.3.4.jar
+7e40761d3000-7e40761d6000 r--s 0002b000 fc:01 3692038                    /home/user/.gradle/caches/modules-2/files-2.1/org.jboss/jandex/2.0.3.Final/bfc4d6257dbff7a33a357f0de116be6ff951d849/jandex-2.0.3.Final.jar
+7e40761d6000-7e40761d7000 r--s 00006000 fc:01 3693747                    /home/user/.gradle/caches/modules-2/files-2.1/org.jboss.spec.javax.transaction/jboss-transaction-api_1.2_spec/1.0.1.Final/4441f144a2a1f46ed48fcc6b476a4b6295e6d524/jboss-transaction-api_1.2_spec-1.0.1.Final.jar
+7e40761d7000-7e40761dc000 r--s 00068000 fc:01 3692028                    /home/user/.gradle/caches/modules-2/files-2.1/antlr/antlr/2.7.7/83cd2cd674a217ade95a4bb83a8a14f351f48bd0/antlr-2.7.7.jar
+7e40761dc000-7e40761df000 r--s 00022000 fc:01 3038277                    /home/user/.gradle/caches/modules-2/files-2.1/org.antlr/stringtemplate/3.2.1/59ec8083721eae215c6f3caee944c410d2be34de/stringtemplate-3.2.1.jar
+7e40761df000-7e40761e9000 r--s 000aa000 fc:01 3692058                    /home/user/.gradle/caches/modules-2/files-2.1/org.javassist/javassist/3.21.0-GA/598244f595db5c5fb713731eddbb1c91a58d959b/javassist-3.21.0-GA.jar
+7e40761e9000-7e40761ee000 r--s 00017000 fc:01 3692034                    /home/user/.gradle/caches/modules-2/files-2.1/org.hibernate.javax.persistence/hibernate-jpa-2.1-api/1.0.0.Final/5e731d961297e5a07290bfaf3db1fbc8bbbf405a/hibernate-jpa-2.1-api-1.0.0.Final.jar
+7e40761ee000-7e40761f0000 r--s 0000f000 fc:01 3693737                    /home/user/.gradle/caches/modules-2/files-2.1/org.jboss.logging/jboss-logging/3.3.2.Final/3789d00e859632e6c6206adc0c71625559e6e3b0/jboss-logging-3.3.2.Final.jar
+7e40761f0000-7e4076201000 r--s 000a1000 fc:01 3693759                    /home/user/.gradle/caches/modules-2/files-2.1/org.hibernate/hibernate-validator/5.3.6.Final/4c730be8bf55a8e9a61e79a2f2c079abf48b718/hibernate-validator-5.3.6.Final.jar
+7e4076201000-7e4076204000 r--s 00010000 fc:01 3692020                    /home/user/.gradle/caches/modules-2/files-2.1/org.hibernate.common/hibernate-commons-annotations/5.0.1.Final/71e1cff3fcb20d3b3af4f3363c3ddb24d33c6879/hibernate-commons-annotations-5.0.1.Final.jar
+7e4076204000-7e4076206000 r--s 00020000 fc:01 3693753                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/fields/2.2.8/bfb21b4e1c05db9f105159d12bcac0389b1ac464/fields-2.2.8.jar
+7e4076206000-7e4076208000 r--s 0000f000 fc:01 3691914                    /home/user/.gradle/caches/modules-2/files-2.1/org.liquibase.ext/liquibase-hibernate5/3.10.1/53e8f0e531fdacbc7120ba479a25e6e4e73660d7/liquibase-hibernate5-3.10.1.jar
+7e4076208000-7e407620a000 r--s 0000a000 fc:01 3693735                    /home/user/.gradle/caches/modules-2/files-2.1/eu.bitwalker/UserAgentUtils/1.21/4fa48acc47c6e347c69f8bca0426106fbd5ebd3/UserAgentUtils-1.21.jar
+7e407620a000-7e4076212000 r--s 0003a000 fc:01 3693749                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-tx/4.3.30.RELEASE/d8ba2d96a3767ec1ec4ae732ab833eaf4c16f92/spring-tx-4.3.30.RELEASE.jar
+7e4076212000-7e407621c000 r--s 00060000 fc:01 3693751                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-jdbc/4.3.30.RELEASE/e64cae71ea1e368bb6713fb89e96d0c38705c47/spring-jdbc-4.3.30.RELEASE.jar
+7e407621c000-7e407626a000 r--s 00431000 fc:01 3692062                    /home/user/.gradle/caches/modules-2/files-2.1/org.codehaus.groovy/groovy/2.4.21/abbb8d83268f3243a57d9f7768e159373a4e378/groovy-2.4.21.jar
+7e407626a000-7e407626d000 r--s 0001d000 fc:01 3691850                    /home/user/.gradle/caches/modules-2/files-2.1/org.codehaus.groovy/groovy-json/2.4.21/61abb64489ee82a42db4452fc12a2e993c7bb87f/groovy-json-2.4.21.jar
+7e407626d000-7e4076271000 r--s 00031000 fc:01 3691874                    /home/user/.gradle/caches/modules-2/files-2.1/org.codehaus.groovy/groovy-xml/2.4.21/e5b7ccd5888889f8c1a383b9de731f6ca4a0563/groovy-xml-2.4.21.jar
+7e4076271000-7e4076274000 r--s 00016000 fc:01 3691856                    /home/user/.gradle/caches/modules-2/files-2.1/org.codehaus.groovy/groovy-templates/2.4.21/410f537ce36f2bf9a9d8fd027129013b9e3b18/groovy-templates-2.4.21.jar
+7e4076274000-7e4076289000 r--s 000e3000 fc:01 2001527                    /home/user/.gradle/caches/modules-2/files-2.1/org.glassfish.jaxb/jaxb-runtime/2.3.2/5528bc882ea499a09d720b42af11785c4fc6be2a/jaxb-runtime-2.3.2.jar
+7e4076289000-7e407629a000 r--s 00188000 fc:01 3693801                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.protobuf/protobuf-java/3.21.11/c94f1937debcacbbeff48208bc2f7279088cbcdc/protobuf-java-3.21.11.jar
+7e407629a000-7e40762a3000 r--s 0006b000 fc:01 3693725                    /home/user/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.12.0/e5e3eb2ff05b494287f51476bc715161412c525f/commons-io-2.12.0.jar
+7e40762a3000-7e40762af000 r--s 0009a000 fc:01 3693715                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/xmlgraphics-commons/2.8/e6dfa711ec6ffa90b2b32433a9c5a8fd8e457204/xmlgraphics-commons-2.8.jar
+7e40762af000-7e40762b6000 r--s 0004a000 fc:01 3802673                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-css/1.16/9151bffd3799b8f55fb27b81f06156183ffeb307/batik-css-1.16.jar
+7e40762b6000-7e40762ba000 r--s 00029000 fc:01 3802683                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-dom/1.16/2d0d63c9177d5c25b52061464457478e9f74363a/batik-dom-1.16.jar
+7e40762ba000-7e40762c1000 r--s 00061000 fc:01 3802667                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-awt-util/1.16/2f884535c65e892cfe14c7cdc660274528ec15f0/batik-awt-util-1.16.jar
+7e40762c1000-7e40762c6000 r--s 00033000 fc:01 3802663                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-svggen/1.16/714b527914c8295bc1f479b60b0d257357c1318c/batik-svggen-1.16.jar
+7e40762c6000-7e40762c8000 r--s 00011000 fc:01 3802661                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-parser/1.16/8217bd068a48dc79c207c95821fe5c0d3d4c8b62/batik-parser-1.16.jar
+7e40762c8000-7e40762cc000 r--s 00035000 fc:01 3802681                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-svg-dom/1.16/d16a96149c33cde0eb5ed688308abf067e73e5a4/batik-svg-dom-1.16.jar
+7e40762cc000-7e40762cf000 r--s 0002c000 fc:01 3802723                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-gvt/1.16/aeee5beb6f1eaa4304bf7e9d4c185b126b743d8c/batik-gvt-1.16.jar
+7e40762cf000-7e40762db000 r--s 0006b000 fc:01 3802701                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-anim/1.16/aa73e4fff38898d9a4f85e662bd2d40fd71dbc0d/batik-anim-1.16.jar
+7e40762db000-7e40762dd000 r--s 00005000 fc:01 3802669                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-script/1.16/ba120da776d0ecb18c2280c6d9f503484dc1c12c/batik-script-1.16.jar
+7e40762dd000-7e40762e9000 r--s 000a1000 fc:01 3802685                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-bridge/1.16/d5384b5f1eba4050a2ebe129a9ab686b97d667ac/batik-bridge-1.16.jar
+7e40762e9000-7e40762ec000 r--s 0001d000 fc:01 3802693                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-transcoder/1.16/ddcb38dfddffa775bbda3340e44eddff9ef95451/batik-transcoder-1.16.jar
+7e40762ec000-7e40762ee000 r--s 00010000 fc:01 3802651                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/batik-extension/1.16/51265207bac1789dde4a53969474c1739080f6be/batik-extension-1.16.jar
+7e40762ee000-7e40762f0000 r--s 00005000 fc:01 3693699                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/fop-util/2.7/b54573232c8d0210488b31cd310e5b03d76bcc89/fop-util-2.7.jar
+7e40762f0000-7e40762f1000 r--s 0000a000 fc:01 3693695                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/fop-events/2.7/8fd9658db27d2e253f3eecd04801928ec48077fa/fop-events-2.7.jar
+7e40762f1000-7e4076335000 r--s 003f0000 fc:01 3802817                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/fop-core/2.7/7526ec1b2fa2cea22d64b20f76dd5932f6962bc9/fop-core-2.7.jar
+7e4076335000-7e407637a000 r--s 003f9000 fc:01 3802815                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.xmlgraphics/fop/2.7/8e818f7eb129e6fc2afbffcca072a2fbb3cb8483/fop-2.7.jar
+7e407637a000-7e4076385000 r--s 0008f000 fc:01 3693739                    /home/user/.gradle/caches/modules-2/files-2.1/com.github.jai-imageio/jai-imageio-core/1.4.0/fb6d79b929556362a241b2f65a04e538062f0077/jai-imageio-core-1.4.0.jar
+7e4076385000-7e4076388000 r--s 00013000 fc:01 3693693                    /home/user/.gradle/caches/modules-2/files-2.1/com.beust/jcommander/1.82/a7c5fef184d238065de38f81bbc6ee50cca2e21/jcommander-1.82.jar
+7e4076388000-7e4076391000 r--s 0008b000 fc:01 3693711                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.zxing/core/3.5.1/ae1e1776b7db3bb791a5c5473680bc49f188de41/core-3.5.1.jar
+7e4076391000-7e4076393000 r--s 00001000 fc:01 2004214                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.j2objc/j2objc-annotations/2.8/c85270e307e7b822f1086b93689124b89768e273/j2objc-annotations-2.8.jar
+7e4076393000-7e4076395000 r--s 00003000 fc:01 3693689                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.19.1/94c9e3872d81c44fdd7bbe76f96430df763a02af/error_prone_annotations-2.19.1.jar
+7e4076395000-7e40763a0000 r--s 00028000 fc:01 3440794                    /home/user/.gradle/caches/modules-2/files-2.1/org.checkerframework/checker-qual/3.12.0/d5692f0526415fcc6de94bb5bfbd3afd9dd3b3e5/checker-qual-3.12.0.jar
+7e40763a0000-7e40763a2000 r--s 00003000 fc:01 2001510                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.code.findbugs/jsr305/3.0.2/25ea2e8b0c338a877313bd4672d3fe056ea78f0d/jsr305-3.0.2.jar
+7e40763a2000-7e40763a3000 r--s 00000000 fc:01 2001496                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/b421526c5f297295adef1c886e5246c39d4ac629/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar
+7e40763a3000-7e40763a5000 r--s 00000000 fc:01 2001502                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.1/1dcf1de382a0bf95a3d8b0849546c88bac1292c9/failureaccess-1.0.1.jar
+7e40763a5000-7e40763a9000 r--s 0003a000 fc:01 3693701                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.tomcat.embed/tomcat-embed-el/8.5.88/5fed8742cf5956e0815140018b52aa81990a70ae/tomcat-embed-el-8.5.88.jar
+7e40763a9000-7e40763d5000 r--s 00309000 fc:01 3693809                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.tomcat.embed/tomcat-embed-core/8.5.88/8f0c3b4032421f6ece4640bed4ffe5d590b09e0a/tomcat-embed-core-8.5.88.jar
+7e40763d5000-7e40763db000 r--s 0003e000 fc:01 3693697                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.tomcat.embed/tomcat-embed-websocket/8.5.88/7049967418ba827b4df47b96b9302f4b9c7819d8/tomcat-embed-websocket-8.5.88.jar
+7e40763db000-7e40763e9000 r--s 00086000 fc:01 3693707                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-test/4.3.30.RELEASE/3574112104f4af30a3741c0edfbd2729969f460b/spring-test-4.3.30.RELEASE.jar
+7e40763e9000-7e40763ec000 r--s 00016000 fc:01 3802725                    /home/user/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.datatype/jackson-datatype-jsr310/2.9.10/bf7ea35ca4fafa385701580163ef983622e0bfb1/jackson-datatype-jsr310-2.9.10.jar
+7e40763ec000-7e40763ef000 r--s 00039000 fc:01 3802643                    /home/user/.gradle/caches/modules-2/files-2.1/com.github.albfernandez/juniversalchardet/2.4.0/2c4171a0accd36c11c5097ac1fe804dbbbfcd158/juniversalchardet-2.4.0.jar
+7e40763ef000-7e4076402000 r--s 0011f000 fc:01 3802649                    /home/user/.gradle/caches/modules-2/files-2.1/org.xhtmlrenderer/flying-saucer-core/9.1.22/6c8b42abe1fc5dcd35f1b259c20f129a6514d328/flying-saucer-core-9.1.22.jar
+7e4076402000-7e407640c000 r--s 0006b000 fc:01 3693729                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework/spring-orm/4.3.30.RELEASE/274f0c80f775616f0c0a069afa240b83fac5d220/spring-orm-4.3.30.RELEASE.jar
+7e407640c000-7e407640e000 r--s 00009000 fc:01 3691904                    /home/user/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/1.7.36/6c62681a2f655b49963a5983b8b0950a6120ae14/slf4j-api-1.7.36.jar
+7e407640e000-7e4076410000 r--s 0000b000 fc:01 3802619                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-events/3.3.2/a4c70fc8c391d8060d715ea68bfe4ff87761fd02/grails-events-3.3.2.jar
+7e4076410000-7e4076440000 r--s 001f9000 fc:01 3693787                    /home/user/.gradle/caches/modules-2/files-2.1/org.docx4j/docx4j-openxml-objects/8.3.8/837aef4b2f0b515ff092d12be25d39cc469549b6/docx4j-openxml-objects-8.3.8.jar
+7e4076440000-7e407644b000 r--s 00086000 fc:01 3693733                    /home/user/.gradle/caches/modules-2/files-2.1/org.docx4j/docx4j-openxml-objects-sml/8.3.8/38ee0fb05d1770fd4c515a3e95fdc3aa9a74a479/docx4j-openxml-objects-sml-8.3.8.jar
+7e407644b000-7e4076455000 r--s 0004f000 fc:01 3693745                    /home/user/.gradle/caches/modules-2/files-2.1/org.docx4j/docx4j-openxml-objects-pml/8.3.8/e7b9655d9e05c0f74eca4456c068012ed9f43939/docx4j-openxml-objects-pml-8.3.8.jar
+7e4076455000-7e4076530000 r--s 007c4000 fc:01 3693827                    /home/user/.gradle/caches/modules-2/files-2.1/net.sf.ehcache/ehcache/2.10.5/74c1ec0a88bf20a14edb1b30a92b4c33cc6ea6b0/ehcache-2.10.5.jar
+7e4076530000-7e4076534000 r--s 000a9000 fc:01 3691894                    /home/user/.gradle/caches/modules-2/files-2.1/com.bertramlabs.plugins/asset-pipeline-core/3.2.3/e33849ab6c2e84c99f9f824b95b0e8cbaa9d6c07/asset-pipeline-core-3.2.3.jar
+7e4076534000-7e4076536000 r--s 0001f000 fc:01 3693721                    /home/user/.gradle/caches/modules-2/files-2.1/com.bertramlabs.plugins/asset-pipeline-grails/3.2.3/31fac77ed7d4d69fe1b58da6875c86a2e94d7257/asset-pipeline-grails-3.2.3.jar
+7e4076536000-7e4076539000 r--s 0000e000 fc:01 3802605                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-async/3.3.2/a559e36b754e744bad4b38efd28fd0b280155f64/grails-async-3.3.2.jar
+7e4076539000-7e4076541000 r--s 0007a000 fc:01 2006045                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.velocity/velocity-engine-core/2.3/e2133b723d0e42be74880d34de6bf6538ea7f915/velocity-engine-core-2.3.jar
+7e4076541000-7e4076566000 r--s 00179000 fc:01 3693773                    /home/user/.gradle/caches/modules-2/files-2.1/org.ehcache/ehcache/3.2.3/b6a978396e6447159ee8700f78dff1ac1342803/ehcache-3.2.3.jar
+7e4076566000-7e4076568000 r--s 00004000 fc:01 3693723                    /home/user/.gradle/caches/modules-2/files-2.1/org.slf4j/log4j-over-slf4j/1.7.36/2a753acda077203a4794f106871bb237501c9a53/log4j-over-slf4j-1.7.36.jar
+7e4076568000-7e407656a000 r--s 00000000 fc:01 3693719                    /home/user/.gradle/caches/modules-2/files-2.1/org.slf4j/jul-to-slf4j/1.7.36/ed46d81cef9c412a88caef405b58f93a678ff2ca/jul-to-slf4j-1.7.36.jar
+7e407656a000-7e407656c000 r--s 00003000 fc:01 3693713                    /home/user/.gradle/caches/modules-2/files-2.1/org.slf4j/jcl-over-slf4j/1.7.36/d877e195a05aca4a2f1ad2ff14bfec1393af4b5e/jcl-over-slf4j-1.7.36.jar
+7e407656c000-7e407656e000 r--s 00010000 fc:01 3693709                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-databinding/3.3.16/726d8969a1a52d69ab701ea272716d76deeaa745/grails-databinding-3.3.16.jar
+7e407656e000-7e407657c000 r--s 00081000 fc:01 3691888                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-datastore-core/6.1.12.RELEASE/aab041e518dfb7113b2ef8de67381ed689f364cb/grails-datastore-core-6.1.12.RELEASE.jar
+7e407657c000-7e407657d000 r--s 00002000 fc:01 3691860                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-datastore-web/6.1.12.RELEASE/c800b23462056238218566835572ad389cc78702/grails-datastore-web-6.1.12.RELEASE.jar
+7e407657d000-7e4076580000 r--s 0000c000 fc:01 3802629                    /home/user/.gradle/caches/modules-2/files-2.1/org.jadira.usertype/usertype.jodatime/2.0.1/e0ce17596f8c12f4454ef92b11dbe252e58d9aed/usertype.jodatime-2.0.1.jar
+7e4076580000-7e4076582000 r--s 00011000 fc:01 3802637                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/csv/1.0.1/e6b23a231f7e91e736d28b919264d9b123ffdf95/csv-1.0.1.jar
+7e4076582000-7e4076587000 r--s 00115000 fc:01 3802635                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/grails-console/2.1.1/2cc8dcfe189dab7086fbd9cea3a32f4b374e81e2/grails-console-2.1.1.jar
+7e4076587000-7e407658a000 r--s 00012000 fc:01 3693731                    /home/user/.gradle/caches/modules-2/files-2.1/org.codehaus.groovy/groovy-sql/2.4.21/f370eefd9cde29a1bc222c16894b1d0af9275bb6/groovy-sql-2.4.21.jar
+7e407658a000-7e40765a6000 r--s 00136000 fc:01 3692194                    /home/user/.gradle/caches/modules-2/files-2.1/org.codehaus.gpars/gpars/1.2.1/c3ea0fbcd67a163bd5e3a3efdaa3428262d0d437/gpars-1.2.1.jar
+7e40765a6000-7e40765a9000 r--s 00010000 fc:01 3802633                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/cache/4.0.3/fda422187c5ca4c69856bb238146e11529cddd87/cache-4.0.3.jar
+7e40765a9000-7e40765af000 r--s 00048000 fc:01 3802597                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-api/2.19.0/ea1b37f38c327596b216542bc636cfdc0b8036fa/log4j-api-2.19.0.jar
+7e40765af000-7e40765ca000 r--s 00122000 fc:01 3802641                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-core/2.7/a3f2b4e64c61a7fc1ed8f1e5ba371933404ed98a/log4j-core-2.7.jar
+7e40765ca000-7e4076601000 rw-p 00000000 00:00 0 
+7e4076601000-7e40767c0000 r--s 00ab6000 fc:01 3802825                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.poi/poi-ooxml-full/5.2.0/355bf83b623dc243f556341f950b3d8e9010a4ff/poi-ooxml-full-5.2.0.jar
+7e40767c0000-7e40767c7000 r--s 00034000 fc:01 3802589                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.poi.xwpf.converter.core/2.0.4/e5698abfe7e48b5eef228bca553733ca946c9/fr.opensagres.poi.xwpf.converter.core-2.0.4.jar
+7e40767c7000-7e40767c9000 r--s 0000c000 fc:01 3802615                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.poi.xwpf.converter.xhtml/2.0.4/4accf67ea96f55f90df192ac16c9c6fa4b0077e1/fr.opensagres.poi.xwpf.converter.xhtml-2.0.4.jar
+7e40767c9000-7e40767cb000 r--s 0000e000 fc:01 3802587                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.poi.xwpf.converter.pdf/2.0.4/dba414c5d042ed381b516054fc3fdcb1a8a9e345/fr.opensagres.poi.xwpf.converter.pdf-2.0.4.jar
+7e40767cb000-7e40767cc000 r--s 00004000 fc:01 3802575                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-to-slf4j/2.19.0/30f4812e43172ecca5041da2cb6b965cc4777c19/log4j-to-slf4j-2.19.0.jar
+7e40767cc000-7e40767ce000 r--s 0000c000 fc:01 3802577                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-csv/1.10.0/8669bee353424c3223c93723291b5c3753260c1c/commons-csv-1.10.0.jar
+7e40767ce000-7e40767d4000 r--s 00069000 fc:01 3802607                    /home/user/.gradle/caches/modules-2/files-2.1/org.mariadb.jdbc/mariadb-java-client/1.5.9/75d4d6e4cdb9a551a102e92a14c640768174e214/mariadb-java-client-1.5.9.jar
+7e40767d4000-7e40767e5000 r--s 0008b000 fc:01 3802573                    /home/user/.gradle/caches/modules-2/files-2.1/joda-time/joda-time/2.12.5/698ce67b5e58becfb4ef2cf0393422775e59dff4/joda-time-2.12.5.jar
+7e40767e5000-7e40767eb000 r--s 00039000 fc:01 3802591                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/joda-time/2.1.0/15540aca415c444b32161963173d0e42362a179d/joda-time-2.1.0.jar
+7e40767eb000-7e40767ed000 r--s 00003000 fc:01 3802583                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/grails-pretty-time/4.0.0/7b1bb97ad00d9beabf11a53d12a32b4fa4dcec8d/grails-pretty-time-4.0.0.jar
+7e40767ed000-7e40767f0000 r--s 00012000 fc:01 3802585                    /home/user/.gradle/caches/modules-2/files-2.1/io.sentry/sentry-spring/6.34.0/15e587faafc15d64506046796655beb02d14fd47/sentry-spring-6.34.0.jar
+7e40767f0000-7e40767f1000 r--s 00001000 fc:01 3802571                    /home/user/.gradle/caches/modules-2/files-2.1/io.sentry/sentry-jdbc/6.34.0/8d90f709a8b4e34c036bccf011c12f1af4663351/sentry-jdbc-6.34.0.jar
+7e40767f1000-7e40767f2000 r--s 00001000 fc:01 3802581                    /home/user/.gradle/caches/modules-2/files-2.1/io.sentry/sentry-servlet/6.34.0/654280c905b02183820c6b4ab96f906da322f299/sentry-servlet-6.34.0.jar
+7e40767f2000-7e40767f3000 r--s 00001000 fc:01 3802559                    /home/user/.gradle/caches/modules-2/files-2.1/io.sentry/sentry-logback/6.34.0/132cce4999107afb1df5740c3b2d0987f8aaefdf/sentry-logback-6.34.0.jar
+7e40767f3000-7e40767f5000 r--s 00008000 fc:01 3802557                    /home/user/.gradle/caches/modules-2/files-2.1/fr.w3blog/zebra-zpl/0.0.4/d6a121951f3e17c787e64201d776386d79a7bacf/zebra-zpl-0.0.4.jar
+7e40767f5000-7e40767f6000 r--s 00004000 fc:01 3802551                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.converter/2.0.4/ff0d04b45afa103de143145a3f50b3f53cb4bd74/fr.opensagres.xdocreport.converter-2.0.4.jar
+7e40767f6000-7e40767f7000 r--s 00002000 fc:01 3802553                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.converter.odt.odfdom/2.0.4/94247e56e58221b51ff5d5675c5a45b0373e7ca7/fr.opensagres.xdocreport.converter.odt.odfdom-2.0.4.jar
+7e40767f7000-7e40767f9000 r--s 00002000 fc:01 3802565                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.converter.docx.xwpf/2.0.4/a60f7946bc91a647368c29b7c30de0cd234d4e53/fr.opensagres.xdocreport.converter.docx.xwpf-2.0.4.jar
+7e40767f9000-7e40767fc000 r--s 0000b000 fc:01 3802555                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.template/2.0.4/765bc28558397b5e1b4dd8e57f10ea8b24822980/fr.opensagres.xdocreport.template-2.0.4.jar
+7e40767fc000-7e40767fe000 r--s 00007000 fc:01 3802545                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.template.velocity/2.0.4/b43b33f04dcbcd3dba7d111c95f5924a138c1b8d/fr.opensagres.xdocreport.template.velocity-2.0.4.jar
+7e40767fe000-7e4076800000 r--s 00005000 fc:01 3802547                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.template.freemarker/2.0.4/18ecf909339b9ba4b50cbacbf27258e0a6d975e4/fr.opensagres.xdocreport.template.freemarker-2.0.4.jar
+7e4076800000-7e4076805000 r--s 0002e000 fc:01 3802543                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.document/2.0.4/76f4dc0cb0c9667a74579836937f165d0bed197/fr.opensagres.xdocreport.document-2.0.4.jar
+7e4076805000-7e4076807000 r--s 00009000 fc:01 3802549                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.document.odt/2.0.4/7ec9176ee1e8e2cbc9fa015e310511452061b57a/fr.opensagres.xdocreport.document.odt-2.0.4.jar
+7e4076807000-7e407680b000 r--s 00016000 fc:01 3802541                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.document.docx/2.0.4/9d89dc3fe857585169e2d7e983d4e6f148aff8ab/fr.opensagres.xdocreport.document.docx-2.0.4.jar
+7e407680b000-7e4076810000 r--s 0003c000 fc:01 9882214                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-text/1.15.0/9899093aa40f0199d6c39b131b8f087cdb37e399/commons-text-1.15.0.jar
+7e4076810000-7e407681d000 r--s 00083000 fc:01 2007153                    /home/user/.gradle/caches/modules-2/files-2.1/commons-collections/commons-collections/3.2.2/8ad72fe39fa8c91eaaf12aadb21e0c3661fe26d5/commons-collections-3.2.2.jar
+7e407681d000-7e4076821000 r--s 0002b000 fc:01 2007270                    /home/user/.gradle/caches/modules-2/files-2.1/commons-validator/commons-validator/1.7/76069c915de3787f3ddd8726a56f47a95bfcbb0e/commons-validator-1.7.jar
+7e4076821000-7e4076824000 r--s 00016000 fc:01 3691880                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-datastore-gorm-validation/6.1.12.RELEASE/e99416c8571dc248267928dc53014f8651ef4be9/grails-datastore-gorm-validation-6.1.12.RELEASE.jar
+7e4076824000-7e4076834000 r--s 000d1000 fc:01 3691896                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-datastore-gorm/6.1.12.RELEASE/4064e8d1dbfc4abba2c8f7d6ef7677362fb0934e/grails-datastore-gorm-6.1.12.RELEASE.jar
+7e4076834000-7e4076835000 r--s 00007000 fc:01 3802535                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-events-transform/3.3.2/645c93ccb03ea27a23d6ac25265b01e5a63b9525/grails-events-transform-3.3.2.jar
+7e4076835000-7e4076837000 r--s 00003000 fc:01 3802563                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-events-compat/3.3.2/ef55131439fb84dc71c7f372e7c9aaadd283a11b/grails-events-compat-3.3.2.jar
+7e4076837000-7e407683e000 r--s 00060000 fc:01 3691918                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-datastore-gorm-hibernate-core/6.1.12.RELEASE/9c66c19712203e777553b70241068adcd82897ac/grails-datastore-gorm-hibernate-core-6.1.12.RELEASE.jar
+7e407683e000-7e407684e000 r--s 000a8000 fc:01 2006213                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-collections4/4.4/62ebe7544cb7164d87e0637a2a6a2bdc981395e8/commons-collections4-4.4.jar
+7e407684e000-7e4076857000 r--s 0009d000 fc:01 3802567                    /home/user/.gradle/caches/modules-2/files-2.1/com.sun.mail/jakarta.mail/1.6.7/319df0e9d536c1a01acdfe49b6e82b97d2393073/jakarta.mail-1.6.7.jar
+7e4076857000-7e4076865000 r--s 003ff000 fc:01 3802531                    /home/user/.gradle/caches/modules-2/files-2.1/com.github.librepdf/openpdf/1.3.11/6ee9d38957d5d6a03943b1a5e397e5fcd008d49e/openpdf-1.3.11.jar
+7e4076865000-7e4076868000 r--s 00023000 fc:01 3802579                    /home/user/.gradle/caches/modules-2/files-2.1/org.xhtmlrenderer/flying-saucer-pdf-openpdf/9.1.22/a5ad7dd2c6ec6aa13e6bbf4d7fc54fc8c9909820/flying-saucer-pdf-openpdf-9.1.22.jar
+7e4076868000-7e4076872000 r--s 00064000 fc:01 3693817                    /home/user/.gradle/caches/modules-2/files-2.1/ch.qos.logback/logback-core/1.2.12/1d8e51a698b138065d73baefb4f94531faa323cb/logback-core-1.2.12.jar
+7e4076872000-7e4076878000 r--s 00033000 fc:01 3693727                    /home/user/.gradle/caches/modules-2/files-2.1/ch.qos.logback/logback-classic/1.2.12/d4dee19148dccb177a0736eb2027bd195341da78/logback-classic-1.2.12.jar
+7e4076878000-7e4076879000 r--s 00000000 fc:01 3693703                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework.boot/spring-boot-starter-logging/1.5.22.RELEASE/d7290632809c26860509d852462d734533e88dcc/spring-boot-starter-logging-1.5.22.RELEASE.jar
+7e4076879000-7e4076880000 r--s 0004a000 fc:01 3691964                    /home/user/.gradle/caches/modules-2/files-2.1/org.yaml/snakeyaml/1.33/2cd0a87ff7df953f810c344bdf2fe3340b954c69/snakeyaml-1.33.jar
+7e4076880000-7e4076884000 r--s 0003a000 fc:01 3691862                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-bootstrap/3.3.16/f63826132d3db174db2cb2c5d74a6117af11bf56/grails-bootstrap-3.3.16.jar
+7e4076884000-7e4076885000 r--s 00009000 fc:01 3693687                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-spring/3.3.16/79346b45d9ad93ee975bf6d49d66343c12fcd694/grails-spring-3.3.16.jar
+7e4076885000-7e4076892000 r--s 000b2000 fc:01 3693717                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-core/3.3.16/b7851a769079ac06de3eb98dddf6bd71bd08def9/grails-core-3.3.16.jar
+7e4076892000-7e4076896000 r--s 00029000 fc:01 3693683                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-encoder/3.3.16/619125e6333fa75d3164976f5de69db82ee8e6b9/grails-encoder-3.3.16.jar
+7e4076896000-7e4076899000 r--s 00015000 fc:01 3693705                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-taglib/3.3.2/75056cd2647d469cb2bc36dd7dbb7e708fe8583/grails-taglib-3.3.2.jar
+7e4076899000-7e407689c000 r--s 00026000 fc:01 3693691                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-gsp/3.3.2/1f3e225268cd887ce7fc895d2e9e1f8864ad92a5/grails-gsp-3.3.2.jar
+7e407689c000-7e407689f000 r--s 00016000 fc:01 3693685                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-validation/3.3.16/60a38d02a7ff716a0ce486e3c4860e6f44a070d9/grails-validation-3.3.16.jar
+7e407689f000-7e40768a0000 r--s 00001000 fc:01 3802539                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/events/3.3.2/c43aed0886464bc62b8ef2c4963ea1bedeb19e6/events-3.3.2.jar
+7e40768a0000-7e40768a3000 r--s 00012000 fc:01 3691872                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-datastore-gorm-support/6.1.12.RELEASE/ce853a725ff8358616f5ba3379e9e130a56e4833/grails-datastore-gorm-support-6.1.12.RELEASE.jar
+7e40768a3000-7e40768a5000 r--s 00006000 fc:01 3693669                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-domain-class/3.3.16/df80b45717009dde30d781d5fa9bd44b06b9a7c2/grails-plugin-domain-class-3.3.16.jar
+7e40768a5000-7e40768a9000 r--s 00029000 fc:01 3693681                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-common/3.3.16/4c7367eeac5bd8971c6cb8ed9dcac99644e6e463/grails-web-common-3.3.16.jar
+7e40768a9000-7e40768ab000 r--s 00007000 fc:01 3693671                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-taglib/3.3.2/ac756b51210375b92014a4a206a0443e93474491/grails-web-taglib-3.3.2.jar
+7e40768ab000-7e40768ad000 r--s 0000b000 fc:01 3693677                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-sitemesh/3.3.2/303fa6b72bf19b466948b9f6e04e7f99b0d273cc/grails-web-sitemesh-3.3.2.jar
+7e40768ad000-7e40768af000 r--s 00011000 fc:01 3693675                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-gsp/3.3.2/6eae32a15af290d9b694b2bdd4812f12fbe664ef/grails-web-gsp-3.3.2.jar
+7e40768af000-7e40768b3000 r--s 0002a000 fc:01 3693679                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-url-mappings/3.3.16/3e08264255f51d0e9e30d029c3ab6387ae4d559a/grails-web-url-mappings-3.3.16.jar
+7e40768b3000-7e40768b6000 r--s 00014000 fc:01 3693667                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-databinding/3.3.16/2c0aded100d8de60415f1d6b16cb0edebdbfefaf/grails-web-databinding-3.3.16.jar
+7e40768b6000-7e40768b9000 r--s 00021000 fc:01 3693655                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/views-core/1.2.10/c24c7ee0707a50f5deaf112d072641e35f7ffa4f/views-core-1.2.10.jar
+7e40768b9000-7e40768ec000 r--s 002da000 fc:01 3692086                    /home/user/.gradle/caches/modules-2/files-2.1/org.liquibase/liquibase-core/3.10.1/e5677d9ff2f95d86c2df131ea6c9ea46e967c0a7/liquibase-core-3.10.1.jar
+7e40768ec000-7e40768ef000 ---p 00000000 00:00 0 
+7e40768ef000-7e40769ec000 rw-p 00000000 00:00 0 
+7e40769ec000-7e40769ef000 ---p 00000000 00:00 0 
+7e40769ef000-7e4076aec000 rw-p 00000000 00:00 0 
+7e4076aec000-7e4076aef000 ---p 00000000 00:00 0 
+7e4076aef000-7e4076ced000 rw-p 00000000 00:00 0 
+7e4076ced000-7e4078021000 rw-p 00000000 00:00 0 
+7e4078021000-7e407c000000 ---p 00000000 00:00 0 
+7e407c000000-7e407c001000 r--s 00004000 fc:01 3693657                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-validation/3.3.16/f4b5d921e208b7487854d6e4a9665b6d57d86810/grails-plugin-validation-3.3.16.jar
+7e407c001000-7e407c002000 r--s 00005000 fc:01 3693653                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-mvc/3.3.16/b4030c2bef23adc8f88e01973d20fc70b9da3a34/grails-web-mvc-3.3.16.jar
+7e407c002000-7e407c004000 r--s 0001f000 fc:01 3693673                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-jsp/3.3.2/8dc6e9733613ba951264550dc3961f0e5444fc68/grails-web-jsp-3.3.2.jar
+7e407c004000-7e407c006000 r--s 0000b000 fc:01 3693651                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-gsp-taglib/3.3.2/b13b1d8cfd9a9357657d6be9f5b43c16dd6e3865/grails-web-gsp-taglib-3.3.2.jar
+7e407c006000-7e407c008000 r--s 00005000 fc:01 3693659                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-datasource/3.3.16/1f47df1bed97632f2892eb7fc3c432c1becbd8da/grails-plugin-datasource-3.3.16.jar
+7e407c008000-7e407c009000 r--s 00000000 fc:01 3802521                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-logging/3.3.16/4dd8c83e9b8753487319458eeb88f87d4d3caab8/grails-logging-3.3.16.jar
+7e407c009000-7e407c00a000 r--s 00000000 fc:01 3693637                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework.boot/spring-boot-starter/1.5.22.RELEASE/93d48628e816e2ee95071f1fc18e55cf003636d/spring-boot-starter-1.5.22.RELEASE.jar
+7e407c00a000-7e407c00b000 r--s 00005000 fc:01 3802515                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/external-config/1.4.0/f00dcb766d5c4e560aaaae00abc3b150c2ca8939/external-config-1.4.0.jar
+7e407c00b000-7e407c00c000 r--s 00000000 fc:01 3693645                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework.boot/spring-boot-starter-actuator/1.5.22.RELEASE/df4c4b96ca1a724c19ca811aeedd0502757d04e1/spring-boot-starter-actuator-1.5.22.RELEASE.jar
+7e407c00c000-7e407c017000 r--s 0009f000 fc:01 3693661                    /home/user/.gradle/caches/modules-2/files-2.1/org.quartz-scheduler/quartz/2.3.2/18a6d6b5a40b77bd060b34cb9f2acadc4bae7c8a/quartz-2.3.2.jar
+7e407c017000-7e407c095000 r--s 005f2000 fc:01 3693825                    /home/user/.gradle/caches/modules-2/files-2.1/org.hibernate/hibernate-core/5.2.18.Final/c1861a015d47f55ffc6cb120216d17af177e0b90/hibernate-core-5.2.18.Final.jar
+7e407c095000-7e407c099000 r--s 00039000 fc:01 3691878                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-datastore-gorm-hibernate5/6.1.12.RELEASE/e168e1e8775f98da6a29c9808e7e761f540bf235/grails-datastore-gorm-hibernate5-6.1.12.RELEASE.jar
+7e407c099000-7e407c09c000 r--s 00020000 fc:01 3693625                    /home/user/.gradle/caches/modules-2/files-2.1/org.hibernate/hibernate-ehcache/5.2.18.Final/62db0447a2d510a5ba51d5223986d6681be7811d/hibernate-ehcache-5.2.18.Final.jar
+7e407c09c000-7e407c0a1000 r--s 00041000 fc:01 3693663                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/views-json/1.2.10/81ccbe80252eabc0d5eedde1d8d90a52ae30180d/views-json-1.2.10.jar
+7e407c0a1000-7e407c0a3000 r--s 00004000 fc:01 3693641                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/views-json-templates/1.2.10/55ad9859f4ba97537b0287b95eacadcd1ef116a5/views-json-templates-1.2.10.jar
+7e407c0a3000-7e407c0a5000 r--s 00006000 fc:01 3693633                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/scaffolding/3.4.1/3794a2154aa473fd2281e1e36de398815a63e740/scaffolding-3.4.1.jar
+7e407c0a5000-7e407c0a7000 r--s 00015000 fc:01 3693627                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/rendering/2.0.3/512cd30c4b374bfdd08f3819de33ca735c46b4e6/rendering-2.0.3.jar
+7e407c0a7000-7e407c0ab000 r--s 0002b000 fc:01 3693643                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/quartz-monitor/1.3/3441e591e6f39282d6eb3964d63d4b678ce0d9cb/quartz-monitor-1.3.jar
+7e407c0ab000-7e407c0ad000 r--s 00017000 fc:01 3693631                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/quartz/2.0.13/9e0009792644c894ad8070d42dd53670018f98a6/quartz-2.0.13.jar
+7e407c0ad000-7e407c0ae000 r--s 00006000 fc:01 3691866                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/hibernate5/6.1.12/3a6cab2f373067ea3112d8a1489fb8d139669389/hibernate5-6.1.12.jar
+7e407c0ae000-7e407c0b3000 r--s 0005e000 fc:01 3691882                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/database-migration/3.1.0/532d0f7b70949ca8016f953b561d304099c75987/database-migration-3.1.0.jar
+7e407c0b3000-7e407c0b4000 r--s 00004000 fc:01 3693635                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/cache-ehcache/3.0.0/d779cfdf91ffe139b6501f6fe09de7256b889c72/cache-ehcache-3.0.0.jar
+7e407c0b4000-7e407c0b8000 r--s 00022000 fc:01 3693639                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/browser-detection/3.4.0/ce52b8542249d623c4bc0f13a7b3e1b79b44f136/browser-detection-3.4.0.jar
+7e407c0b8000-7e407c0ba000 r--s 00012000 fc:01 3693649                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/ajax-tags/1.0.0/244768825b7a388347bb3ae9c4d2b3a34bc02631/ajax-tags-1.0.0.jar
+7e407c0ba000-7e407c0bb000 r--s 00001000 fc:01 3693615                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-boot/3.3.16/c9f03fa37bdd669d309ff0ede25e1cefcc3260e1/grails-web-boot-3.3.16.jar
+7e407c0bb000-7e407c0bd000 r--s 00003000 fc:01 3693621                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-services/3.3.16/cc072e2328351245aabc20406d01ec41659572ae/grails-plugin-services-3.3.16.jar
+7e407c0bd000-7e407c0f1000 r--s 00332000 fc:01 3693757                    /home/user/.gradle/caches/modules-2/files-2.1/org.docx4j/docx4j-core/8.3.8/c1cbdd716347e33ccc7dccbeb8f41f9f3912f9f9/docx4j-core-8.3.8.jar
+7e407c0f1000-7e407d000000 rw-p 00000000 00:00 0 
+7e407d000000-7e4085e60000 rwxp 00000000 00:00 0 
+7e4085e60000-7e408c000000 ---p 00000000 00:00 0 
+7e408c000000-7e408fffe000 rw-p 00000000 00:00 0 
+7e408fffe000-7e4090000000 ---p 00000000 00:00 0 
+7e4090000000-7e409001a000 r--s 0022e000 fc:01 3693665                    /home/user/.gradle/caches/modules-2/files-2.1/mysql/mysql-connector-java/8.0.22/ec8bfce16c8bd18d6cb598b1147aa145be1408f/mysql-connector-java-8.0.22.jar
+7e409001a000-7e409001f000 r--s 00041000 fc:01 2006121                    /home/user/.gradle/caches/modules-2/files-2.1/commons-lang/commons-lang/2.6/ce1edb914c94ebc388f086c6827e8bdeec71ac2/commons-lang-2.6.jar
+7e409001f000-7e4090023000 r--s 0001e000 fc:01 3693629                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/converters/3.3.1/afc1ea5fa7d7d52e83017856fa5a651d38145048/converters-3.3.1.jar
+7e4090023000-7e4090026000 r--s 00010000 fc:01 3693599                    /home/user/.gradle/caches/modules-2/files-2.1/commons-fileupload/commons-fileupload/1.5/ad4ad2ab2961b4e1891472bd1a33fabefb0385f3/commons-fileupload-1.5.jar
+7e4090026000-7e409082e000 rw-p 00000000 00:00 0 
+7e409082e000-7e4090a00000 r--s 03cdd000 fc:01 20054993                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/rt.jar
+7e4090a00000-7e4091a00000 rw-p 00000000 00:00 0 
+7e4091a00000-7e4091a02000 r--s 0000c000 fc:01 3693619                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-email/1.5/e8e677c6362eba14ff3c476ba63ccb83132dbd52/commons-email-1.5.jar
+7e4091a02000-7e4091a03000 r--s 00000000 fc:01 3693601                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web-fileupload/3.3.16/41ebf83a410f41ebf05855ae9974d9ebb54bfe88/grails-web-fileupload-3.3.16.jar
+7e4091a03000-7e4091a04000 r--s 00005000 fc:01 3693605                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-web/3.3.16/238affbf6bfc833ebacd9dee2d4cbe1529fdbda5/grails-web-3.3.16.jar
+7e4091a04000-7e4091a05000 r--s 00003000 fc:01 3693609                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-i18n/3.3.16/a30532320c0f018a28461b9f1fbf7b91deeee2ec/grails-plugin-i18n-3.3.16.jar
+7e4091a05000-7e4091a07000 r--s 00009000 fc:01 3693611                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-mimetypes/3.3.16/ad75768abb756058ab264e0f5fb47ede60ec3772/grails-plugin-mimetypes-3.3.16.jar
+7e4091a07000-7e4091a0a000 r--s 00019000 fc:01 3693623                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-controllers/3.3.16/44bb2a0c78df7e61716fb0e8bfec7fd48a9cf03d/grails-plugin-controllers-3.3.16.jar
+7e4091a0a000-7e4091a0c000 r--s 00004000 fc:01 3693803                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-url-mappings/3.3.16/32b285f8d7b32ade4ec29925f14d8dd7761d6b8b/grails-plugin-url-mappings-3.3.16.jar
+7e4091a0c000-7e4091a0f000 r--s 0000c000 fc:01 3802523                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/async/3.3.2/849be6dcabfba176078915404451c4b4479c6d49/async-3.3.2.jar
+7e4091a0f000-7e4091a10000 r--s 00008000 fc:01 3693595                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-interceptors/3.3.16/6009a72c7766170c4a7ec2e72be5284baabab6bc/grails-plugin-interceptors-3.3.16.jar
+7e4091a10000-7e4091a14000 r--s 00031000 fc:01 3693617                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-rest/3.3.16/cc708dc60969ef9bbd04e11317124d6f88257b5/grails-plugin-rest-3.3.16.jar
+7e4091a14000-7e4091a15000 r--s 00004000 fc:01 3693597                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-databinding/3.3.16/e8f5f64e12b0c6bfe1179fa3ae1ba63c4c4dc6cf/grails-plugin-databinding-3.3.16.jar
+7e4091a15000-7e4091a1c000 r--s 00050000 fc:01 2005207                    /home/user/.gradle/caches/modules-2/files-2.1/commons-codec/commons-codec/1.15/49d94806b6e3dc933dacbd8acb0fdbab8ebd1e5d/commons-codec-1.15.jar
+7e4091a1c000-7e4091a1d000 r--s 00005000 fc:01 3693591                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-codecs/3.3.16/23cfb80e810344615b13c4f71312a4efdc83e12b/grails-codecs-3.3.16.jar
+7e4091a1d000-7e4091a1e000 r--s 00004000 fc:01 3693593                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails/grails-plugin-codecs/3.3.16/178d4a5bfd10893b82e82b9a176d007089422783/grails-plugin-codecs-3.3.16.jar
+7e4091a1e000-7e4091a23000 r--s 0004b000 fc:01 3693647                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/gsp/3.3.2/f1e032675f2233c0b18f4de8e74d830197d11ac5/gsp-3.3.2.jar
+7e4091a23000-7e4091a25000 r--s 00018000 fc:01 3802507                    /home/user/.gradle/caches/modules-2/files-2.1/org.docx4j/docx4j-export-fo/8.3.8/17663abbfb97d53d524e36d799a764df2e365792/docx4j-export-fo-8.3.8.jar
+7e4091a25000-7e4091a27000 r--s 00001000 fc:01 3802501                    /home/user/.gradle/caches/modules-2/files-2.1/fr.opensagres.xdocreport/fr.opensagres.xdocreport.converter.docx.docx4j/2.0.4/71658dcfbc7a4d473765c25d561e090b1fd58f9a/fr.opensagres.xdocreport.converter.docx.docx4j-2.0.4.jar
+7e4091a27000-7e4091a28000 r--s 00001000 fc:01 3693603                    /home/user/.gradle/caches/modules-2/files-2.1/org.docx4j/docx4j-JAXB-ReferenceImpl/8.3.8/3598a540f5d49f99487b4fa726406cd57a46dc0d/docx4j-JAXB-ReferenceImpl-8.3.8.jar
+7e4091a28000-7e4091a54000 r--s 00268000 fc:01 3802631                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.poi/poi/3.17/ae92292a2043888b40d418da97dc0b669fde326/poi-3.17.jar
+7e4091a54000-7e4091a67000 r--s 00157000 fc:01 3802569                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.poi/poi-ooxml/3.17/7d8c44407178b73246462842bf1e206e99c8e0a/poi-ooxml-3.17.jar
+7e4091a67000-7e4091a69000 r--s 00005000 fc:01 3802503                    /home/user/.gradle/caches/modules-2/files-2.1/org.jxls/jxls-poi/1.0.14/6e244e892e46d24b292e50dad838413ccd121419/jxls-poi-1.0.14.jar
+7e4091a69000-7e4091a6b000 r--s 00015000 fc:01 3802537                    /home/user/.gradle/caches/modules-2/files-2.1/org.grails.plugins/excel-import/3.0.2/8b76c0dd37745f3317620e02430cf2176e10eb27/excel-import-3.0.2.jar
+7e4091a6b000-7e4091a78000 r--s 000b3000 fc:01 2004205                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/httpclient/4.5.14/1194890e6f56ec29177673f2f12d0b8e627dec98/httpclient-4.5.14.jar
+7e4091a78000-7e4091a79000 r--s 00007000 fc:01 3802499                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.httpcomponents/fluent-hc/4.5.14/81a16abc0d5acb5016d5b46d4b197b53c3d6eb93/fluent-hc-4.5.14.jar
+7e4091a79000-7e4091a7e000 r--s 00038000 fc:01 3692012                    /home/user/.gradle/caches/modules-2/files-2.1/commons-beanutils/commons-beanutils/1.9.4/d52b9abcd97f38c81342bb7e7ae1eee9b73cba51/commons-beanutils-1.9.4.jar
+7e4091a7e000-7e4091a82000 r--s 00024000 fc:01 3802509                    /home/user/.gradle/caches/modules-2/files-2.1/org.jxls/jxls/2.12.0/5c4211916a89f51bb2afca832957915df6105530/jxls-2.12.0.jar
+7e4091a82000-7e4091a85000 r--s 0000b000 fc:01 3693607                    /home/user/.gradle/caches/modules-2/files-2.1/com.newrelic.agent.java/newrelic-api/8.2.0/1d37d813ee79b3e94716bb184dab1abf566ce4d1/newrelic-api-8.2.0.jar
+7e4091a85000-7e4091a87000 r--s 00008000 fc:01 3693589                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.zxing/javase/3.5.1/b420132bc0afc653f7b17a92fcf2a00b67154b33/javase-3.5.1.jar
+7e4091a87000-7e4091abb000 r--s 002b2000 fc:01 2004200                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/32.0.1-jre/6e5d51a72d142f2d40a57dfb897188b36a95b489/guava-32.0.1-jre.jar
+7e4091abb000-7e4091ac2000 r--s 0003f000 fc:01 2004185                    /home/user/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.10.1/b3add478d4382b78ea20b1671390a858002feb6c/gson-2.10.1.jar
+7e4091ac2000-7e4091add000 r--s 001d6000 fc:01 20054929                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/nashorn.jar
+7e4091add000-7e40926e9000 rw-p 00000000 00:00 0 
+7e40926e9000-7e4092c3f000 rw-p 00000000 00:00 0 
+7e4092c3f000-7e4093194000 rw-p 00000000 00:00 0 
+7e4093194000-7e409343f000 rw-p 00000000 00:00 0 
+7e409343f000-7e409367a000 rw-p 00000000 00:00 0 
+7e409367a000-7e4093800000 ---p 00000000 00:00 0 
+7e4093800000-7e4093d76000 r--p 00000000 fc:01 15732628                   /usr/lib/locale/locale-archive
+7e4093d76000-7e4093d78000 r--s 00006000 fc:01 3803869                    /home/user/.gradle/caches/modules-2/files-2.1/io.methvin/directory-watcher/0.5.1/cb910249d0de7831b31b682835f2b5cce8b5575a/directory-watcher-0.5.1.jar
+7e4093d78000-7e4093d7b000 r--s 00022000 fc:01 3693613                    /home/user/.gradle/caches/modules-2/files-2.1/org.apache.tomcat/tomcat-jdbc/8.5.88/d90aac674aa4523d6668d8da05f5bf7f0fdbee35/tomcat-jdbc-8.5.88.jar
+7e4093d7b000-7e4093d85000 r--s 00117000 fc:01 20054928                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/localedata.jar
+7e4093d85000-7e4093d88000 r--s 0000f000 fc:01 20054926                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/icedtea-sound.jar
+7e4093d88000-7e4093d8a000 r--s 00001000 fc:01 20054917                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/dnsns.jar
+7e4093d8a000-7e4093e00000 rw-p 00000000 00:00 0 
+7e4093e00000-7e4093ea2000 r--p 00000000 fc:01 15741743                   /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.34
+7e4093ea2000-7e4093fef000 r-xp 000a2000 fc:01 15741743                   /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.34
+7e4093fef000-7e4094077000 r--p 001ef000 fc:01 15741743                   /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.34
+7e4094077000-7e4094086000 r--p 00276000 fc:01 15741743                   /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.34
+7e4094086000-7e4094089000 rw-p 00285000 fc:01 15741743                   /usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.34
+7e4094089000-7e409408d000 rw-p 00000000 00:00 0 
+7e409408d000-7e409408f000 r--s 00010000 fc:01 20054933                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/zipfs.jar
+7e409408f000-7e40940ab000 r--s 00394000 fc:01 20054916                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/cldrdata.jar
+7e40940ab000-7e40940b1000 r--s 0003e000 fc:01 20054931                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/sunjce_provider.jar
+7e40940b1000-7e40940ff000 rw-p 00000000 00:00 0 
+7e40940ff000-7e4094200000 rw-p 00000000 00:00 0 
+7e4094200000-7e40943f7000 r--p 00000000 fc:01 20054527                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so
+7e40943f7000-7e4094db1000 r-xp 001f7000 fc:01 20054527                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so
+7e4094db1000-7e4094f5e000 r--p 00bb1000 fc:01 20054527                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so
+7e4094f5e000-7e4094ff4000 r--p 00d5e000 fc:01 20054527                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so
+7e4094ff4000-7e409501d000 rw-p 00df4000 fc:01 20054527                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/server/libjvm.so
+7e409501d000-7e4095050000 rw-p 00000000 00:00 0 
+7e4095050000-7e4095051000 r--s 00000000 fc:01 3693587                    /home/user/.gradle/caches/modules-2/files-2.1/org.springframework.boot/spring-boot-starter-tomcat/1.5.22.RELEASE/5e6d7149a1e0542ab80eb1a6f995ade323d893b0/spring-boot-starter-tomcat-1.5.22.RELEASE.jar
+7e4095051000-7e4095054000 r--s 00042000 fc:01 20054932                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/sunpkcs11.jar
+7e4095054000-7e40950ff000 rw-p 00000000 00:00 0 
+7e40950ff000-7e4095100000 rw-p 00000000 00:00 0 
+7e4095100000-7e4095103000 ---p 00000000 00:00 0 
+7e4095103000-7e4095200000 rw-p 00000000 00:00 0 
+7e4095200000-7e4095228000 r--p 00000000 fc:01 15730628                   /usr/lib/x86_64-linux-gnu/libc.so.6
+7e4095228000-7e40953c1000 r-xp 00028000 fc:01 15730628                   /usr/lib/x86_64-linux-gnu/libc.so.6
+7e40953c1000-7e4095430000 r--p 001c1000 fc:01 15730628                   /usr/lib/x86_64-linux-gnu/libc.so.6
+7e4095430000-7e4095434000 r--p 0022f000 fc:01 15730628                   /usr/lib/x86_64-linux-gnu/libc.so.6
+7e4095434000-7e4095436000 rw-p 00233000 fc:01 15730628                   /usr/lib/x86_64-linux-gnu/libc.so.6
+7e4095436000-7e4095443000 rw-p 00000000 00:00 0 
+7e4095443000-7e4095445000 r--s 0000c000 fc:01 15859729                   /usr/share/java/java-atk-wrapper.jar
+7e4095445000-7e4095446000 r--s 0000a000 fc:01 20054927                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/jaccess.jar
+7e4095446000-7e4095449000 r--p 00000000 fc:01 20054525                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libzip.so
+7e4095449000-7e409544e000 r-xp 00003000 fc:01 20054525                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libzip.so
+7e409544e000-7e4095450000 r--p 00008000 fc:01 20054525                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libzip.so
+7e4095450000-7e4095451000 r--p 00009000 fc:01 20054525                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libzip.so
+7e4095451000-7e4095452000 rw-p 0000a000 fc:01 20054525                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libzip.so
+7e4095452000-7e409545a000 rw-s 00000000 00:30 223                        /tmp/hsperfdata_user/12563
+7e409545a000-7e409545b000 r--p 00000000 fc:01 20054519                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnpt.so
+7e409545b000-7e409545d000 r-xp 00001000 fc:01 20054519                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnpt.so
+7e409545d000-7e409545e000 r--p 00003000 fc:01 20054519                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnpt.so
+7e409545e000-7e409545f000 r--p 00003000 fc:01 20054519                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnpt.so
+7e409545f000-7e4095460000 rw-p 00004000 fc:01 20054519                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libnpt.so
+7e4095460000-7e4095462000 r--p 00000000 fc:01 20054511                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjdwp.so
+7e4095462000-7e409548f000 r-xp 00002000 fc:01 20054511                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjdwp.so
+7e409548f000-7e409549c000 r--p 0002f000 fc:01 20054511                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjdwp.so
+7e409549c000-7e409549d000 r--p 0003b000 fc:01 20054511                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjdwp.so
+7e409549d000-7e409549e000 rw-p 0003c000 fc:01 20054511                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjdwp.so
+7e409549e000-7e40954ab000 r--p 00000000 fc:01 20054506                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjava.so
+7e40954ab000-7e40954c4000 r-xp 0000d000 fc:01 20054506                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjava.so
+7e40954c4000-7e40954cb000 r--p 00026000 fc:01 20054506                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjava.so
+7e40954cb000-7e40954cc000 r--p 0002c000 fc:01 20054506                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjava.so
+7e40954cc000-7e40954ce000 rw-p 0002d000 fc:01 20054506                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libjava.so
+7e40954ce000-7e40954d3000 r--p 00000000 fc:01 20054524                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libverify.so
+7e40954d3000-7e40954dc000 r-xp 00005000 fc:01 20054524                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libverify.so
+7e40954dc000-7e40954de000 r--p 0000e000 fc:01 20054524                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libverify.so
+7e40954de000-7e40954e0000 r--p 0000f000 fc:01 20054524                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libverify.so
+7e40954e0000-7e40954e1000 rw-p 00011000 fc:01 20054524                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libverify.so
+7e40954e1000-7e40954e2000 r--p 00000000 fc:01 15730642                   /usr/lib/x86_64-linux-gnu/librt.so.1
+7e40954e2000-7e40954e3000 r-xp 00001000 fc:01 15730642                   /usr/lib/x86_64-linux-gnu/librt.so.1
+7e40954e3000-7e40954e4000 r--p 00002000 fc:01 15730642                   /usr/lib/x86_64-linux-gnu/librt.so.1
+7e40954e4000-7e40954e5000 r--p 00002000 fc:01 15730642                   /usr/lib/x86_64-linux-gnu/librt.so.1
+7e40954e5000-7e40954e6000 rw-p 00003000 fc:01 15730642                   /usr/lib/x86_64-linux-gnu/librt.so.1
+7e40954e6000-7e40954ea000 r--p 00000000 fc:01 15741326                   /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+7e40954ea000-7e409550d000 r-xp 00004000 fc:01 15741326                   /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+7e409550d000-7e4095511000 r--p 00027000 fc:01 15741326                   /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+7e4095511000-7e4095512000 r--p 0002a000 fc:01 15741326                   /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+7e4095512000-7e4095513000 rw-p 0002b000 fc:01 15741326                   /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+7e4095513000-7e4095524000 r--p 00000000 fc:01 15730631                   /usr/lib/x86_64-linux-gnu/libm.so.6
+7e4095524000-7e40955af000 r-xp 00011000 fc:01 15730631                   /usr/lib/x86_64-linux-gnu/libm.so.6
+7e40955af000-7e409561e000 r--p 0009c000 fc:01 15730631                   /usr/lib/x86_64-linux-gnu/libm.so.6
+7e409561e000-7e409561f000 r--p 0010a000 fc:01 15730631                   /usr/lib/x86_64-linux-gnu/libm.so.6
+7e409561f000-7e4095620000 rw-p 0010b000 fc:01 15730631                   /usr/lib/x86_64-linux-gnu/libm.so.6
+7e4095620000-7e4095622000 rw-p 00000000 00:00 0 
+7e4095622000-7e4095625000 r--p 00000000 fc:01 20054492                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/jli/libjli.so
+7e4095625000-7e409562e000 r-xp 00003000 fc:01 20054492                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/jli/libjli.so
+7e409562e000-7e4095631000 r--p 0000c000 fc:01 20054492                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/jli/libjli.so
+7e4095631000-7e4095632000 r--p 0000e000 fc:01 20054492                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/jli/libjli.so
+7e4095632000-7e4095633000 rw-p 0000f000 fc:01 20054492                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/jli/libjli.so
+7e4095633000-7e4095636000 r--p 00000000 fc:01 15741881                   /usr/lib/x86_64-linux-gnu/libz.so.1.3.1
+7e4095636000-7e4095649000 r-xp 00003000 fc:01 15741881                   /usr/lib/x86_64-linux-gnu/libz.so.1.3.1
+7e4095649000-7e4095651000 r--p 00016000 fc:01 15741881                   /usr/lib/x86_64-linux-gnu/libz.so.1.3.1
+7e4095651000-7e4095652000 r--p 0001d000 fc:01 15741881                   /usr/lib/x86_64-linux-gnu/libz.so.1.3.1
+7e4095652000-7e4095653000 rw-p 0001e000 fc:01 15741881                   /usr/lib/x86_64-linux-gnu/libz.so.1.3.1
+7e4095653000-7e4095655000 r--s 00008000 fc:01 20054930                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext/sunec.jar
+7e4095655000-7e4095657000 r--p 00000000 fc:01 20054501                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libinstrument.so
+7e4095657000-7e409565e000 r-xp 00002000 fc:01 20054501                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libinstrument.so
+7e409565e000-7e4095661000 r--p 00009000 fc:01 20054501                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libinstrument.so
+7e4095661000-7e4095662000 r--p 0000b000 fc:01 20054501                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libinstrument.so
+7e4095662000-7e4095663000 rw-p 0000c000 fc:01 20054501                   /usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64/libinstrument.so
+7e4095663000-7e4095664000 rw-p 00000000 00:00 0 
+7e4095664000-7e4095665000 r--p 00000000 00:00 0 
+7e4095665000-7e4095667000 rw-p 00000000 00:00 0 
+7e4095667000-7e409566b000 r--p 00000000 00:00 0                          [vvar]
+7e409566b000-7e409566d000 r--p 00000000 00:00 0                          [vvar_vclock]
+7e409566d000-7e409566f000 r-xp 00000000 00:00 0                          [vdso]
+7e409566f000-7e4095670000 r--p 00000000 fc:01 15730625                   /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
+7e4095670000-7e409569e000 r-xp 00001000 fc:01 15730625                   /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
+7e409569e000-7e40956ac000 r--p 0002f000 fc:01 15730625                   /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
+7e40956ac000-7e40956ae000 r--p 0003d000 fc:01 15730625                   /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
+7e40956ae000-7e40956af000 rw-p 0003f000 fc:01 15730625                   /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
+7e40956af000-7e40956b0000 rw-p 00000000 00:00 0 
+7fff3e643000-7fff3e670000 rw-p 00000000 00:00 0                          [stack]
+ffffffffff600000-ffffffffff601000 --xp 00000000 00:00 0                  [vsyscall]
+
+VM Arguments:
+jvm_args: -Dawt.toolkit=sun.awt.X11.XToolkit -Dbase.dir=/home/user/OpenBoxes/openboxes -Dendpoints.shutdown.enabled=true -Denv=development -Dfile.encoding.pkg=sun.io -Dfile.separator=/ -Dfull.stacktrace=false -Dgrails.endpoints.shutdown.enabled=true -Dgrails.env=development -Dgrails.full.stacktrace=false -Dgrails.run.active=true -Dgrails.verbose=false -Dinfo.app.grailsVersion=3.3.16 -Dinfo.app.name=openboxes -Dinfo.app.version=0.9.10-SNAPSHOT -Djava.awt.graphicsenv=sun.awt.X11GraphicsEnvironment -Djava.awt.printerjob=sun.print.PSPrinterJob -Djava.class.version=52.0 -Djava.endorsed.dirs=/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/endorsed -Djava.ext.dirs=/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/ext:/usr/java/packages/lib/ext -Djava.home=/usr/lib/jvm/java-8-openjdk-amd64/jre -Djava.library.path=/usr/java/packages/lib/amd64:/usr/lib/x86_64-linux-gnu/jni:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/lib/jni:/lib:/usr/lib -Djava.runtime.name=OpenJDK Runtime Environment -Djava.runtime.version=1.8.0_492-8u492-ga~us2-0ubuntu1~25.10.1-b09 -Djava.specification.maintenance.version=6 -Djava.specification.name=Java Platform API Specification -Djava.specification.vendor=Oracle Corporation -Djava.specification.version=1.8 -Djava.vendor=Private Build -Djava.vendor.url=http://java.oracle.com/ -Djava.vendor.url.bug=http://bugreport.sun.com/bugreport/ -Djava.version=1.8.0_492 -Djava.vm.info=mixed mode -Djava.vm.name=OpenJDK 64-Bit Server VM -Djava.vm.specification.name=Java Virtual Machine Specification -Djava.vm.specification.vendor=Oracle Corporation -Djava.vm.specification.version=1.8 -Djava.vm.vendor=Private Build -Djava.vm.version=25.492-b09 -Djdk.reflect.allowGetCallerClass=true -Djline.shutdownhook=false -Dlibrary.jansi.path=/home/user/.gradle/native/jansi/1.14/linux64 -Dline.separator=
+ -Dos.arch=amd64 -Dos.name=Linux -Dos.version=6.17.0-41-generic -Dpath.separator=: -Drun.active=true -Dspring.output.ansi.enabled=never -Dspringloaded=inclusions=grails.plugins..*;synchronize=true;allowSplitPackages=true;cacheDir=/home/user/OpenBoxes/openboxes/build/springloaded -Dsun.arch.data.model=64 -Dsun.boot.class.path=/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/resources.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/rt.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/sunrsasign.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/jsse.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/jce.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/charsets.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/jfr.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/classes -Dsun.boot.library.path=/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/amd64 -Dsun.cpu.endian=little -Dsun.cpu.isalist -Dsun.desktop=gnome -Dsun.io.unicode.encoding=UnicodeLittle -Dsun.jnu.encoding=UTF-8 -Dsun.management.compiler=HotSpot 64-Bit Tiered Compilers -Dsun.os.patch.level=unknown -Duser.dir=/home/user/OpenBoxes/openboxes -Duser.home=/home/user -Duser.name=user -Duser.timezone=Europe/Warsaw -Dverbose=false -Xdebug -Xrunjdwp:transport=dt_socket,server=y,suspend=n,address=5005 -javaagent:/home/user/.gradle/caches/modules-2/files-2.1/org.springframework/springloaded/1.2.8.RELEASE/b60bac05b0451cdc1863bfec617f39aa0dcaaa43/springloaded-1.2.8.RELEASE.jar -Xverify:none -Xms1g -Xmx4g -Dfile.encoding=UTF-8 -Djava.io.tmpdir=/tmp -Duser.country=US -Duser.language=en -Duser.variant 
+java_command: org.pih.warehouse.Application
+java_class_path (initial): /home/user/OpenBoxes/openboxes/src/main/resources:/home/user/OpenBoxes/openboxes/grails-app/views:/home/user/OpenBoxes/openboxes/grails-app/i18n:/home/user/OpenBoxes/openboxes/grails-app/conf:/home/user/OpenBoxes/openboxes/grails-app/migrations:/home/user/OpenBoxes/openboxes/src/integration-test/resources/migrations:/home/user/OpenBoxes/openboxes/build/classes/java/main:/home/user/OpenBoxes/openboxes/build/classes/groovy/main:/home/user/OpenBoxes/openboxes/build/resources/main:/home/user/OpenBoxes/openboxes/gsp-classes:/home/user/OpenBoxes/openboxes/build/gson-classes/main:/home/user/.gradle/caches/modules-2/files-2.1/org.apache.tomcat/tomcat-jdbc/8.5.88/d90aac674aa4523d6668d8da05f5bf7f0fdbee35/tomcat-jdbc-8.5.88.jar:/home/user/.gradle/caches/modules-2/files-2.1/org.springframework.boot/spring-boot-starter-tomcat/1.5.22.RELEASE/5e6d7149a1e0542ab80eb1a6f995ade323d893b0/spring-boot-starter-tomcat-1.5.22.RELEASE.jar:/home/user/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.10.1/b3add478d4382b78ea20b1671390a858002feb6c/gson-2.10.1.jar:/home/user/.gradle/caches/modules-2/files-2.1/io.methvin/directory-watcher/0.5.1/cb910249d0de7831b31b682835f2b5cce8b5575a/directory-watcher-0.5.1.jar:/home/user/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/32.0.1-jre/6e5d51a72d142f2d40a57dfb897188b36a95b489/guava-32.0.1-jre.jar:/home/user/.gradle/caches/modules-2/files-2.1/com.google.zxing/javase/3.5.1/b420132bc0afc653f7b17a92fcf2a00b67154b33/javase-3.5.1.jar:/home/user/.gradle/caches/modules-2/files-2.1/com.newrelic.agent.java/newrelic-api/8.2.0/1d37d813ee79b3e94716bb184dab1abf566ce4d1/newrelic-api-8.2.0.jar:/home/user/.gradle/caches/modules-2/files-2.1/org.jxls/jxls/2.12.0/5c4211916a89f51bb2afca832957915df6105530/jxls-2.12.0.jar:/home/user/.gradle/caches/modules-2/files-2.1/commons-beanutils/commons-beanutils/1.9.4/d52b9abcd97f38c81342bb7e7ae1eee9b73cba51/commons-beanutils-1.9.4.jar:/home/user/.gradle/caches/modules-2/files-2.1/or
+Launcher Type: SUN_STANDARD
+
+Environment Variables:
+PATH=/home/user/.opencode/bin:/home/user/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin:/opt/grails-3.3.10/bin:/home/user/Android/Sdk/platform-tools:/home/user/Android/Sdk/emulator
+USERNAME=user
+SHELL=/bin/bash
+DISPLAY=:0
+
+Signal Handlers:
+SIGSEGV: [libjvm.so+0xb8b230], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGBUS: [libjvm.so+0xb8b230], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGFPE: [libjvm.so+0x9bbbb0], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGPIPE: [libjvm.so+0x9bbbb0], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGXFSZ: [libjvm.so+0x9bbbb0], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGILL: [libjvm.so+0x9bbbb0], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGUSR1: SIG_DFL, sa_mask[0]=00000000000000000000000000000000, sa_flags=none
+SIGUSR2: [libjvm.so+0x9bbff0], sa_mask[0]=00100000000000000000000000000000, sa_flags=SA_RESTART|SA_SIGINFO
+SIGHUP: [libjvm.so+0x9bbf30], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGINT: [libjvm.so+0x9bbf30], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGTERM: [libjvm.so+0x9bbf30], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+SIGQUIT: [libjvm.so+0x9bbf30], sa_mask[0]=11111111011111111101111111111110, sa_flags=SA_RESTART|SA_SIGINFO
+
+
+---------------  S Y S T E M  ---------------
+
+OS:DISTRIB_ID=Ubuntu
+DISTRIB_RELEASE=25.10
+DISTRIB_CODENAME=questing
+DISTRIB_DESCRIPTION="Ubuntu 25.10"
+
+uname:Linux 6.17.0-41-generic #41-Ubuntu SMP PREEMPT_DYNAMIC Sat Jun 20 18:01:40 UTC 2026 x86_64
+libc:glibc 2.42 NPTL 2.42 
+rlimit: STACK 8192k, CORE 0k, NPROC 250174, NOFILE 524288, AS infinity
+load average:2.08 2.71 1.77
+
+/proc/meminfo:
+MemTotal:       64211144 kB
+MemFree:        14672376 kB
+MemAvailable:   29370036 kB
+Buffers:         1100704 kB
+Cached:         15413740 kB
+SwapCached:            0 kB
+Active:         37136908 kB
+Inactive:        8607092 kB
+Active(anon):   31370368 kB
+Inactive(anon):        0 kB
+Active(file):    5766540 kB
+Inactive(file):  8607092 kB
+Unevictable:     1508856 kB
+Mlocked:             248 kB
+SwapTotal:       8388604 kB
+SwapFree:        8388604 kB
+Zswap:                 0 kB
+Zswapped:              0 kB
+Dirty:             13360 kB
+Writeback:             0 kB
+AnonPages:      30739260 kB
+Mapped:          4036344 kB
+Shmem:           2141064 kB
+KReclaimable:    1045136 kB
+Slab:            1530284 kB
+SReclaimable:    1045136 kB
+SUnreclaim:       485148 kB
+KernelStack:       46672 kB
+PageTables:       182588 kB
+SecPageTables:      8312 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:    40494176 kB
+Committed_AS:   86286840 kB
+VmallocTotal:   34359738367 kB
+VmallocUsed:      109920 kB
+VmallocChunk:          0 kB
+Percpu:            25600 kB
+HardwareCorrupted:     0 kB
+AnonHugePages:         0 kB
+ShmemHugePages:  1419264 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:    321536 kB
+FilePmdMapped:         0 kB
+CmaTotal:              0 kB
+CmaFree:               0 kB
+Unaccepted:            0 kB
+Balloon:               0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+DirectMap4k:      371800 kB
+DirectMap2M:     7694336 kB
+DirectMap1G:    59768832 kB
+
+
+CPU:total 16 (initial active 16) (8 cores per cpu, 2 threads per core) family 6 model 183 stepping 1, cmov, cx8, fxsr, mmx, sse, sse2, sse3, ssse3, sse4.1, sse4.2, popcnt, avx, avx2, aes, clmul, erms, 3dnowpref, lzcnt, ht, tsc, tscinvbit, bmi1, bmi2, adx
+
+/proc/cpuinfo:
+processor	: 0
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 4400.920
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 0
+cpu cores	: 10
+apicid		: 0
+initial apicid	: 0
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 1
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 4447.129
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 0
+cpu cores	: 10
+apicid		: 1
+initial apicid	: 1
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 2
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 4411.949
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 4
+cpu cores	: 10
+apicid		: 8
+initial apicid	: 8
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 3
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 4447.202
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 4
+cpu cores	: 10
+apicid		: 9
+initial apicid	: 9
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 4
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 4401.694
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 8
+cpu cores	: 10
+apicid		: 16
+initial apicid	: 16
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 5
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 4447.080
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 8
+cpu cores	: 10
+apicid		: 17
+initial apicid	: 17
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 6
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 4400.000
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 12
+cpu cores	: 10
+apicid		: 24
+initial apicid	: 24
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 7
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 4437.748
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 12
+cpu cores	: 10
+apicid		: 25
+initial apicid	: 25
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 8
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 4498.369
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 16
+cpu cores	: 10
+apicid		: 32
+initial apicid	: 32
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 9
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 4447.159
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 16
+cpu cores	: 10
+apicid		: 33
+initial apicid	: 33
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 10
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 3666.745
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 20
+cpu cores	: 10
+apicid		: 40
+initial apicid	: 40
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 11
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 2785.709
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 20
+cpu cores	: 10
+apicid		: 41
+initial apicid	: 41
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 12
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 3399.521
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 24
+cpu cores	: 10
+apicid		: 48
+initial apicid	: 48
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 13
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 3399.966
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 25
+cpu cores	: 10
+apicid		: 50
+initial apicid	: 50
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 14
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 3399.975
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 26
+cpu cores	: 10
+apicid		: 52
+initial apicid	: 52
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+processor	: 15
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 183
+model name	: 13th Gen Intel(R) Core(TM) i5-13450HX
+stepping	: 1
+microcode	: 0x133
+cpu MHz		: 3400.019
+cache size	: 20480 KB
+physical id	: 0
+siblings	: 16
+core id		: 27
+cpu cores	: 10
+apicid		: 54
+initial apicid	: 54
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid ple shadow_vmcs ept_violation_ve ept_mode_based_exec tsc_scaling usr_wait_pause
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb rfds bhi spectre_v2_user vmscape
+bogomips	: 5222.40
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 39 bits physical, 48 bits virtual
+power management:
+
+
+
+Memory: 4k page, physical 64211144k(14671972k free), swap 8388604k(8388604k free)
+
+vm_info: OpenJDK 64-Bit Server VM (25.492-b09) for linux-amd64 JRE (1.8.0_492-8u492-ga~us2-0ubuntu1~25.10.1-b09), built on Apr 28 2026 22:48:01 by "buildd" with gcc 15.2.0
+
+time: Tue Dec 15 11:05:00 2026
+timezone: CET
+elapsed time: 63744.756113 seconds (0d 17h 42m 24s)
+

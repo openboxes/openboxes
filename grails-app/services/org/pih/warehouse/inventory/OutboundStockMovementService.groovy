@@ -11,12 +11,14 @@ package org.pih.warehouse.inventory
 
 import grails.gorm.transactions.Transactional
 import org.pih.warehouse.core.Constants
+import org.pih.warehouse.core.DeliveryTypeCode
 import org.hibernate.criterion.CriteriaSpecification
 import org.hibernate.sql.JoinType
 import org.pih.warehouse.api.StockMovement
 import org.pih.warehouse.core.history.HistoryContext
 import org.pih.warehouse.core.history.HistoryItem
 import org.pih.warehouse.outbound.OutboundHistoryProvider
+import org.pih.warehouse.requisition.FulfillmentPolicy
 import org.pih.warehouse.requisition.PriorityLevel
 import org.pih.warehouse.requisition.RequisitionSourceType
 import org.pih.warehouse.requisition.RequisitionStatus
@@ -100,6 +102,26 @@ class OutboundStockMovementService {
             if (stockMovement.requestedBy) {
                 eq("requestedBy", stockMovement.requestedBy)
             }
+            if (stockMovement.picker) {
+                requisition {
+                    picklist {
+                        picklistItems {
+                            eq("assignee", stockMovement.picker)
+                        }
+                    }
+                }
+            }
+            if (stockMovement.fulfillmentPolicies) {
+                requisition {
+                    or {
+                        'in'("fulfillmentPolicy", stockMovement.fulfillmentPolicies)
+                        // Missing fulfillment policy is treated as the configured default
+                        if (stockMovement.fulfillmentPolicies.contains(FulfillmentPolicy.getDefault())) {
+                            isNull("fulfillmentPolicy")
+                        }
+                    }
+                }
+            }
             if (stockMovement.createdBy) {
                 eq("createdBy", stockMovement.createdBy)
             }
@@ -109,8 +131,14 @@ class OutboundStockMovementService {
             if (stockMovement.requestType) {
                 eq("requestType", stockMovement.requestType)
             }
-            if (stockMovement.deliveryTypeCode) {
-                eq("deliveryTypeCode", stockMovement.deliveryTypeCode)
+            if (stockMovement.deliveryTypeCodes) {
+                or {
+                    'in'("deliveryTypeCode", stockMovement.deliveryTypeCodes)
+                    // Missing delivery type is treated as DEFAULT
+                    if (stockMovement.deliveryTypeCodes.contains(DeliveryTypeCode.DEFAULT)) {
+                        isNull("deliveryTypeCode")
+                    }
+                }
             }
             if (stockMovement.priorityLevels) {
                 or {
