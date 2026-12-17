@@ -580,6 +580,10 @@ paths:
     $ref: 'paths/replenishment.yaml#/~1api~1requirements'
   '/api/requisitions/{id}/allocate':
     $ref: 'paths/allocation.yaml#/~1api~1requisitions~1{id}~1allocate'
+  '/api/requisitions/{id}/auto-allocation/pause':
+    $ref: 'paths/allocation.yaml#/~1api~1requisitions~1{id}~1auto-allocation~1pause'
+  '/api/requisitions/{id}/auto-allocation/resume':
+    $ref: 'paths/allocation.yaml#/~1api~1requisitions~1{id}~1auto-allocation~1resume'
   '/api/requisitions/{id}/deallocate':
     $ref: 'paths/allocation.yaml#/~1api~1requisitions~1{id}~1deallocate'
   '/api/resettingInstance/command':

@@ -1384,6 +1384,16 @@ class UrlMappings {
             action = [POST: "deallocate"]
         }
 
+        "/api/requisitions/$id/auto-allocation/pause"(parseRequest: true) {
+            controller = "allocationApi"
+            action = [POST: "pauseAutoAllocation"]
+        }
+
+        "/api/requisitions/$id/auto-allocation/resume"(parseRequest: true) {
+            controller = "allocationApi"
+            action = [POST: "resumeAutoAllocation"]
+        }
+
         "/api/bulkData/import" {
             controller = { "importApi" }
             action = [POST: "importData"]

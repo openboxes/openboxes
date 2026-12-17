@@ -220,6 +220,32 @@
                                 <warehouse:message code="stockMovement.allocate.label" default="Allocate"/>
                             </g:link>
                         </g:if>
+                        <g:if test="${isSameOrigin && stockMovement?.requisition?.status == RequisitionStatus.CREATED && stockMovement?.requisition?.autoAllocationRequested}">
+                            <g:if test="${stockMovement?.requisition?.autoAllocationPausedManually}">
+                                <g:link
+                                        controller="allocation"
+                                        action="resumeAutoAllocation"
+                                        id="${stockMovement?.requisition?.id}"
+                                        class="button"
+                                        data-testid="resume-auto-allocation-button"
+                                >
+                                    <img src="${resource(dir: 'images/icons/silk/', file: 'control_play.png')}" />&nbsp;
+                                    <warehouse:message code="stockMovement.resumeAutoAllocation.label" default="Resume auto-allocation"/>
+                                </g:link>
+                            </g:if>
+                            <g:else>
+                                <g:link
+                                        controller="allocation"
+                                        action="pauseAutoAllocation"
+                                        id="${stockMovement?.requisition?.id}"
+                                        class="button"
+                                        data-testid="pause-auto-allocation-button"
+                                >
+                                    <img src="${resource(dir: 'images/icons/silk/', file: 'control_pause.png')}" />&nbsp;
+                                    <warehouse:message code="stockMovement.pauseAutoAllocation.label" default="Pause auto-allocation"/>
+                                </g:link>
+                            </g:else>
+                        </g:if>
                         <g:if test="${stockMovement?.requisition?.picklist?.picklistItems && stockMovement?.requisition?.status < RequisitionStatus.ISSUED}">
                             <g:if test="${stockMovement?.requisition?.picklist?.picklistItems?.any {pi -> ['PICKED', 'STAGED'].any {pi.status == it}}}">
                                 <g:link

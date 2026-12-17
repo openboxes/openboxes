@@ -147,9 +147,9 @@ openboxes.security.rbac.rules = [
     [controller: 'pickTaskApi', actions: ['patch', 'reallocate', 'drop', 'dropContainer'], accessRules: [ minimumRequiredRole: RoleType.ROLE_ASSISTANT ]],
     [controller: 'putawayTaskApi', actions: ['patch'], accessRules: [ minimumRequiredRole: RoleType.ROLE_ASSISTANT ]],
     // Allocation: Manager
-    [controller: 'allocationApi', actions: ['allocate', 'deallocate'], accessRules: [ minimumRequiredRole: RoleType.ROLE_MANAGER ]],
+    [controller: 'allocationApi', actions: ['allocate', 'deallocate', 'pauseAutoAllocation', 'resumeAutoAllocation'], accessRules: [ minimumRequiredRole: RoleType.ROLE_MANAGER ]],
     [controller: 'outboundOrderApi', actions: ['allocate'], accessRules: [ minimumRequiredRole: RoleType.ROLE_MANAGER ]],
-    [controller: 'allocation', actions: ['allocate', 'deallocate', 'redoAutopick'], accessRules: [ minimumRequiredRole: RoleType.ROLE_MANAGER ]],
+    [controller: 'allocation', actions: ['allocate', 'deallocate', 'redoAutopick', 'pauseAutoAllocation', 'resumeAutoAllocation'], accessRules: [ minimumRequiredRole: RoleType.ROLE_MANAGER ]],
     [controller: 'stockMovement', actions: ['allocate', 'clearPicklist', 'redoAutopick'], accessRules: [ minimumRequiredRole: RoleType.ROLE_MANAGER ]],
     // Packing location, labels, rollbacks, auto-receive and issue: Assistant
     [controller: 'stockMovementApi', actions: ['packingLocation'], accessRules: [ minimumRequiredRole: RoleType.ROLE_ASSISTANT ]],

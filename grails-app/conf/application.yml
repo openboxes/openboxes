@@ -366,6 +366,10 @@ openboxes:
         enabled: false
 
     order:
+        allocation:
+            # failed automatic allocation attempts (since the order's last status change) after which
+            # automatic allocation stops retrying the order; it can still be allocated manually
+            maxAutoAllocationAttempts: 3
         orderStatusPropertyMap:
             PLACED: ["productCode", "sourceName", "supplierCode", "manufacturer", "manufacturerCode", "quantity", "unitPrice", "unitOfMeasure", "budgetCode"]
 
@@ -594,7 +598,6 @@ openboxes:
         automaticAllocationJob:
             enabled: true
             cronExpression: "0 */5 * * * ?"     # every five minutes
-            maxAttempts: 3
 
         # should only be triggered by persistence event listener
         putawayLocationReassignmentJob:

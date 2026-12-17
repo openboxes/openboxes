@@ -28,6 +28,60 @@
         $ref: ../components/responses.yaml#/StubNoContent
       default:
         $ref: ../components/responses.yaml#/Error
+/api/requisitions/{id}/auto-allocation/pause:
+  post:
+    operationId: allocationApi_pauseAutoAllocation
+    summary: allocationApi.pauseAutoAllocation
+    tags:
+    - Allocation
+    x-doc-status: stub
+    x-openboxes-controller: allocationApi
+    x-openboxes-action: pauseAutoAllocation
+    x-openboxes-source: explicit
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      $ref: ../components/request-bodies.yaml#/StubBody
+    responses:
+      '200':
+        $ref: ../components/responses.yaml#/StubSuccess
+      '201':
+        $ref: ../components/responses.yaml#/StubCreated
+      '204':
+        $ref: ../components/responses.yaml#/StubNoContent
+      default:
+        $ref: ../components/responses.yaml#/Error
+/api/requisitions/{id}/auto-allocation/resume:
+  post:
+    operationId: allocationApi_resumeAutoAllocation
+    summary: allocationApi.resumeAutoAllocation
+    tags:
+    - Allocation
+    x-doc-status: stub
+    x-openboxes-controller: allocationApi
+    x-openboxes-action: resumeAutoAllocation
+    x-openboxes-source: explicit
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    requestBody:
+      $ref: ../components/request-bodies.yaml#/StubBody
+    responses:
+      '200':
+        $ref: ../components/responses.yaml#/StubSuccess
+      '201':
+        $ref: ../components/responses.yaml#/StubCreated
+      '204':
+        $ref: ../components/responses.yaml#/StubNoContent
+      default:
+        $ref: ../components/responses.yaml#/Error
 /api/requisitions/{id}/deallocate:
   post:
     operationId: allocationApi_deallocate
