@@ -63,6 +63,11 @@ class UserLocationImportDataService implements ImportDataService {
                 user.addToLocationRoles(locationRole)
             }
 
+            // Role changes are not detected by the Person audit hook
+            if (locationRole.role != role) {
+                user.markAsUpdatedByCurrentUser()
+            }
+
             locationRole.location = location
             locationRole.role = role
 

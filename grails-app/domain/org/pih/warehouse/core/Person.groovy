@@ -11,10 +11,13 @@ package org.pih.warehouse.core
 
 import grails.util.Holders
 import org.apache.commons.lang.WordUtils
+import org.pih.warehouse.auth.AuthService
 import util.StringUtil
 
 
 class Person implements Comparable, Serializable {
+
+    static final List<String> NON_AUDITED_FIELDS = ['lastUpdated', 'lastLoginDate', 'dashboardConfig']
 
     String id
     String firstName
@@ -26,6 +29,8 @@ class Person implements Comparable, Serializable {
     Date dateCreated
     Date lastUpdated
     Boolean active = true
+    User createdBy
+    User updatedBy
 
     static mapping = {
         tablePerHierarchy false
@@ -43,14 +48,31 @@ class Person implements Comparable, Serializable {
         phoneNumber(nullable: true, maxSize: 255)
         email(nullable: true, email: true, maxSize: 255)
         active(nullable: true)
+        createdBy(nullable: true, bindable: false)
+        updatedBy(nullable: true, bindable: false)
     }
 
     def beforeInsert() {
         name = buildFullName()
+        createdBy = AuthService.currentUser
+        updatedBy = AuthService.currentUser
     }
 
     def beforeUpdate() {
         name = buildFullName()
+        updateAuditFields()
+    }
+
+    private void updateAuditFields() {
+        if (!(dirtyPropertyNames - NON_AUDITED_FIELDS)) {
+            return
+        }
+        markAsUpdatedByCurrentUser()
+    }
+
+    void markAsUpdatedByCurrentUser() {
+        // Keep previous value when there is no logged-in user (self-signup, jobs)
+        updatedBy = AuthService.currentUser ?: updatedBy
     }
 
     int compareTo(Object obj) {

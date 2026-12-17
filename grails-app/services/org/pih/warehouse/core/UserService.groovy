@@ -15,6 +15,7 @@ import grails.gorm.transactions.Transactional
 import grails.util.Holders
 import grails.validation.ValidationException
 import groovy.sql.Sql
+import java.sql.Timestamp
 import org.apache.http.auth.AuthenticationException
 import org.hibernate.sql.JoinType
 import org.pih.warehouse.LocalizationUtil
@@ -172,6 +173,10 @@ class UserService {
          */
         Set<Role> before = (user.roles ?: []) as Set
         Set<Role> after = requestedRoles as Set
+        // Role changes are not detected by the Person audit hook
+        if (before != after) {
+            user.markAsUpdatedByCurrentUser()
+        }
         (before - after).each { user.removeFromRoles(it) }
         (after - before).each { user.addToRoles(it) }
     }
@@ -179,6 +184,7 @@ class UserService {
     private void validateAndApplyLocationRoleChanges(User requestingUser, User user, Map params) {
         Map<String, String> locationRolePairs = params.locationRolePairs
         checkCanAddOrRemoveLocationRoles(requestingUser, user, locationRolePairs)
+        Set<List<String>> previousLocationRoles = getLocationRoleIds(user)
 
         // remove location roles not present in the update
         user.locationRoles
@@ -203,8 +209,22 @@ class UserService {
             }
         }
 
+        markAsUpdatedIfLocationRolesChanged(user, previousLocationRoles)
+
         // GORM ignores this anyway, but it doesn't hurt to clean up when we're done
         params.remove('locationRolePairs')
+    }
+
+    private static Set<List<String>> getLocationRoleIds(User user) {
+        return (user.locationRoles ?: []).collect { [it.location?.id, it.role?.id] } as Set<List<String>>
+    }
+
+    // Role changes are not detected by the Person audit hook
+    private static void markAsUpdatedIfLocationRolesChanged(User user, Set<List<String>> previousLocationRoles) {
+        if (getLocationRoleIds(user) == previousLocationRoles) {
+            return
+        }
+        user.markAsUpdatedByCurrentUser()
     }
 
     Boolean isSuperuser(User u) {
@@ -517,6 +537,7 @@ class UserService {
                 def encodedPassword = "password"?.encodeAsPassword()
                 Sql sql = new Sql(dataSource)
                 sql.execute('insert into user (id, username, password) values (:id, :username, :password)', [id: person?.id, username: person?.email, password: encodedPassword])
+                markPersonAsUpdatedByCurrentUser(sql, personId)
             }
         }
     }
@@ -525,8 +546,25 @@ class UserService {
         def person = Person.get(personId)
         if (person) {
             Sql sql = new Sql(dataSource)
+            markPersonAsUpdatedByCurrentUser(sql, personId)
             sql.execute('delete from user where id = :id', [id: personId])
         }
+    }
+
+    // Person <-> User conversions use raw SQL, which bypasses the Person audit hooks
+    private static void markPersonAsUpdatedByCurrentUser(Sql sql, String personId) {
+        String currentUserId = AuthService.currentUser?.id
+        if (!currentUserId) {
+            return
+        }
+        sql.execute('update person set updated_by_id = :updatedById, last_updated = :lastUpdated where id = :id',
+                [updatedById: currentUserId, lastUpdated: new Timestamp(System.currentTimeMillis()), id: personId])
+    }
+
+    void markAsSelfCreated(User user) {
+        user.createdBy = user
+        user.updatedBy = user
+        user.save()
     }
 
     def findUsersByRoleType(RoleType roleType) {
@@ -657,6 +695,7 @@ class UserService {
         User requestingUser = User.get(requestingUserId)
         List<Role> before = locationRole ? [locationRole.role] : []
         checkCanAddOrRemoveRoles(requestingUser, user, before, roles)
+        Set<List<String>> previousLocationRoles = getLocationRoleIds(user)
 
         // Update existing role
         if (locationRole && roles.size() == 1) {
@@ -676,6 +715,7 @@ class UserService {
                 }
             }
         }
+        markAsUpdatedIfLocationRolesChanged(user, previousLocationRoles)
         user.save(failOnError: true)
     }
 
@@ -687,6 +727,8 @@ class UserService {
         User user = locationRole?.user
         user?.removeFromLocationRoles(locationRole)
         locationRole?.delete()
+        // Role changes are not detected by the Person audit hook
+        user?.markAsUpdatedByCurrentUser()
         user?.save(failOnError: true)
         return user?.id
     }

@@ -53,6 +53,8 @@ class UserImportDataService implements ImportDataService {
             Role[] defaultRoles = userService.extractDefaultRoles(params.defaultRoles)
             log.info "user ${user.username} default role ${defaultRoles}"
 
+            Set<String> previousRoleIds = (user.roles ?: [])*.id as Set<String>
+
             // Clear existing roles
             user?.roles?.toArray().each { Role role ->
                 user.removeFromRoles(role)
@@ -64,6 +66,10 @@ class UserImportDataService implements ImportDataService {
                 if (!user?.roles?.contains(defaultRole)) {
                     user.addToRoles(defaultRole)
                 }
+            }
+            // Role changes are not detected by the Person audit hook
+            if (((user.roles ?: [])*.id as Set<String>) != previousRoleIds) {
+                user.markAsUpdatedByCurrentUser()
             }
             user.save(failOnError: true)
         }
