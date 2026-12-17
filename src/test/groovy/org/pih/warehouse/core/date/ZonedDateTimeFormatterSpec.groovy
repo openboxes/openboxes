@@ -31,6 +31,7 @@ class ZonedDateTimeFormatterSpec extends Specification {
         datePatternLocalizerStub = Stub(DatePatternLocalizer)
         zonedDateTimeFormatter.datePatternLocalizer = datePatternLocalizerStub
         localeManagerStub = Stub(LocaleManager)
+        localeManagerStub.getLocalizationModeLocale() >> new Locale('ach')
         zonedDateTimeFormatter.localeManager = localeManagerStub
         sessionManagerStub = Stub(SessionManager)
         zonedDateTimeFormatter.sessionManager = sessionManagerStub

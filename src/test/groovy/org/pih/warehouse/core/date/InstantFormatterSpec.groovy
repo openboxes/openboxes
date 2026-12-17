@@ -33,6 +33,7 @@ class InstantFormatterSpec extends Specification {
         datePatternLocalizerStub = Stub(DatePatternLocalizer)
         instantFormatter.datePatternLocalizer = datePatternLocalizerStub
         localeManagerStub = Stub(LocaleManager)
+        localeManagerStub.getLocalizationModeLocale() >> new Locale('ach')
         instantFormatter.localeManager = localeManagerStub
         sessionManagerStub = Stub(SessionManager)
         instantFormatter.sessionManager = sessionManagerStub
