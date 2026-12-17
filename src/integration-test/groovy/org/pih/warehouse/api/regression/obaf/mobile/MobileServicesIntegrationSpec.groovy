@@ -649,4 +649,40 @@ class MobileServicesIntegrationSpec extends ObafEventsIntegrationSpec {
         ids.contains(prefixed)
         ids.count(identified) == 1
     }
+
+    void 'search action: an inactive product is not found by its full code or upc, though lookup still identifies it'() {
+        given:
+        String dc = depot('LK-INACTIVE')
+        String inactive = product('LKX')
+        String active = product('LKA')
+        String code = tx { Product.get(inactive).productCode } as String
+        String upc = "UPC${uid()}"
+        // Shorter than openboxes.typeahead.minLength (3), so the search answers with the exact matches alone
+        String shortUpc = 'Q7'
+        tx {
+            Product p = Product.get(inactive)
+            p.active = false
+            p.save(flush: true, failOnError: true)
+        }
+
+        when: 'the inactive product shares each value with an active one'
+        setUpc(inactive, upc)
+        setUpc(active, upc)
+        List<String> byCode = call('search', [:], groovy.json.JsonOutput.toJson([value: code]), 'admin', dc).json.data*.id as List<String>
+        List<String> byUpc = call('search', [:], groovy.json.JsonOutput.toJson([value: upc]), 'admin', dc).json.data*.id as List<String>
+        setUpc(inactive, shortUpc)
+        setUpc(active, shortUpc)
+        List<String> byShortUpc = call('search', [:], groovy.json.JsonOutput.toJson([value: shortUpc]), 'admin', dc).json.data*.id as List<String>
+
+        then: 'neither the search path nor the short-value path returns it, as the prefix search does not'
+        !byCode.contains(inactive)
+        !byUpc.contains(inactive)
+        byUpc.contains(active)
+        !byShortUpc.contains(inactive)
+        byShortUpc.contains(active)
+
+        and: 'the lookup endpoint is unchanged and still identifies it'
+        lookup(shortUpc, dc).contains(inactive)
+        lookup(code, dc) == [inactive]
+    }
 }
