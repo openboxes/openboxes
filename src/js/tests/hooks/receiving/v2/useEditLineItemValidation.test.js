@@ -8,7 +8,7 @@ import { QuantityReceivingErrorMessage } from 'hooks/receiving/v2/useQuantityRec
 
 const LOT_NUMBER_MAX_LENGTH = 100;
 
-jest.mock('react-redux', () => ({
+vi.mock('react-redux', () => ({
   useSelector: (selector) => selector({ session: { lotNumberMaxLength: 100 } }),
 }));
 

@@ -12,7 +12,7 @@ import org.pih.warehouse.core.parser.StringParser
 @Unroll
 class BulkDataImportExportConfigSpec extends Specification {
 
-    void "#autoBoundField rejects java.util.Date field '#fieldName'"() {
+    void "autoBoundField rejects java.util.Date field '#fieldName'"() {
         when:
         BulkDataImportExportConfig.BulkDataImportExportConfigBuilder builder =
                 BulkDataImportExportConfig.builder(DateRow)

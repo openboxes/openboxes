@@ -52,8 +52,8 @@ const useResolveStepTable = ({
 
   // State for saving data for binLocation dropdown
   const translate = useTranslate();
-  // Table data lives in a ref (no rerender on blur), so recount difference cells
-  // are notified about a changed recounted quantity through this event target
+  // Table data lives in a ref (no rerender on blur), so recount difference
+  // and root cause cells are notified about a changed recounted quantity through this event target
   const [recountChanges] = useState(() => new EventTarget());
 
   const {
@@ -404,9 +404,10 @@ const useResolveStepTable = ({
         }
         const refreshIsRootCauseMissing = () =>
           setIsRootCauseMissing(shouldHaveRootCause(original.id));
-        events.on('refreshRecountDifference', refreshIsRootCauseMissing);
-        return () => events.off('refreshRecountDifference', refreshIsRootCauseMissing);
-      }, [events]);
+        recountChanges.addEventListener(RECOUNT_CHANGED_EVENT, refreshIsRootCauseMissing);
+        return () =>
+          recountChanges.removeEventListener(RECOUNT_CHANGED_EVENT, refreshIsRootCauseMissing);
+      }, [recountChanges]);
 
       // Table consists of text fields, one numerical field for quantity recounted,
       // select field for bin locations and root cause and one date picker for the expiration date.

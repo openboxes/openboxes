@@ -458,7 +458,7 @@ describe('useAutosave', () => {
     });
 
     it('still rejects with rejectOnFailedValidation false when a row failed to save', async () => {
-      const failingUpdateFn = jest.fn(() => Promise.reject(new Error('server error')));
+      const failingUpdateFn = vi.fn(() => Promise.reject(new Error('server error')));
       const { result } = renderUseAutosave({
         requests: { updateFn: failingUpdateFn },
         retryOptions: { maxRetries: 0 },

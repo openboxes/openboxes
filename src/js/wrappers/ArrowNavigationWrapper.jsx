@@ -17,7 +17,11 @@ import useTableArrowNavigation from 'hooks/useTableArrowNavigation';
  * @param onNavigatePastLastField called with the column when a forward move runs out of the last
  *        field of the table.
  */
-const ArrowNavigationWrapper = ({ children, verticalOnly, onNavigatePastLastField }) => {
+const ArrowNavigationWrapper = ({
+  children,
+  verticalOnly = false,
+  onNavigatePastLastField = undefined,
+}) => {
   const tableRef = useTableArrowNavigation({ verticalOnly, onNavigatePastLastField });
 
   return <div ref={tableRef}>{children}</div>;
@@ -29,9 +33,4 @@ ArrowNavigationWrapper.propTypes = {
   children: PropTypes.node.isRequired,
   verticalOnly: PropTypes.bool,
   onNavigatePastLastField: PropTypes.func,
-};
-
-ArrowNavigationWrapper.defaultProps = {
-  verticalOnly: false,
-  onNavigatePastLastField: undefined,
 };

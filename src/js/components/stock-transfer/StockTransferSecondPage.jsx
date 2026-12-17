@@ -219,7 +219,7 @@ class StockTransferSecondPage extends Component {
         }
 
         return (
-          <CustomTooltip content={disabledMessage} show={!!disabled}>
+          <CustomTooltip content={disabledMessage} disabled={!disabled}>
             <div
               data-arrow-navigation="true"
               data-column-id={props.column.id}
