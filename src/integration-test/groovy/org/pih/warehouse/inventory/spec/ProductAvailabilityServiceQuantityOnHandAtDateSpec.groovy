@@ -74,6 +74,46 @@ class ProductAvailabilityServiceQuantityOnHandAtDateSpec extends IntegrationSpec
         sessionFactory.currentSession.flush()
     }
 
+
+    void 'product and item counts with identical timestamps preserve the item count'() {
+        given:
+        insertTransaction(CREDIT, day(1), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 10),
+                transactionEntry(item: itemA2, bin: binA, quantity: 8),
+        ])
+
+        and: 'a product count followed logically by an item count at the same timestamp'
+        insertTransaction(PRODUCT_INVENTORY, day(2), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 0),
+                transactionEntry(item: itemA2, bin: binA, quantity: 2),
+        ], day(2))
+        insertTransaction(INVENTORY, day(2), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 5),
+        ], day(2))
+
+        expect:
+        assert quantityAt(day(3)) == ["A1|A": 5, "A2|A": 2]
+    }
+
+
+    void 'product and item counts preserve precedence in reverse insertion order'() {
+        given:
+        insertTransaction(CREDIT, day(1), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 10),
+                transactionEntry(item: itemA2, bin: binA, quantity: 8),
+        ])
+        insertTransaction(INVENTORY, day(2), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 5),
+        ], day(2))
+        insertTransaction(PRODUCT_INVENTORY, day(2), [
+                transactionEntry(item: itemA1, bin: binA, quantity: 0),
+                transactionEntry(item: itemA2, bin: binA, quantity: 2),
+        ], day(2))
+
+        expect:
+        assert quantityAt(day(3)) == ["A1|A": 5, "A2|A": 2]
+    }
+
     void 'returns nothing when there is no transaction history'() {
         expect:
         assert quantityAt(day(10)) == [:]
