@@ -22,6 +22,7 @@ import org.pih.warehouse.core.ActivityCode
 import org.pih.warehouse.core.Constants
 import org.pih.warehouse.core.DeliveryTypeCode
 import org.pih.warehouse.core.Location
+import org.pih.warehouse.core.ReasonCode
 import org.pih.warehouse.core.RequisitionEvent
 import org.pih.warehouse.core.WebhookEventType
 import org.pih.warehouse.inventory.CycleCountService
@@ -48,6 +49,7 @@ class AllocationService {
     AllocationFallbackService allocationFallbackService
     CycleCountService cycleCountService
     InventoryService inventoryService
+    BackorderMatchingService backorderMatchingService
 
     AllocationSourceStrategyHandlerResolver allocationSourceStrategyHandlerResolver = new AllocationSourceStrategyHandlerResolver()
     RotationStrategyResolver rotationStrategyResolver = new RotationStrategyResolver()
@@ -89,7 +91,17 @@ class AllocationService {
 
         if (mode == AllocationMode.AUTO) {
             Integer quantityRequired = requisitionItem.calculateQuantityRequired()
-            List<SuggestedItem> suggestedItems = getAutoSuggestedItems(requisitionItem, quantityRequired, strategies, [], false, mode)
+            List<SuggestedItem> suggestedItems
+            try {
+                suggestedItems = getAutoSuggestedItems(requisitionItem, quantityRequired, strategies, [], false, mode, false,
+                        findCrossDockedMatch(backorderMatchingService.findCrossDockedDemand(requisitionItem.requisition), requisitionItem))
+            } catch (Exception e) {
+                // Below PICKING it would count as an attempt of the automatic allocation
+                if (requisitionItem.requisition.status >= RequisitionStatus.PICKING) {
+                    logAllocationFailure(requisitionItem.requisition.id, e.message)
+                }
+                throw e
+            }
 
             // No suggestion means allocation declined this line rather than failed to find stock - a
             // backordered line is left to the cross-dock release. Clearing the picklist would delete
@@ -164,7 +176,7 @@ class AllocationService {
             suggestedItems = quantityOutstanding > 0
                     ? getAutoSuggestedItems(requisitionItem, quantityOutstanding,
                             request.allocationStrategies, [], request.crossDockRelease, mode,
-                            request.keepExistingAllocation)
+                            request.keepExistingAllocation, request.crossDockedMatch)
                     : []
         } else if (mode == AllocationMode.MANUAL) {
             List<AvailableItem> manualItems = request.availableItems?.findAll { it.inventoryItem.product?.id == requisitionItem.product?.id }
@@ -241,8 +253,20 @@ class AllocationService {
 
     List<AllocationResult> allocate(Requisition requisition, AllocationMode allocationMode, List<AllocationSourceStrategy> allocationSourceStrategyList) {
         try {
-            List<AllocationResult> results = requisition?.requisitionItems?.collect { requisitionItem ->
-                AllocationRequest allocationRequest = new AllocationRequest(requisitionItem: requisitionItem, allocationMode: allocationMode, allocationStrategies: allocationSourceStrategyList)
+            List<BackorderMatch> crossDockedMatches = allocationMode == AllocationMode.AUTO ?
+                    backorderMatchingService.findCrossDockedDemand(requisition) : []
+            if (crossDockedMatches) {
+                // The refresh that follows a putaway is delayed
+                productAvailabilityService.refreshProductsAvailability(
+                        requisition.origin?.id, crossDockedMatches*.demand*.product*.id, false)
+            }
+            List<BackorderMatch> backorderedMatches = crossDockedMatches.findAll { it.demand.isBackordered() }
+
+            List<AllocationResult> results = requisition?.requisitionItems?.findAll {
+                !findCrossDockedMatch(backorderedMatches, it)
+            }?.collect { requisitionItem ->
+                AllocationRequest allocationRequest = new AllocationRequest(requisitionItem: requisitionItem, allocationMode: allocationMode, allocationStrategies: allocationSourceStrategyList,
+                        crossDockedMatch: findCrossDockedMatch(crossDockedMatches, requisitionItem))
                 allocate(allocationRequest, false)
             } ?: []
 
@@ -255,14 +279,54 @@ class AllocationService {
                 stockMovementService.allocateSuggestedItems(requisitionItem, result.suggestedItems, allocationMode == AllocationMode.AUTO)
                 stockMovementService.allocatePrepickItems(requisitionItem, result.prepickItems)
             }
-            return results
+
+            // Last, so that they only see the stock the other lines have left
+            return results + backorderedMatches.findResults { releaseCrossDockedLine(it, allocationSourceStrategyList) }
         } catch (Exception e) {
-            String message = "${Constants.ALLOCATION_FAILED} ${e.message ?: 'Unknown error'}"
-            // TODO: For testing purposes leaving both Comment and EventLog in place.
-            requisitionService.logRequisitionComment(requisition?.id, message)
-            requisitionService.logRequisitionEvent(requisition?.id, message)
+            logAllocationFailure(requisition?.id, e.message)
             throw e
         }
+    }
+
+    private static BackorderMatch findCrossDockedMatch(List<BackorderMatch> crossDockedMatches, RequisitionItem requisitionItem) {
+        return crossDockedMatches.find { requisitionItem.getEffectiveItems()*.id.contains(it.demand.id) }
+    }
+
+    /**
+     * Allocates a backordered line whose delivery has been put away: from the cross-dock zone first, then from ordinary
+     * stock. What is missing stays backordered.
+     */
+    AllocationResult releaseCrossDockedLine(BackorderMatch crossDockedMatch, List<AllocationSourceStrategy> strategies) {
+        RequisitionItem requisitionItem = crossDockedMatch.demand
+        Integer quantityOutstanding = backorderMatchingService.remainingDemand(requisitionItem)
+        if (quantityOutstanding <= 0) {
+            return null
+        }
+
+        AllocationResult result = allocate(new AllocationRequest(
+                quantityRequired: quantityOutstanding,
+                requisitionItem: requisitionItem,
+                allocationMode: AllocationMode.AUTO,
+                allocationStrategies: strategies,
+                crossDockRelease: true,
+                crossDockedMatch: crossDockedMatch))
+        Integer quantityAllocated = result.suggestedItems.sum { it.quantityPicked } ?: 0
+        boolean backordered = quantityAllocated < quantityOutstanding
+        requisitionItem.quantityBackordered = backordered ? quantityOutstanding - quantityAllocated : null
+        requisitionItem.backorderedReasonCode = backordered ? ReasonCode.BACKORDER.toString() : null
+        requisitionItem.save(failOnError: true)
+        log.info("Cross-dock release allocated ${quantityAllocated} for requisition item ${requisitionItem.id}")
+        return result
+    }
+
+    /**
+     * Records a failed allocation so that it survives the rollback of the caller, which has to rethrow.
+     */
+    void logAllocationFailure(String requisitionId, String reason) {
+        String message = "${Constants.ALLOCATION_FAILED} ${reason ?: 'Unknown error'}"
+        // TODO: For testing purposes leaving both Comment and EventLog in place.
+        requisitionService.logRequisitionComment(requisitionId, message)
+        requisitionService.logRequisitionEvent(requisitionId, message)
     }
 
     void allocateRequisition(String requisitionId) {
@@ -365,7 +429,7 @@ class AllocationService {
     }
 
     private List<SuggestedItem> getAutoSuggestedItems(RequisitionItem requisitionItem, Integer quantityRequired, List<AllocationSourceStrategy> strategies, List<AvailableItem> excludeList = [], Boolean crossDockRelease = false,
-                                                      AllocationMode allocationMode = null, Boolean keepExistingAllocation = false) {
+                                                      AllocationMode allocationMode = null, Boolean keepExistingAllocation = false, BackorderMatch crossDockedMatch = null) {
         Location facility = requisitionItem.requisition.origin
         Product product = requisitionItem.product
 
@@ -382,22 +446,23 @@ class AllocationService {
         allAvailableItems = allAvailableItems.findAll { !it.binLocation?.isNegativeInventoryFallbackLocation() }
 
         List<AllocationSourceStrategy> resolvedStrategies = resolveStrategies(requisitionItem.requisition, strategies)
-        RotationRule rotationRule = getConfiguredRotationRule()
+        List<AvailableItem> rotatedItems = applyRotation(getConfiguredRotationRule(), allAvailableItems)
+        List<AvailableItem> crossDockedItems = ownCrossDockItems(rotatedItems, crossDockedMatch)
+        // What else sits in a cross-dock zone was bought for particular orders
+        List<AvailableItem> ordinaryItems = rotatedItems.findAll { !it.binLocation?.supports(ActivityCode.CROSS_DOCKING) }
 
         // Cross-dock release: take the cross-dock zone first and fall back to ordinary stock only for
         // the quantity no inbound covered
         if (crossDockRelease) {
-            List<AvailableItem> ordered = crossDockFirst(orderByStrategy(
-                    resolvedStrategies.first(), facility, product,
-                    applyRotation(rotationRule, allAvailableItems)), requisitionItem)
-            return stockMovementService.getSuggestedItems(ordered, quantityRequired)
+            return stockMovementService.getSuggestedItems(crossDockedItems +
+                    orderByStrategy(resolvedStrategies.first(), facility, product, ordinaryItems), quantityRequired)
         }
 
         Integer bestQuantityAvailable = 0
         List<AvailableItem> bestItems = []
         AllocationSourceStrategy bestStrategy = null
         for (AllocationSourceStrategy strategy : resolvedStrategies) {
-            List<AvailableItem> ordered = orderByStrategy(strategy, facility, product, applyRotation(rotationRule, allAvailableItems))
+            List<AvailableItem> ordered = crossDockedItems + orderByStrategy(strategy, facility, product, ordinaryItems)
             List<AvailableItem> includedItems = ordered.findAll {
                 !excludeList.contains(it) && it.quantityAvailable > 0 && it.pickable
             }
@@ -533,19 +598,25 @@ class AllocationService {
     }
 
     /**
-     * The order's own cross-dock zone first, then ordinary stock. Other cross-dock zones are left out, since
-     * what sits there was bought for other orders.
+     * Stock in the bins the delivery of the line was put away in, then in the zone of the order's delivery type. Other
+     * orders keep theirs in the same bins, so no more is offered than was put away for the line.
      */
-    private List<AvailableItem> crossDockFirst(List<AvailableItem> availableItems, RequisitionItem requisitionItem) {
-        ActivityCode deliveryActivityCode = requisitionItem.requisition.deliveryTypeCode?.activityCode
-        List<AvailableItem> ownZoneItems = availableItems.findAll {
-            deliveryActivityCode && it.binLocation?.supports(ActivityCode.CROSS_DOCKING) &&
-                    it.binLocation.supports(deliveryActivityCode)
+    private static List<AvailableItem> ownCrossDockItems(List<AvailableItem> availableItems, BackorderMatch crossDockedMatch) {
+        if (!crossDockedMatch?.quantityMatched) {
+            return []
         }
-        List<AvailableItem> ordinaryItems = availableItems.findAll {
-            !it.binLocation?.supports(ActivityCode.CROSS_DOCKING)
+
+        ActivityCode deliveryActivityCode = crossDockedMatch.demand.requisition.deliveryTypeCode?.activityCode
+        List<String> crossDockedBinIds = crossDockedMatch.crossDockedBins*.id
+        BigDecimal quantityLeft = crossDockedMatch.quantityMatched
+        return availableItems.findAll {
+            it.quantityAvailable > 0 && it.pickable && it.binLocation?.supports(ActivityCode.CROSS_DOCKING) &&
+                    (crossDockedBinIds.contains(it.binLocation.id) ||
+                            (deliveryActivityCode && it.binLocation.supports(deliveryActivityCode)))
+        }.sort { crossDockedBinIds.contains(it.binLocation.id) ? 0 : 1 }.each {
+            it.quantityAvailable = [it.quantityAvailable, quantityLeft].min()
+            quantityLeft -= it.quantityAvailable
         }
-        return ownZoneItems + ordinaryItems
     }
 
     private List<AvailableItem> orderByStrategy(AllocationSourceStrategy strategy, Location facility, Product product, List<AvailableItem> availableItems) {

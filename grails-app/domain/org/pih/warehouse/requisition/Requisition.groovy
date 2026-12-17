@@ -204,6 +204,8 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
             "mostRecentErrorMessage",
             "inErrorState",
             "effectiveFulfillmentPolicy",
+            "unallocatedLines",
+            "waitingForStock",
     ]
     static hasOne = [picklist: Picklist]
     static hasMany = [
@@ -352,6 +354,20 @@ class Requisition implements Comparable<Requisition>, Serializable, Historizable
      */
     def getAdditionalRequisitionItems() {
         return requisitionItems?.findAll { it.parentRequisitionItem }
+    }
+
+    /**
+     * Lines not fully allocated. A line waiting for its cross-dock delivery is not one of them.
+     */
+    List<RequisitionItem> getUnallocatedLines() {
+        return initialRequisitionItems?.collectMany { it.getEffectiveItems() }?.findAll { it.hasUnallocatedQuantity() }
+    }
+
+    /**
+     * Whether some of the order is still to be allocated, so it cannot move past picking yet.
+     */
+    boolean isWaitingForStock() {
+        return (partialAllocationAllowed && requisitionItems?.any { it.isBackordered() }) || unallocatedLines
     }
 
     Boolean isWardRequisition() {

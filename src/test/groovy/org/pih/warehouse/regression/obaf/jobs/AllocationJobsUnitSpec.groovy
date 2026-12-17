@@ -6,8 +6,6 @@ import spock.lang.Specification
 import spock.lang.Unroll
 import util.LiquibaseUtil
 
-import org.pih.warehouse.allocation.AllocationMode
-import org.pih.warehouse.allocation.AllocationRequest
 import org.pih.warehouse.allocation.AllocationResult
 import org.pih.warehouse.allocation.AllocationService
 import org.pih.warehouse.allocation.BackorderMatch
@@ -179,7 +177,8 @@ class AllocationJobsUnitSpec extends Specification implements DataTest, JobUnitS
     Product product = product('BOJ')
 
     Map backorderScenario(Map opts = [:]) {
-        Requisition so = new Requisition(requestNumber: 'SO-9', autoAllocationRequested: opts.containsKey('auto') ? opts.auto : true)
+        Requisition so = new Requisition(requestNumber: 'SO-9', status: RequisitionStatus.PICKING,
+                autoAllocationRequested: opts.containsKey('auto') ? opts.auto : true)
         so.id = 'so-9'
         RequisitionItem line = new RequisitionItem(product: product, quantity: 10, requisition: so,
                 quantityBackordered: 6, backorderedReasonCode: ReasonCode.BACKORDER.toString())
@@ -190,7 +189,9 @@ class AllocationJobsUnitSpec extends Specification implements DataTest, JobUnitS
         Shipment shipment = new Shipment(shipmentNumber: 'IN-1', shipmentItems: [inboundItem] as LinkedHashSet)
         shipment.id = 'ship-1'
         Requisition.metaClass.static.findByRequestNumber = { String n -> n == 'SO-9' ? so : null }
-        return [so: so, line: line, shipment: shipment, inboundItem: inboundItem]
+        BackorderMatch crossDocked = new BackorderMatch(demand: line, quantityMatched: 6)
+        backorderMatchingService.findCrossDockedDemand(so) >> [crossDocked]
+        return [so: so, line: line, shipment: shipment, inboundItem: inboundItem, crossDocked: crossDocked]
     }
 
     static AllocationResult allocated(int quantity) {
@@ -212,7 +213,7 @@ class AllocationJobsUnitSpec extends Specification implements DataTest, JobUnitS
         true    | [:]
     }
 
-    void 'AutomaticBackorderReallocationJob releases the backorder from the cross-dock stock and updates the backordered quantity'() {
+    void 'AutomaticBackorderReallocationJob releases the backorder from the cross-dock stock and moves the order to PICKING'() {
         given:
         Map s = backorderScenario()
 
@@ -224,31 +225,8 @@ class AllocationJobsUnitSpec extends Specification implements DataTest, JobUnitS
         1 * putawayTaskService.isCrossDockPutawayCompleted(s.shipment) >> true
         1 * backorderMatchingService.findInboundItemsForRequisition(s.shipment, s.so) >> [s.inboundItem]
         1 * backorderMatchingService.match(s.so, [s.inboundItem]) >> [new BackorderMatch(inboundItem: s.inboundItem, demand: s.line, quantityMatched: 6)]
-        1 * backorderMatchingService.remainingDemand(s.line) >> 6
-        1 * allocationService.allocate({ AllocationRequest r ->
-            r.requisitionItem == s.line && r.quantityRequired == 6 && r.allocationMode == AllocationMode.AUTO && r.crossDockRelease
-        }) >> allocated(6)
+        1 * allocationService.releaseCrossDockedLine(s.crossDocked, []) >> allocated(6)
         1 * stockMovementService.updateRequisitionStatus('so-9', RequisitionStatus.PICKING)
-        s.line.quantityBackordered == null
-        s.line.backorderedReasonCode == null
-    }
-
-    void 'AutomaticBackorderReallocationJob: a partial delivery leaves the rest backordered (reason BACKORDER)'() {
-        given:
-        Map s = backorderScenario()
-        shipmentService.getShipmentInstance('ship-1') >> s.shipment
-        putawayTaskService.isCrossDockPutawayCompleted(s.shipment) >> true
-        backorderMatchingService.findInboundItemsForRequisition(*_) >> [s.inboundItem]
-        backorderMatchingService.match(*_) >> [new BackorderMatch(inboundItem: s.inboundItem, demand: s.line, quantityMatched: 2)]
-        backorderMatchingService.remainingDemand(s.line) >> 6
-
-        when:
-        backorderJob().execute(context(shipmentId: 'ship-1'))
-
-        then:
-        1 * allocationService.allocate(_) >> allocated(2)
-        s.line.quantityBackordered == 4
-        s.line.backorderedReasonCode == ReasonCode.BACKORDER.toString()
     }
 
     void 'AutomaticBackorderReallocationJob: nothing allocated keeps the order out of PICKING'() {
@@ -258,15 +236,13 @@ class AllocationJobsUnitSpec extends Specification implements DataTest, JobUnitS
         putawayTaskService.isCrossDockPutawayCompleted(s.shipment) >> true
         backorderMatchingService.findInboundItemsForRequisition(*_) >> [s.inboundItem]
         backorderMatchingService.match(*_) >> [new BackorderMatch(inboundItem: s.inboundItem, demand: s.line, quantityMatched: 6)]
-        backorderMatchingService.remainingDemand(s.line) >> 6
 
         when:
         backorderJob().execute(context(shipmentId: 'ship-1'))
 
         then:
-        1 * allocationService.allocate(_) >> allocated(0)
+        1 * allocationService.releaseCrossDockedLine(s.crossDocked, []) >> allocated(0)
         0 * stockMovementService.updateRequisitionStatus(*_)
-        s.line.quantityBackordered == 6
     }
 
     void 'AutomaticBackorderReallocationJob defers until the cross-dock putaway is completed (still open, or not created yet)'() {
@@ -319,8 +295,7 @@ class AllocationJobsUnitSpec extends Specification implements DataTest, JobUnitS
         putawayTaskService.isCrossDockPutawayCompleted(s.shipment) >> true
         backorderMatchingService.findInboundItemsForRequisition(*_) >> [s.inboundItem]
         backorderMatchingService.match(*_) >> [new BackorderMatch(inboundItem: s.inboundItem, demand: s.line, quantityMatched: 6)]
-        backorderMatchingService.remainingDemand(s.line) >> 6
-        allocationService.allocate(_) >> { throw new IllegalArgumentException('Insufficient stock') }
+        allocationService.releaseCrossDockedLine(*_) >> { throw new IllegalArgumentException('Insufficient stock') }
 
         when:
         backorderJob().execute(context(shipmentId: 'ship-1'))

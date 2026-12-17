@@ -136,7 +136,8 @@ class ObafJobsIntegrationSpec extends ObafIntegrationSpec {
      */
     Map crossDockScenario(String prefix, int ordered, int delivered) {
         config.set('openboxes.jobs.automaticBackorderReallocationJob.enabled', false)
-        String dc = depot(prefix, [ActivityCode.AUTOMATED_PUTAWAY_CREATION, ActivityCode.AUTO_RECEIVING])
+        String dc = depot(prefix, [ActivityCode.AUTOMATED_PUTAWAY_CREATION, ActivityCode.AUTO_RECEIVING,
+                                   ActivityCode.AUTOMATIC_ALLOCATION_ENABLED])
         bin(dc, 'SORT', [ActivityCode.INBOUND_SORTATION, ActivityCode.RECEIVE_STOCK], false)
         String xdock = bin(dc, 'XDOCK', [ActivityCode.CROSS_DOCKING, ActivityCode.DELIVERY_TYPE_LOCAL_DELIVERY])
         String p = product(prefix)
@@ -185,9 +186,9 @@ class ObafJobsIntegrationSpec extends ObafIntegrationSpec {
 
         then:
         run.exception == null
+        eventually { status(s.so) == RequisitionStatus.PICKING }
         picks(s.so) == [['XDOCK', 'XD', 6, 6]]
         tx { Requisition.get(s.so).requisitionItems*.quantityBackordered } == [null]
-        status(s.so) == RequisitionStatus.PICKING
     }
 
     void 'AutomaticBackorderReallocationJob: a partial delivery allocates what arrived and leaves the rest backordered'() {
@@ -198,6 +199,7 @@ class ObafJobsIntegrationSpec extends ObafIntegrationSpec {
         completeAndRelease(s)
 
         then:
+        eventually { status(s.so) == RequisitionStatus.PICKING }
         picks(s.so) == [['XDOCK', 'XD', 4, 4]]
         tx { RequisitionItem ri = Requisition.get(s.so).requisitionItems[0]; [ri.quantityBackordered, ri.backorderedReasonCode] } ==
                 [6, ReasonCode.BACKORDER.toString()]

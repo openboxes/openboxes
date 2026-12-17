@@ -11,6 +11,7 @@ package org.pih.warehouse.requisition
 
 import grails.validation.ValidationException
 import org.pih.warehouse.allocation.AllocationStatus
+import org.pih.warehouse.api.PickTaskStatus
 import org.pih.warehouse.api.StockMovementItem
 import org.pih.warehouse.auth.AuthService
 import org.pih.warehouse.core.Person
@@ -230,6 +231,14 @@ class RequisitionItem implements Comparable<RequisitionItem>, Serializable {
     }
 
     RequisitionItemStatus getDisplayStatus() {
+        if (quantityCanceled && isCanceled()) {
+            return RequisitionItemStatus.CANCELED
+        }
+
+        if (requisition.status == RequisitionStatus.ISSUED && quantityIssued) {
+            return getStatus()
+        }
+
         if (isParentRequisitionPending()) {
             return RequisitionItemStatus.PENDING
         }
@@ -238,8 +247,17 @@ class RequisitionItem implements Comparable<RequisitionItem>, Serializable {
             return RequisitionItemStatus.CANCELED
         }
 
-        if (isCanceledDuringPick()) {
-            return  RequisitionItemStatus.CANCELED
+        List<RequisitionItem> effectiveItems = getEffectiveItems()
+        List<PicklistItem> picks = effectiveItems.collectMany { it.picklistItems ?: [] }
+        boolean pickingStarted = requisition.status >= RequisitionStatus.PICKING && requisition.status < RequisitionStatus.CANCELED
+        if (pickingStarted && effectiveItems && !picks) {
+            return RequisitionItemStatus.PENDING
+        }
+
+        boolean shortedToZero = picks && !isBackordered() &&
+                picks.every { it.status == PickTaskStatus.STAGED.name() && !it.quantityPicked }
+        if (shortedToZero || isCanceledDuringPick()) {
+            return RequisitionItemStatus.CANCELED
         }
 
         return getStatus()
@@ -744,6 +762,16 @@ class RequisitionItem implements Comparable<RequisitionItem>, Serializable {
         }
 
         return quantityAllocated ?: 0
+    }
+
+    /**
+     * A reason code settles the whole line. Reallocating a pick leaves the code only on the line itself.
+     */
+    boolean hasUnallocatedQuantity() {
+        if (picklistItems && (pickReasonCode || picklistItems.any { it.reasonCode })) {
+            return false
+        }
+        return (picklistItems?.sum { it.quantity } ?: 0) < calculateQuantityRequired()
     }
 
     Boolean isAllocated() {

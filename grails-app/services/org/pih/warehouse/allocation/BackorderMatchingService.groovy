@@ -10,7 +10,11 @@
 package org.pih.warehouse.allocation
 
 import grails.gorm.transactions.Transactional
+import org.hibernate.sql.JoinType
+import org.pih.warehouse.core.ActivityCode
 import org.pih.warehouse.product.Product
+import org.pih.warehouse.putaway.PutawayTask
+import org.pih.warehouse.putaway.PutawayTaskService
 import org.pih.warehouse.requisition.Requisition
 import org.pih.warehouse.requisition.RequisitionItem
 import org.pih.warehouse.shipping.Shipment
@@ -21,6 +25,8 @@ import org.pih.warehouse.shipping.ShipmentItem
  */
 @Transactional
 class BackorderMatchingService {
+
+    PutawayTaskService putawayTaskService
 
     List<BackorderMatch> match(Requisition backorder, Collection<ShipmentItem> inboundItems) {
         List<BackorderMatch> matches = []
@@ -77,6 +83,77 @@ class BackorderMatchingService {
 
         int quantityMatched = Math.min(quantity, candidates.sum { remainingDemand(it) } as int)
         return new BackorderMatch(demand: candidates.first(), quantityMatched: quantityMatched)
+    }
+
+    /**
+     * Lines whose cross-dock delivery has already been put away, with the quantity each of them may take from the zone.
+     * They are found through the putaways and not through the backordered quantity, which a release clears.
+     */
+    List<BackorderMatch> findCrossDockedDemand(Requisition backorder) {
+        List<ShipmentItem> inboundItems = findInboundItems(backorder)
+        Map<String, List<PutawayTask>> completedTasks = inboundItems*.shipment.unique { it.id }.collectEntries {
+            [(it.id): putawayTaskService.findCompletedCrossDockTasks(it)]
+        }
+        inboundItems = inboundItems.findAll { completedTasks[it.shipment.id] }
+        if (!inboundItems) {
+            return []
+        }
+
+        List<String> inboundItemIds = inboundItems*.id
+        Map<String, List<PutawayTask>> tasksByProduct = completedTasks.values().flatten()
+                .findAll { inboundItemIds.contains(it.shipmentItem.id) }
+                .groupBy { it.product.id }
+        List<BackorderMatch> crossDocked = demandItems(backorder).groupBy { it.product.id }.collectMany { productId, demands ->
+            tasksByProduct[productId] ? shareCrossDockStock(demands, tasksByProduct[productId]) : []
+        }
+
+        // The rest was put away outside the zone, so it can only come from ordinary stock
+        List<String> crossDockedIds = crossDocked*.demand*.id
+        return crossDocked + match(backorder, inboundItems)*.demand.unique { it.id }
+                .findAll { !crossDockedIds.contains(it.id) }
+                .collect { new BackorderMatch(demand: it, quantityMatched: 0) }
+    }
+
+    private List<BackorderMatch> shareCrossDockStock(List<RequisitionItem> demands, List<PutawayTask> tasks) {
+        // What a line has already taken stays with it
+        int quantityLeft = tasks.sum { it.quantity } - demands.sum { quantityTakenFromCrossDock(it) }
+
+        // A line that is not backordered may be an ordinary one, so it only counts for what the others leave
+        return demands.sort { a, b ->
+            b.isBackordered() <=> a.isBackordered() ?: remainingDemand(a) <=> remainingDemand(b) ?:
+                    a.quantityNotCanceled() <=> b.quantityNotCanceled()
+        }.findResults { RequisitionItem demand ->
+            int quantityTaken = quantityTakenFromCrossDock(demand)
+            int quantityToTake = Math.max(0, Math.min(quantityLeft, demand.quantityNotCanceled() - quantityTaken))
+            if (!quantityTaken && !quantityToTake) {
+                return null
+            }
+            quantityLeft -= quantityToTake
+            return new BackorderMatch(
+                    demand: demand,
+                    // The picklist of a backordered line is added to, any other one is rebuilt
+                    quantityMatched: demand.isBackordered() ? quantityToTake : quantityToTake + quantityTaken,
+                    crossDockedBins: tasks*.destination.unique { it.id })
+        }
+    }
+
+    private static Integer quantityTakenFromCrossDock(RequisitionItem demand) {
+        return demand.picklistItems?.findAll { it.binLocation?.supports(ActivityCode.CROSS_DOCKING) }?.sum { it.quantity } ?: 0
+    }
+
+    private static List<ShipmentItem> findInboundItems(Requisition backorder) {
+        List<String> productIds = backorder?.requisitionItems*.product*.id?.unique()
+        if (!productIds) {
+            return []
+        }
+        return ShipmentItem.createCriteria().list {
+            createAlias("backorderItem", "bi", JoinType.LEFT_OUTER_JOIN)
+            'in'("product.id", productIds)
+            or {
+                eq("backorderReference", backorder.requestNumber)
+                eq("bi.requisition.id", backorder.id)
+            }
+        }
     }
 
     /**

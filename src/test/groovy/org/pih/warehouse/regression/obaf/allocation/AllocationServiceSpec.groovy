@@ -15,6 +15,8 @@ import org.pih.warehouse.allocation.AllocationResult
 import org.pih.warehouse.allocation.AllocationService
 import org.pih.warehouse.allocation.AllocationSourceStrategy
 import org.pih.warehouse.allocation.AllocationStep
+import org.pih.warehouse.allocation.BackorderMatch
+import org.pih.warehouse.allocation.BackorderMatchingService
 import org.pih.warehouse.api.AvailableItem
 import org.pih.warehouse.api.SuggestedItem
 import org.pih.warehouse.auth.AuthService
@@ -65,6 +67,7 @@ class AllocationServiceSpec extends Specification implements ServiceUnitTest<All
     InventoryService inventoryService = Mock()
     ProductAvailabilityService productAvailabilityService = Mock()
     AuthService authService = Mock()
+    BackorderMatchingService backorderMatchingService = Mock()
 
     Location facility
     Location preferred, storage, storage2, display
@@ -82,11 +85,13 @@ class AllocationServiceSpec extends Specification implements ServiceUnitTest<All
         service.inventoryService = inventoryService
         service.productAvailabilityService = productAvailabilityService
         service.authService = authService
+        service.backorderMatchingService = backorderMatchingService
 
         // the pure suggestion functions run for real
         stockMovementService.getSuggestedItems(_, _) >> { List items, Integer q -> realStockMovementService.getSuggestedItems(items, q) }
         stockMovementService.getPrepickSuggestedItems(_, _) >> { List items, Integer q -> realStockMovementService.getPrepickSuggestedItems(items, q) }
         authService.withSystemUser(_) >> { Closure c -> c.call() }
+        backorderMatchingService.findCrossDockedDemand(_) >> []
 
         config.openboxes.order.allocation.remove('source')
         config.openboxes.order.allocation.remove('rotation')
@@ -128,9 +133,9 @@ class AllocationServiceSpec extends Specification implements ServiceUnitTest<All
         stockMovementService.getAvailableItems(_, ri, false, _) >> { args -> new ArrayList(items) }
     }
 
-    AllocationResult auto(RequisitionItem ri, Integer quantity = null, List<AllocationSourceStrategy> strategies = [], boolean crossDock = false) {
+    AllocationResult auto(RequisitionItem ri, Integer quantity = null, List<AllocationSourceStrategy> strategies = []) {
         return service.allocate(new AllocationRequest(requisitionItem: ri, quantityRequired: quantity, allocationMode: AllocationMode.AUTO,
-                allocationStrategies: strategies, crossDockRelease: crossDock), false)
+                allocationStrategies: strategies), false)
     }
 
     static List<List> picks(List<SuggestedItem> items) {
@@ -443,10 +448,11 @@ class AllocationServiceSpec extends Specification implements ServiceUnitTest<All
         RequisitionItem ri = line(r, 10, [quantityBackordered: 6, backorderedReasonCode: ReasonCode.BACKORDER.toString()])
 
         when:
-        AllocationResult result = service.allocate(new AllocationRequest(requisitionItem: ri, quantityRequired: 6,
-                allocationMode: AllocationMode.AUTO, allocationStrategies: [], crossDockRelease: true), true)
+        AllocationResult result = service.releaseCrossDockedLine(
+                new BackorderMatch(demand: ri, quantityMatched: 4, crossDockedBins: [crossDock]), [])
 
         then:
+        1 * backorderMatchingService.remainingDemand(ri) >> 6
         1 * stockMovementService.getAvailableItems(facility, ri, false, false) >>
                 [available(lot(product, 'OTHER', days(1)), otherZone, 9), available(lot(product, 'STOCK', days(5)), storage, 50),
                  available(lot(product, 'ANY', days(2)), untypedZone, 9), available(lot(product, 'INBOUND', days(300)), crossDock, 4)]
@@ -454,15 +460,20 @@ class AllocationServiceSpec extends Specification implements ServiceUnitTest<All
         0 * stockMovementService.clearPicklist(_ as RequisitionItem)
         1 * stockMovementService.allocateSuggestedItems(ri, _, true)
         picks(result.suggestedItems) == [['XDOCK', 'INBOUND', 4], ['STOR', 'STOCK', 2]]
+        ri.quantityBackordered == null
+        ri.backorderedReasonCode == null
     }
 
-    void 'cross-dock release ignores a backorder (it IS the backorder being released)'() {
+    void 'cross-dock release ignores a backorder (it IS the backorder being released) and leaves what is missing backordered'() {
         given:
         RequisitionItem ri = line(requisition(), 5, [quantityBackordered: 5, backorderedReasonCode: ReasonCode.BACKORDER.toString()])
-        stockMovementService.getAvailableItems(facility, ri, false, false) >> [available(lot(product, 'X', days(5)), storage, 9)]
+        stockMovementService.getAvailableItems(facility, ri, false, false) >> [available(lot(product, 'X', days(5)), storage, 3)]
+        backorderMatchingService.remainingDemand(ri) >> 5
 
         expect:
-        picks(auto(ri, 5, [], true).suggestedItems) == [['STOR', 'X', 5]]
+        picks(service.releaseCrossDockedLine(new BackorderMatch(demand: ri, quantityMatched: 0), []).suggestedItems) == [['STOR', 'X', 3]]
+        ri.quantityBackordered == 2
+        ri.backorderedReasonCode == ReasonCode.BACKORDER.toString()
     }
 
     // ------------------------------------------------------------------ pre-pick

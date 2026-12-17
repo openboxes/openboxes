@@ -557,9 +557,7 @@ class PickTaskService {
             boolean allTasksPicked = allOrderTasks.every {
                 it.status in [PickTaskStatus.PICKED.name(), PickTaskStatus.STAGED.name()]
             }
-            boolean partialAllocation = requisition.partialAllocationAllowed
-            boolean backordered = requisition.requisitionItems?.any { it.isBackordered() }
-            if (allTasksPicked && (!partialAllocation || !backordered) && requisition.status < RequisitionStatus.PICKED) {
+            if (allTasksPicked && requisition.status < RequisitionStatus.PICKED && !requisition.isWaitingForStock()) {
                 requisition.status = RequisitionStatus.PICKED
             }
         } else if (task.status == PickTaskStatus.STAGED) {
@@ -578,9 +576,7 @@ class PickTaskService {
             boolean allTasksStaged = allOrderTasks.every {
                 it.status == PickTaskStatus.STAGED.name()
             }
-            boolean partialAllocation = requisition.partialAllocationAllowed
-            boolean backordered = requisition.requisitionItems?.any { it.isBackordered() }
-            if (allTasksStaged && (!partialAllocation || !backordered)) {
+            if (allTasksStaged && !requisition.isWaitingForStock()) {
                 stageRequisition(requisition)
             }
         }
@@ -649,6 +645,8 @@ class PickTaskService {
             }
         }
 
+        validateFullyAllocated(tasks)
+
         // Validate the zone for every task up front so the drop fails atomically rather than
         // partially transferring stock before hitting a mismatch on a later item.
         boolean overrideStagingLocationZone = command.overrideStagingLocationZone ?: false
@@ -667,6 +665,17 @@ class PickTaskService {
             existingPickItem.stagedBy = stagedBy
 
             save(task)
+        }
+    }
+
+    private static void validateFullyAllocated(List<PickTask> tasks) {
+        tasks*.requisition.unique { it.id }.each { Requisition requisition ->
+            List<RequisitionItem> unallocatedLines = requisition.unallocatedLines
+            if (unallocatedLines) {
+                throw new IllegalStateException("Order ${requisition.requestNumber} cannot be staged, not fully allocated: " +
+                        "${unallocatedLines*.product*.productCode.join(', ')}. " +
+                        "Amend the order or allocate the missing stock first.")
+            }
         }
     }
 

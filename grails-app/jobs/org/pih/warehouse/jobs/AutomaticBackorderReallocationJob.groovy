@@ -1,14 +1,10 @@
 package org.pih.warehouse.jobs
 
 import grails.util.Holders
-import org.pih.warehouse.allocation.AllocationMode
-import org.pih.warehouse.allocation.AllocationRequest
 import org.pih.warehouse.allocation.AllocationResult
 import org.pih.warehouse.allocation.AllocationSourceStrategy
 import org.pih.warehouse.allocation.BackorderMatch
-import org.pih.warehouse.core.ReasonCode
 import org.pih.warehouse.requisition.Requisition
-import org.pih.warehouse.requisition.RequisitionItem
 import org.pih.warehouse.requisition.RequisitionStatus
 import org.pih.warehouse.shipping.Shipment
 import org.pih.warehouse.shipping.ShipmentItem
@@ -75,11 +71,9 @@ class AutomaticBackorderReallocationJob {
      * Allocates a backorder once its cross-dock stock has landed in the cross-dock zone. The
      * quantity covered by the sales link comes from that zone, anything still missing may be taken
      * from ordinary stock, and whatever is left over stays backordered so the order waits for the
-     * next delivery.
+     * next delivery. An order that is not allocated yet is allocated as a whole or not at all.
      */
     private void releaseCrossDockDemand(Shipment shipment, Requisition requisition, List<AllocationSourceStrategy> strategies) {
-        boolean allocatedAnything = false
-
         List<BackorderMatch> matches = backorderMatchingService.match(
                 requisition, backorderMatchingService.findInboundItemsForRequisition(shipment, requisition))
         Set<String> demandItemIds = matches.collect { it.demand?.id }.findAll() as Set
@@ -89,49 +83,17 @@ class AutomaticBackorderReallocationJob {
             return
         }
 
-        requisition?.requisitionItems?.each { RequisitionItem requisitionItem ->
-            if (!demandItemIds.contains(requisitionItem.id)) {
-                return
-            }
-
-            Integer quantityOutstanding = backorderMatchingService.remainingDemand(requisitionItem)
-            if (quantityOutstanding <= 0) {
-                log.info("Requisition item ${requisitionItem.id} has no demand left, skipping")
-                return
-            }
-
-            AllocationRequest allocationRequest = new AllocationRequest(
-                    quantityRequired: quantityOutstanding,
-                    requisitionItem: requisitionItem,
-                    allocationMode: AllocationMode.AUTO,
-                    allocationStrategies: strategies,
-                    crossDockRelease: true)
-            AllocationResult result = allocationService.allocate(allocationRequest)
-
-            Integer quantityAllocated = result?.suggestedItems?.sum { it.quantityPicked } ?: 0
-            if (quantityAllocated > 0) {
-                allocatedAnything = true
-            }
-            updateQuantityBackordered(requisitionItem, quantityOutstanding, quantityAllocated)
-            log.info("Cross-dock release allocated ${quantityAllocated} for requisition item ${requisitionItem.id}")
+        if (requisition.status < RequisitionStatus.PICKING) {
+            AutomaticAllocationJob.triggerNow([requisitionId: requisition.id])
+            return
         }
 
-        if (allocatedAnything) {
+        List<AllocationResult> results = backorderMatchingService.findCrossDockedDemand(requisition)
+                .findAll { demandItemIds.contains(it.demand.id) }
+                .findResults { allocationService.releaseCrossDockedLine(it, strategies) }
+
+        if (results.any { it.suggestedItems }) {
             stockMovementService.updateRequisitionStatus(requisition.id, RequisitionStatus.PICKING)
         }
-    }
-
-    private void updateQuantityBackordered(RequisitionItem requisitionItem, Integer quantityUncovered,
-                                           Integer quantityAllocated) {
-        Integer quantityRemaining = Math.max(0, (quantityUncovered ?: 0) - (quantityAllocated ?: 0))
-
-        if (quantityRemaining > 0) {
-            requisitionItem.quantityBackordered = quantityRemaining
-            requisitionItem.backorderedReasonCode = ReasonCode.BACKORDER.toString()
-        } else {
-            requisitionItem.quantityBackordered = null
-            requisitionItem.backorderedReasonCode = null
-        }
-        requisitionItem.save(failOnError: true)
     }
 }
