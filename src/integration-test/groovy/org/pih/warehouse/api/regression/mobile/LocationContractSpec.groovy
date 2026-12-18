@@ -94,7 +94,6 @@ class LocationContractSpec extends MobileContractSpec {
     }
 
     @Covers('src/apis/locations.ts#searchInternalLocations')
-    @PendingFeature(reason = 'KNOWN MISMATCH (minLength guard): every screen that lists bins (InboundReceiveDetail, Transfer, PackingLocationPage, PutawayItem) calls searchInternalLocations with searchTerm= (empty) plus parentLocation.id/max/offset; InternalLocationApiController.search answers {data:[]} for any term shorter than openboxes.typeahead.minLength (3), so those bin pickers are always empty')
     void 'GET /internalLocations/search with the screens empty term lists the facility bins'() {
         when:
         CallResult r = call('src/apis/locations.ts#searchInternalLocations',
