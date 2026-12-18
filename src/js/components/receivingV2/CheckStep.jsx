@@ -17,7 +17,6 @@ const CheckStep = ({ previous }) => {
   const {
     onCompleteReceipt,
     isCompleteDisabled,
-    onSaveAndExit,
     control,
     view,
     table,
@@ -66,7 +65,6 @@ const CheckStep = ({ previous }) => {
           updateFilterParams={filters.updateFilterParams}
           clearFilterParams={filters.clearFilterParams}
           onCancelAllRemaining={cancelRemaining.selectAll}
-          onSaveAndExit={onSaveAndExit}
           onResetSort={filters.resetSort}
         />
         <ConfirmReceiptTable
