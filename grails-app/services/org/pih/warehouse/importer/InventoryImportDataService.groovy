@@ -23,6 +23,7 @@ import org.pih.warehouse.core.date.JavaUtilDateParser
 import org.pih.warehouse.inventory.InventoryBaselineTransactionCommand
 import org.pih.warehouse.inventory.InventoryImportProductInventoryTransactionService
 import org.pih.warehouse.inventory.InventoryItem
+import org.pih.warehouse.inventory.InventoryItemManager
 import org.pih.warehouse.inventory.InventoryService
 import org.pih.warehouse.inventory.ProductAvailabilityService
 import org.pih.warehouse.inventory.Transaction
@@ -41,6 +42,7 @@ class InventoryImportDataService implements ImportDataService {
     private static final SimpleDateFormat EXPIRATION_DATE_FORMAT = new SimpleDateFormat("yy-mm")
 
     InventoryService inventoryService
+    InventoryItemManager inventoryItemManager
     ProductAvailabilityService productAvailabilityService
     InventoryImportProductInventoryTransactionService inventoryImportProductInventoryTransactionService
     GrailsApplication grailsApplication
@@ -68,7 +70,7 @@ class InventoryImportDataService implements ImportDataService {
                 }
 
                 row.isNewItem = false
-                def inventoryItem = InventoryItem.findByProductAndLotNumber(product, lotNumber)
+                InventoryItem inventoryItem = inventoryItemManager.getInventoryItem(product, row.lotNumber?.toString())
                 if (!inventoryItem) {
                     row.isNewItem = true
                     command.warnings[index] << "Inventory item for lot number '${lotNumber}' does not exist and will be created"

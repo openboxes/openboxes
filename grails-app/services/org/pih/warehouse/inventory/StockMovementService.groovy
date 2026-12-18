@@ -68,7 +68,6 @@ import org.pih.warehouse.picklist.PicklistItem
 import org.pih.warehouse.product.Product
 import org.pih.warehouse.product.ProductAssociationTypeCode
 import org.pih.warehouse.product.ProductService
-import org.pih.warehouse.putaway.PutawayService
 import org.pih.warehouse.receiving.Receipt
 import org.pih.warehouse.receiving.ReceiptItem
 import org.pih.warehouse.requisition.ReplenishmentTypeCode
@@ -105,6 +104,7 @@ class StockMovementService {
     RequisitionService requisitionService
     ShipmentService shipmentService
     InventoryService inventoryService
+    InventoryItemManager inventoryItemManager
     ProductAvailabilityService productAvailabilityService
     LocationService locationService
     DataService dataService
@@ -1394,13 +1394,14 @@ class StockMovementService {
                             "Requisition item id: ${data.id} not found"
                     )
                 }
+
                 if (pickPageItem) {
 
                     // TODO Add guidance for developers - we ALWAYS need to resolve to an inventory
                     //  item when we're working with a lot number.
                     // Resolve given lot number to an inventory item
-                    InventoryItem inventoryItem =
-                            pickPageItem.requisitionItem.product.getInventoryItem(data.lotNumber, data.expirationDate)
+                    InventoryItem inventoryItem = inventoryItemManager.getInventoryItem(
+                            pickPageItem.requisitionItem.product, data.lotNumber)
 
                     // If there's no inventory item for the provide lot number, we throw a validation error
                     if (!inventoryItem) {
@@ -1750,7 +1751,8 @@ class StockMovementService {
             // Iterate over all of the picklist items to import and attempt to create a picklist item
             picklistItemsToImport.each { params ->
 
-                InventoryItem inventoryItem = pickPageItem.requisitionItem.product.getInventoryItem(params.lotNumber, params.expirationDate)
+                InventoryItem inventoryItem = inventoryItemManager.getInventoryItem(
+                        pickPageItem.requisitionItem.product, params.lotNumber)
                 Location internalLocation = command.location.getInternalLocation(params.binLocation)
 
                 // Get the available item for the provide lot number and bin location

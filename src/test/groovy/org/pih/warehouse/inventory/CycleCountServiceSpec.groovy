@@ -18,6 +18,7 @@ import org.pih.warehouse.core.mapper.SmartMapper
 import org.pih.warehouse.product.Category
 import org.pih.warehouse.product.Product
 import org.pih.warehouse.product.ProductDtoMapper
+import org.pih.warehouse.product.lot.ProductLot
 
 import testutil.MessageLocalizerStub
 
@@ -63,6 +64,16 @@ class CycleCountServiceSpec extends Specification implements DataTest {
         cycleCountService.cycleCountTransactionService = cycleCountTransactionServiceMock
 
         cycleCountService.smartMapper = applicationContext.getBean(SmartMapper)
+        // The repository runs HQL, which DataTest does not support. Lot matching has its own tests, so simply
+        // match each product lot to the lots with exactly the same product and lot number.
+        InventoryItemRepository inventoryItemRepositoryStub = Stub() {
+            findAllByProductLots(_) >> { arguments ->
+                (arguments[0] as Collection<ProductLot>).collectEntries { ProductLot productLot ->
+                    [(productLot): InventoryItem.findAllByProductAndLotNumber(productLot.product, productLot.lotNumber)]
+                }
+            }
+        }
+        cycleCountService.inventoryItemManager = new InventoryItemManager(inventoryItemRepositoryStub)
     }
 
     void cleanup() {
