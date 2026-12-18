@@ -27,6 +27,8 @@ import org.pih.warehouse.core.ZebraService
 @Transactional
 class InternalLocationApiController {
 
+    static final int DEFAULT_LIST_MAX = 25
+
     LocationService locationService
     ZebraService zebraService
     GrailsApplication grailsApplication
@@ -39,10 +41,20 @@ class InternalLocationApiController {
     }
 
     def search() {
+        // Only a typed term that is too short is short-circuited; a missing or blank term lists the locations
         def minLength = grailsApplication.config.openboxes.typeahead.minLength
-        if (params?.searchTerm?.size() < minLength) {
+        String searchTerm = params.searchTerm?.trim()
+        if (searchTerm && searchTerm.size() < minLength) {
             render([data: [], totalCount: 0] as JSON)
             return
+        }
+
+        // Listing without a term must stay bounded for callers that do not page the results
+        if (!searchTerm) {
+            params.remove("searchTerm")
+            if (!params.max) {
+                params.max = DEFAULT_LIST_MAX
+            }
         }
 
         LocationTypeCode[] locationTypeCodes = params.locationTypeCode ? params.list("locationTypeCode") : [LocationTypeCode.INTERNAL, LocationTypeCode.BIN_LOCATION]
