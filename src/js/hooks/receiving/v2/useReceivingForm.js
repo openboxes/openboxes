@@ -87,12 +87,10 @@ const useReceivingForm = ({ next }) => {
     dispatch(showSpinner());
     try {
       await flush();
-    } catch {
-      return;
+      next();
     } finally {
       dispatch(hideSpinner());
     }
-    next();
   };
 
   const { onLocationAutofill, onPackLevelLocationChange } = useTableLocationAutofill({
