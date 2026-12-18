@@ -79,15 +79,6 @@ const ConfirmReceiptFilters = ({
             EndIcon={<RiCloseCircleLine size={16} />}
           />
         )}
-        <Button
-          label="react.receiving.saveAndExit.label"
-          defaultLabel="Save & Exit"
-          tooltipLabel="react.receiving.saveAndExit.tooltip.label"
-          defaultTooltipLabel="Save and exit without completing the receipt"
-          variant="secondary"
-          onClick={onSaveAndExit}
-          EndIcon={<RiLogoutBoxRLine size={16} />}
-        />
       </div>
     </div>
   );
