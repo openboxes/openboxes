@@ -14,7 +14,8 @@ import Button from 'components/form-elements/Button';
 import SlidingButtonGroup from 'components/form-elements/v2/SlidingButtonGroup';
 import Switch from 'components/form-elements/v2/Switch';
 import filterFields from 'components/receivingV2/FilterFields';
-import receivingViewOptions, { ReceivingView } from 'consts/receivingViewOptions';
+import { ReceivingView } from 'consts/receivingViewOptions';
+import useReceivingViewOptions from 'hooks/receiving/v2/useReceivingViewOptions';
 import useTranslate from 'hooks/useTranslate';
 
 /**
@@ -27,6 +28,7 @@ const ReceivingFilters = ({
   putawayEnabled,
   onPutawayChange,
   onAutofillQuantities,
+  isSorted,
   onResetSort,
   updateFilterParams,
   clearFilterParams,
@@ -41,15 +43,7 @@ const ReceivingFilters = ({
   // already translated labels.
   const fields = useMemo(() => filterFields(translate), [translate]);
 
-  const viewOptions = useMemo(() => receivingViewOptions.map((option) => {
-    // If the shipment has no pack levels, disable the packing list view.
-    const disabled = option.value === ReceivingView.PACKING_LIST && !packingListViewEnabled;
-
-    return {
-      ...option,
-      disabled,
-    };
-  }), [packingListViewEnabled, translate]);
+  const viewOptions = useReceivingViewOptions(packingListViewEnabled);
 
   // Clearing the filters is not a submit, so the snapshot of matching rows has to be
   // dropped here as well - otherwise the table would keep showing the previously
@@ -75,6 +69,8 @@ const ReceivingFilters = ({
         filterFields={fields}
         updateFilterParams={updateFilterParams}
         onClear={onClear}
+        customClearButtonLabel="react.receiving.clearAllFilters.label"
+        customClearButtonDefaultLabel="Clear all filters"
         disableAutoUpdateFilterParams
         allowEmptySubmit
         hidden={false}
@@ -83,6 +79,19 @@ const ReceivingFilters = ({
         isLoading={!translationsFetched}
         autoSubmit
       />
+      {view !== ReceivingView.PACKING_LIST && (
+        <Button
+          label="react.receiving.undoSort.label"
+          defaultLabel="Undo sort"
+          tooltipLabel="react.receiving.resetSorting.tooltip.label"
+          defaultTooltipLabel="Revert the list to the order of the original shipment"
+          variant="primary-outline"
+          className="receiving-filters__undo-sort"
+          onClick={onResetSort}
+          disabled={!isSorted}
+          StartIcon={<RiRefreshLine size={14} />}
+        />
+      )}
       <div className="receiving-filters__row receiving-filters__actions d-flex flex-wrap justify-content-end align-items-center">
         {hasBinLocationSupport && (
           <div data-testid="show-putaway-switch">
@@ -106,17 +115,6 @@ const ReceivingFilters = ({
               }}
             />
           </div>
-        )}
-        {view !== ReceivingView.PACKING_LIST && (
-          <Button
-            label="react.receiving.resetSorting.label"
-            defaultLabel="Reset sorting"
-            tooltipLabel="react.receiving.resetSorting.tooltip.label"
-            defaultTooltipLabel="Revert the list to the order of the original shipment"
-            variant="secondary"
-            onClick={onResetSort}
-            EndIcon={<RiRefreshLine size={16} />}
-          />
         )}
         <Button
           label="react.receiving.autofillQuantities.label"
@@ -149,6 +147,7 @@ ReceivingFilters.propTypes = {
   putawayEnabled: PropTypes.bool.isRequired,
   onPutawayChange: PropTypes.func.isRequired,
   onAutofillQuantities: PropTypes.func.isRequired,
+  isSorted: PropTypes.bool.isRequired,
   onResetSort: PropTypes.func.isRequired,
   updateFilterParams: PropTypes.func.isRequired,
   clearFilterParams: PropTypes.func.isRequired,

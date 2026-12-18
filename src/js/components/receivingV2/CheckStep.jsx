@@ -17,9 +17,10 @@ const CheckStep = ({ previous }) => {
   const {
     onCompleteReceipt,
     isCompleteDisabled,
-    onSaveAndExit,
     control,
     view,
+    setView,
+    showPackLevel,
     table,
     nextBadge,
     filters,
@@ -63,10 +64,12 @@ const CheckStep = ({ previous }) => {
         <ConfirmReceiptInfo control={control} />
         <ConfirmReceiptFilters
           view={view}
+          onViewChange={setView}
+          packingListViewEnabled={showPackLevel}
+          isSorted={Boolean(table.sort)}
           updateFilterParams={filters.updateFilterParams}
           clearFilterParams={filters.clearFilterParams}
           onCancelAllRemaining={cancelRemaining.selectAll}
-          onSaveAndExit={onSaveAndExit}
           onResetSort={filters.resetSort}
         />
         <ConfirmReceiptTable
