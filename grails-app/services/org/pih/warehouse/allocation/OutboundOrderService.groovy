@@ -136,12 +136,19 @@ class OutboundOrderService {
             return
         }
 
-        AllocationResult result = allocationService.allocate(new AllocationRequest(
-                quantityRequired: quantityOutstanding,
-                requisitionItem: requisitionItem,
-                allocationMode: AllocationMode.AUTO,
-                allocationStrategies: strategies,
-                keepExistingAllocation: true), false)
+        AllocationResult result
+        try {
+            result = allocationService.allocate(new AllocationRequest(
+                    quantityRequired: quantityOutstanding,
+                    requisitionItem: requisitionItem,
+                    allocationMode: AllocationMode.AUTO,
+                    allocationStrategies: strategies,
+                    keepExistingAllocation: true), false)
+        } catch (Exception e) {
+            allocationService.logAllocationFailure(requisitionItem.requisition.id, "The quantity of " +
+                    "${requisitionItem.product?.productCode} was not changed. ${e.message ?: 'Unknown error'}")
+            throw e
+        }
 
         List<PicklistItem> picklistItems = PicklistItem.findAllByRequisitionItem(requisitionItem)
         result.suggestedItems.each { SuggestedItem suggestedItem ->
@@ -172,9 +179,8 @@ class OutboundOrderService {
         }
 
         Collection<PicklistItem> picklistItems = requisition.picklist?.picklistItems ?: []
-        boolean waitsForBackorder = requisition.partialAllocationAllowed && requisition.requisitionItems.any { it.isBackordered() }
 
-        if (waitsForBackorder || picklistItems.any { it.quantityRemaining > 0 }) {
+        if (requisition.isWaitingForStock() || picklistItems.any { it.quantityRemaining > 0 }) {
             requisition.status = RequisitionStatus.PICKING
         } else if (picklistItems && picklistItems.every { it.status == PickTaskStatus.STAGED.name() }) {
             if (requisition.status != RequisitionStatus.STAGED) {

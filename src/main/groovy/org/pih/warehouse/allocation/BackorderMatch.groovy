@@ -9,6 +9,7 @@
  **/
 package org.pih.warehouse.allocation
 
+import org.pih.warehouse.core.Location
 import org.pih.warehouse.requisition.RequisitionItem
 import org.pih.warehouse.shipping.ShipmentItem
 
@@ -17,6 +18,11 @@ class BackorderMatch {
     ShipmentItem inboundItem
     RequisitionItem demand
     Integer quantityMatched
+
+    /**
+     * Cross-dock bins the stock was put away in, set only once that putaway is completed
+     */
+    List<Location> crossDockedBins
 
     @Override
     String toString() {

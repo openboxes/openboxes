@@ -2,6 +2,7 @@
 <%@ page import="org.pih.warehouse.requisition.RequisitionItemStatus" %>
 <%@ page import="org.pih.warehouse.LocalizationUtil" %>
 <g:set var="quantityRemaining" value="${(requisitionItem?.quantity?:0)-(requisitionItem?.calculateQuantityPicked()?:0)}" />
+<g:set var="displayStatus" value="${requisitionItem?.displayStatus}"/>
 <tr class="${(i % 2) == 0 ? 'odd' : 'even'} ${(requisitionItem?.isCanceled())?'canceled':''}">
 
     <td class="middle center">
@@ -30,13 +31,13 @@
         </td>
     </g:if>
     <td class="middle">
-        <div class="tag ${requisitionItem.isCanceled() || requisitionItem.isCanceledDuringPick() || requisitionItem.isRejected() ? 'tag-danger' :
+        <div class="tag ${displayStatus == RequisitionItemStatus.CANCELED ? 'tag-danger' :
                 requisitionItem.isSubstituted() || requisitionItem.isReduced() ? 'tag-warning' : 'tag-alert'}">
-            <g:if test="${requisitionItem?.status==RequisitionItemStatus.APPROVED && requisitionItem?.requisition?.status == RequisitionStatus.ISSUED}">
+            <g:if test="${displayStatus==RequisitionItemStatus.APPROVED && requisitionItem?.requisition?.status == RequisitionStatus.ISSUED}">
                 <format:metadata obj="${requisitionItem?.requisition?.status}"/>
             </g:if>
             <g:else>
-                <format:metadata obj="${requisitionItem?.displayStatus}"/>
+                <format:metadata obj="${displayStatus}"/>
             </g:else>
         </div>
     </td>

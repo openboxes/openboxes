@@ -29,4 +29,9 @@ class AllocationRequest {
      * Allocates only the quantity required on top of the existing picklist, which is left as it is.
      */
     Boolean keepExistingAllocation = false
+
+    /**
+     * What the line may take from the cross-dock zone, nothing when not set
+     */
+    BackorderMatch crossDockedMatch
 }

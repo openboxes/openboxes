@@ -790,8 +790,16 @@ class PutawayTaskService {
      */
     @Transactional(readOnly = true)
     boolean isCrossDockPutawayCompleted(Shipment shipment) {
+        return !findCompletedCrossDockTasks(shipment).isEmpty()
+    }
+
+    /**
+     * The cross-dock putaways of the shipment, or none as long as any of them is open.
+     */
+    @Transactional(readOnly = true)
+    List<PutawayTask> findCompletedCrossDockTasks(Shipment shipment) {
         if (!shipment) {
-            return false
+            return []
         }
         List<PutawayTask> tasks = PutawayTask.createCriteria().list {
             ne('status', PutawayTaskStatus.CANCELED)
@@ -805,7 +813,7 @@ class PutawayTaskService {
         } as List<PutawayTask>
 
         List<PutawayTask> crossDockTasks = tasks.findAll { it.putawayTypeCode == PutawayTypeCode.CROSS_DOCK }
-        return crossDockTasks && crossDockTasks.every { it.status == PutawayTaskStatus.COMPLETED }
+        return crossDockTasks.every { it.status == PutawayTaskStatus.COMPLETED } ? crossDockTasks : []
     }
 
     List<Location> getAlternateDestinations(PutawayTask task) {

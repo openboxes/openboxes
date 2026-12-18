@@ -3,6 +3,7 @@ package org.pih.warehouse.requisition
 import grails.testing.gorm.DomainUnitTest
 import grails.validation.ValidationException
 import org.pih.warehouse.core.ReasonCode
+import org.pih.warehouse.picklist.PicklistItem
 import org.pih.warehouse.product.Product
 import org.pih.warehouse.product.ProductPackage
 import spock.lang.Specification
@@ -61,6 +62,7 @@ class RequisitionItemSpec extends Specification implements DomainUnitTest<Requis
         requisitionItem.requisition.status = RequisitionStatus.CHECKING
         requisitionItem.quantity = quantity
         requisitionItem.quantityApproved = quantityApproved
+        requisitionItem.picklistItems = [new PicklistItem(quantityPicked: 1)] as Set
 
         expect:
         requisitionItem.isApproved() == isApproved
@@ -84,6 +86,7 @@ class RequisitionItemSpec extends Specification implements DomainUnitTest<Requis
         requisitionItem.requisition.status = RequisitionStatus.CHECKING
         requisitionItem.quantityCanceled = quantityCancelled
         modificationItem.quantity = 1
+        modificationItem.picklistItems = [new PicklistItem(quantityPicked: 1)] as Set
         requisitionItem.modificationItem = modificationItem
         requisitionItem.quantity = 1
 
@@ -106,6 +109,7 @@ class RequisitionItemSpec extends Specification implements DomainUnitTest<Requis
         requisitionItem.requisition.status = RequisitionStatus.CHECKING
         requisitionItem.quantityCanceled = quantityCancelled
         requisitionItem.quantity = quantity
+        requisitionItem.picklistItems = [new PicklistItem(quantityPicked: quantityPicked)] as Set
 
         expect:
         requisitionItem.isCanceled() == isCancelled
