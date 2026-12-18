@@ -79,6 +79,7 @@ const ReceivingStep = ({ next }) => {
           putawayEnabled={putawayEnabled}
           onPutawayChange={setPutawayEnabled}
           onAutofillQuantities={autofillQuantities}
+          isSorted={Boolean(sort)}
           onResetSort={resetSort}
           updateFilterParams={updateFilterParams}
           clearFilterParams={clearFilterParams}

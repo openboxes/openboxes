@@ -1,7 +1,8 @@
 .receiving-filters {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 
   &__row {
     gap: 12px;
@@ -9,10 +10,34 @@
 
   &__actions {
     gap: 12px;
+    margin-left: auto;
   }
 
   .filter-select .filter-select__control {
     min-height: 36px;
+  }
+
+  .filter-header {
+    gap: 8px;
+  }
+
+  .filters-row:empty {
+    display: none !important;
+  }
+
+  .search-input {
+    width: 270px;
+  }
+
+  .filter-header .buttons .transparent-button {
+    color: var(--blue-primary);
+  }
+
+  .receiving-filters__undo-sort {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
   }
 
   &__switch {
@@ -454,43 +479,6 @@
       font-weight: 600;
       font-size: 12px;
       line-height: 14px;
-    }
-  }
-
-  &__action-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-
-    &-filters {
-      flex-grow: 1;
-      min-width: 0;
-    }
-
-    .filter-select .filter-select__control {
-      min-height: 36px;
-    }
-
-    &-buttons,
-    .filter-group.order-1,
-    .filter-header .buttons {
-      flex-shrink: 0;
-    }
-
-    button {
-      white-space: nowrap;
-    }
-
-    .filter-header > div:first-child,
-    .filter-group:has(.search-input),
-    .filter-group:has(.search-input) .form-element-container {
-      min-width: 0;
-    }
-
-    .search-input {
-      max-width: 100%;
-      min-width: 240px;
     }
   }
 }

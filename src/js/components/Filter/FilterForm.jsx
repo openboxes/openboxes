@@ -37,6 +37,8 @@ const FilterForm = ({
   isLoading,
   customSubmitButtonLabel,
   customSubmitButtonDefaultLabel,
+  customClearButtonLabel,
+  customClearButtonDefaultLabel,
   showFilterVisibilityToggler,
   showSearchField,
   disableAutoUpdateFilterParams,
@@ -213,8 +215,8 @@ const FilterForm = ({
                   </div>
                   <div className={`d-flex buttons ${alignButtonsToFilters ? '' : 'justify-content-end flex-grow-1'}`}>
                     <Button
-                      defaultLabel="Clear"
-                      label="react.button.clear.label"
+                      defaultLabel={customClearButtonDefaultLabel || 'Clear'}
+                      label={customClearButtonLabel || 'react.button.clear.label'}
                       onClick={() => onClearHandler(form)}
                       variant="transparent"
                       type="button"
@@ -282,6 +284,8 @@ FilterForm.propTypes = {
   customSubmitButtonLabel: PropTypes.string,
   showSearchField: PropTypes.bool,
   customSubmitButtonDefaultLabel: PropTypes.string,
+  customClearButtonLabel: PropTypes.string,
+  customClearButtonDefaultLabel: PropTypes.string,
   showFilterVisibilityToggler: PropTypes.bool,
   disableAutoUpdateFilterParams: PropTypes.bool,
   alignButtonsToFilters: PropTypes.bool,
@@ -305,6 +309,8 @@ FilterForm.defaultProps = {
   customSubmitButtonLabel: null,
   showSearchField: true,
   customSubmitButtonDefaultLabel: null,
+  customClearButtonLabel: null,
+  customClearButtonDefaultLabel: null,
   showFilterVisibilityToggler: true,
   disableAutoUpdateFilterParams: false,
   alignButtonsToFilters: false,

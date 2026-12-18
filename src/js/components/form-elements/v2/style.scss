@@ -342,30 +342,31 @@ input, .date-field-input {
   display: inline-flex;
   border: 1px solid var(--gray-100);
   border-radius: 4px;
-  padding: 8px;
+  padding: 2px;
   gap: 8px;
 
   &__slider {
     position: absolute;
-    top: 8px;
+    top: 2px;
     left: 0;
-    height: calc(100% - 16px);
+    height: calc(100% - 4px);
     background-color: var(--blue-200);
-    border-radius: 4px;
+    border-radius: 6px;
     transition: 0.3s;
     pointer-events: none;
   }
 
   &__button {
     position: relative;
-    padding: 8px 16px;
+    height: 30px;
+    padding: 0 10px;
     border: none;
     background: transparent;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--gray-600);
     cursor: pointer;
-    border-radius: 4px;
+    border-radius: 6px;
     transition: 0.3s;
     white-space: nowrap;
 

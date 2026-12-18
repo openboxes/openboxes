@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 import { getReceivingDateDelivered, getReceivingView } from 'selectors';
 
-import { updateReceivingDateDelivered } from 'actions';
+import { updateReceivingDateDelivered, updateReceivingView } from 'actions';
 import { DateFormatDateFns } from 'consts/timeFormat';
 import useCancelRemaining from 'hooks/receiving/v2/useCancelRemaining';
 import useCommentModal from 'hooks/receiving/v2/useCommentModal';
@@ -60,6 +60,7 @@ const useConfirmReceiptForm = () => {
 
   // The check step renders in the view selected on the receiving step.
   const view = useSelector(getReceivingView);
+  const setView = (newView) => dispatch(updateReceivingView(newView));
   // Sorting is done by the backend, so every header click reloads the summary. It is carried
   // over from the receiving step.
   const {
@@ -108,6 +109,8 @@ const useConfirmReceiptForm = () => {
     onSaveAndExit,
     control,
     view,
+    setView,
+    showPackLevel: columnsVisibility.showPackLevel,
     table: {
       lineItemsState: visibleLineItemsState,
       columns,
