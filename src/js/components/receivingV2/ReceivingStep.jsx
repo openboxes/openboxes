@@ -1,16 +1,17 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 
 import PropTypes from 'prop-types';
 
+import ReceivingButtons from 'components/receivingV2/ReceivingButtons';
 import ReceivingFilters from 'components/receivingV2/ReceivingFilters';
 import ReceivingTable from 'components/receivingV2/ReceivingTable';
+import WizardPageLayout from 'components/wizard/v2/WizardPageLayout';
 import useReceivingForm from 'hooks/receiving/v2/useReceivingForm';
+import useReceivingHeaderDetails from 'hooks/receiving/v2/useReceivingHeaderDetails';
 
 import 'components/receivingV2/receiving.scss';
 
-const ReceivingStep = ({
-  flushRef, validateBeforeNextRef, setNextDisabled, setNextValidationErrorsTooltip,
-}) => {
+const ReceivingStep = ({ next }) => {
   const {
     view,
     setView,
@@ -20,17 +21,16 @@ const ReceivingStep = ({
     table: {
       lineItemsState, columns, sort, order, lineItemErrors,
     },
-    next: { isNextDisabled, nextValidationErrorsTooltip, validateBeforeNext },
+    next: { isNextDisabled, nextValidationErrorsTooltip, onNext },
     actions: {
       loading,
       receiptId,
       updateLineItem,
       updateLineItemComment,
       autofillQuantities,
-      onSaveAndExit,
       removeSplitItem,
       loadReceipt,
-      flush,
+      onSaveAndExit,
       onLocationAutofill,
       onPackLevelLocationChange,
       autosaveStatus,
@@ -38,67 +38,75 @@ const ReceivingStep = ({
       updateFilterParams,
       clearFilterParams,
     },
-  } = useReceivingForm();
-
-  // Handed up to the wizard, whose Next button awaits it before the step transition.
-  // eslint-disable-next-line no-param-reassign
-  flushRef.current = flush;
-  // Validation the wizard runs before the flush - it may ask the user to confirm and answer
-  // that the transition should not happen.
-  // eslint-disable-next-line no-param-reassign
-  validateBeforeNextRef.current = validateBeforeNext;
-
-  useEffect(() => {
-    setNextDisabled(isNextDisabled);
-  }, [isNextDisabled]);
-
-  useEffect(() => {
-    setNextValidationErrorsTooltip(nextValidationErrorsTooltip);
-  }, [nextValidationErrorsTooltip]);
+  } = useReceivingForm({ next });
+  const {
+    label,
+    identifier,
+    description,
+    origin,
+    destination,
+    dateShipped,
+    shippedLabel,
+    shipmentType,
+  } = useReceivingHeaderDetails();
 
   return (
-    <div className="receiving-container receiving-step" data-testid="receiving-step">
-      <ReceivingFilters
-        view={view}
-        onViewChange={setView}
-        putawayEnabled={putawayEnabled}
-        onPutawayChange={setPutawayEnabled}
-        onAutofillQuantities={autofillQuantities}
-        onSaveAndExit={onSaveAndExit}
-        autosaveStatus={autosaveStatus}
-        onResetSort={resetSort}
-        updateFilterParams={updateFilterParams}
-        clearFilterParams={clearFilterParams}
-        packingListViewEnabled={showPackLevel}
-      />
-      <ReceivingTable
-        lineItemsState={lineItemsState}
-        columns={columns}
-        loading={loading}
-        receiptId={receiptId}
-        updateLineItem={updateLineItem}
-        updateLineItemComment={updateLineItemComment}
-        removeSplitItem={removeSplitItem}
-        loadReceipt={loadReceipt}
-        onLocationAutofill={onLocationAutofill}
-        onPackLevelLocationChange={onPackLevelLocationChange}
-        sort={sort}
-        order={order}
-        lineItemErrors={lineItemErrors}
-      />
-    </div>
+    <WizardPageLayout
+      header={{
+        label,
+        identifier,
+        description,
+        origin,
+        destination,
+        dateShipped,
+        shippedLabel,
+        shipmentType,
+        actions: (
+          <ReceivingButtons
+            onSaveAndExit={onSaveAndExit}
+            onNext={onNext}
+            isNextDisabled={isNextDisabled}
+            nextValidationErrorsTooltip={nextValidationErrorsTooltip}
+            autosaveStatus={autosaveStatus}
+          />
+        ),
+      }}
+    >
+      <div className="receiving-container receiving-step" data-testid="receiving-step">
+        <ReceivingFilters
+          view={view}
+          onViewChange={setView}
+          putawayEnabled={putawayEnabled}
+          onPutawayChange={setPutawayEnabled}
+          onAutofillQuantities={autofillQuantities}
+          onResetSort={resetSort}
+          updateFilterParams={updateFilterParams}
+          clearFilterParams={clearFilterParams}
+          packingListViewEnabled={showPackLevel}
+        />
+        <ReceivingTable
+          lineItemsState={lineItemsState}
+          columns={columns}
+          loading={loading}
+          receiptId={receiptId}
+          updateLineItem={updateLineItem}
+          updateLineItemComment={updateLineItemComment}
+          removeSplitItem={removeSplitItem}
+          loadReceipt={loadReceipt}
+          onLocationAutofill={onLocationAutofill}
+          onPackLevelLocationChange={onPackLevelLocationChange}
+          sort={sort}
+          order={order}
+          lineItemErrors={lineItemErrors}
+        />
+      </div>
+    </WizardPageLayout>
   );
 };
 
 ReceivingStep.propTypes = {
-  // Filled with the autosave flush; the wizard's Next button awaits it before moving on.
-  flushRef: PropTypes.shape({ current: PropTypes.func }).isRequired,
-  // Filled with the step validation; the wizard's Next button awaits it before the flush.
-  validateBeforeNextRef: PropTypes.shape({ current: PropTypes.func }).isRequired,
-  // Reports to the wizard whether its Next button should be disabled.
-  setNextDisabled: PropTypes.func.isRequired,
-  // Reports to the wizard the validation errors message for its disabled Next button
-  setNextValidationErrorsTooltip: PropTypes.func.isRequired,
+  // Goes to the check step
+  next: PropTypes.func.isRequired,
 };
 
 export default ReceivingStep;

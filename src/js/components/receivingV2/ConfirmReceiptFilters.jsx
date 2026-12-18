@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 
 import PropTypes from 'prop-types';
-import { RiCloseCircleLine, RiLogoutBoxRLine, RiRefreshLine } from 'react-icons/ri';
+import { RiCloseCircleLine, RiRefreshLine } from 'react-icons/ri';
 import { useSelector } from 'react-redux';
 import { getHasPartialReceivingSupport, getReceivingTranslationsFetched } from 'selectors';
 
@@ -19,7 +19,6 @@ import useTranslate from 'hooks/useTranslate';
 const ConfirmReceiptFilters = ({
   view,
   onCancelAllRemaining,
-  onSaveAndExit,
   onResetSort,
   updateFilterParams,
   clearFilterParams,
@@ -79,15 +78,6 @@ const ConfirmReceiptFilters = ({
             EndIcon={<RiCloseCircleLine size={16} />}
           />
         )}
-        <Button
-          label="react.receiving.saveAndExit.label"
-          defaultLabel="Save & Exit"
-          tooltipLabel="react.receiving.saveAndExit.tooltip.label"
-          defaultTooltipLabel="Save and exit without completing the receipt"
-          variant="secondary"
-          onClick={onSaveAndExit}
-          EndIcon={<RiLogoutBoxRLine size={16} />}
-        />
       </div>
     </div>
   );
@@ -96,7 +86,6 @@ const ConfirmReceiptFilters = ({
 ConfirmReceiptFilters.propTypes = {
   view: PropTypes.string.isRequired,
   onCancelAllRemaining: PropTypes.func,
-  onSaveAndExit: PropTypes.func,
   onResetSort: PropTypes.func,
   updateFilterParams: PropTypes.func.isRequired,
   clearFilterParams: PropTypes.func.isRequired,
@@ -104,7 +93,6 @@ ConfirmReceiptFilters.propTypes = {
 
 ConfirmReceiptFilters.defaultProps = {
   onCancelAllRemaining: () => {},
-  onSaveAndExit: () => {},
   onResetSort: () => {},
 };
 

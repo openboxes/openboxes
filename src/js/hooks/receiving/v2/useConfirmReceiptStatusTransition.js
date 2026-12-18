@@ -55,7 +55,7 @@ const getNextStatus = ({
 
 /**
  * Badge of the status the shipment transitions into on complete receipt,
- * rendered after the arrow in the check step details box.
+ * rendered in the shipment header of the check step.
  */
 const useConfirmReceiptStatusTransition = ({
   shipmentItemsState,

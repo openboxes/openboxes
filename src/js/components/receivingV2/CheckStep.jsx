@@ -1,68 +1,89 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 
 import PropTypes from 'prop-types';
 
+import ConfirmReceiptButtons from 'components/receivingV2/ConfirmReceiptButtons';
 import ConfirmReceiptFilters from 'components/receivingV2/ConfirmReceiptFilters';
 import ConfirmReceiptInfo from 'components/receivingV2/ConfirmReceiptInfo';
+import ConfirmReceiptStatusTransition from 'components/receivingV2/ConfirmReceiptStatusTransition';
 import ConfirmReceiptTable from 'components/receivingV2/ConfirmReceiptTable';
+import WizardPageLayout from 'components/wizard/v2/WizardPageLayout';
 import useConfirmReceiptForm from 'hooks/receiving/v2/useConfirmReceiptForm';
+import useReceivingHeaderDetails from 'hooks/receiving/v2/useReceivingHeaderDetails';
 
 import 'components/receivingV2/receiving.scss';
 
-const CheckStep = ({ completeReceiptRef, setNextDisabled }) => {
+const CheckStep = ({ previous }) => {
   const {
     onCompleteReceipt,
     isCompleteDisabled,
-    onSaveAndExit,
     control,
     view,
     table,
-    shipmentItemsState,
+    nextBadge,
     filters,
     loading,
     commentModal,
     cancelRemaining,
   } = useConfirmReceiptForm();
-
-  // Handed up to the wizard, whose Complete Receipt button runs it.
-  // eslint-disable-next-line no-param-reassign
-  completeReceiptRef.current = onCompleteReceipt;
-
-  useEffect(() => {
-    setNextDisabled(isCompleteDisabled);
-  }, [isCompleteDisabled]);
+  const {
+    label,
+    identifier,
+    description,
+    origin,
+    destination,
+    dateShipped,
+    shippedLabel,
+    shipmentType,
+  } = useReceivingHeaderDetails();
 
   return (
-    <div className="receiving-container confirm-receipt" data-testid="check-step">
-      <ConfirmReceiptInfo
-        control={control}
-        shipmentItemsState={shipmentItemsState}
-        canceledReceiptItemIds={cancelRemaining.ids}
-      />
-      <ConfirmReceiptFilters
-        view={view}
-        updateFilterParams={filters.updateFilterParams}
-        clearFilterParams={filters.clearFilterParams}
-        onCancelAllRemaining={cancelRemaining.selectAll}
-        onSaveAndExit={onSaveAndExit}
-        onResetSort={filters.resetSort}
-      />
-      <ConfirmReceiptTable
-        lineItemsState={table.lineItemsState}
-        columns={table.columns}
-        loading={loading}
-        commentModal={commentModal}
-        cancelRemaining={cancelRemaining}
-        sort={table.sort}
-        order={table.order}
-      />
-    </div>
+    <WizardPageLayout
+      header={{
+        label,
+        identifier,
+        description,
+        origin,
+        destination,
+        dateShipped,
+        shippedLabel,
+        shipmentType,
+        aside: <ConfirmReceiptStatusTransition nextBadge={nextBadge} />,
+        actions: (
+          <ConfirmReceiptButtons
+            onBackToReceive={previous}
+            onCompleteReceipt={onCompleteReceipt}
+            isCompleteDisabled={isCompleteDisabled}
+          />
+        ),
+      }}
+    >
+      <div className="receiving-container confirm-receipt" data-testid="check-step">
+        <ConfirmReceiptInfo control={control} />
+        <ConfirmReceiptFilters
+          view={view}
+          updateFilterParams={filters.updateFilterParams}
+          clearFilterParams={filters.clearFilterParams}
+          onCancelAllRemaining={cancelRemaining.selectAll}
+          onResetSort={filters.resetSort}
+        />
+        <ConfirmReceiptTable
+          lineItemsState={table.lineItemsState}
+          columns={table.columns}
+          loading={loading}
+          commentModal={commentModal}
+          cancelRemaining={cancelRemaining}
+          sort={table.sort}
+          order={table.order}
+        />
+      </div>
+    </WizardPageLayout>
   );
 };
 
 CheckStep.propTypes = {
-  completeReceiptRef: PropTypes.shape({ current: PropTypes.func }).isRequired,
-  setNextDisabled: PropTypes.func.isRequired,
+  // Goes back to the receiving step
+  previous: PropTypes.func.isRequired,
 };
 
 export default CheckStep;

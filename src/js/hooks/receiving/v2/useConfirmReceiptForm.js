@@ -13,6 +13,7 @@ import useCommentModal from 'hooks/receiving/v2/useCommentModal';
 import useConfirmReceiptActions from 'hooks/receiving/v2/useConfirmReceiptActions';
 import useConfirmReceiptColumns from 'hooks/receiving/v2/useConfirmReceiptColumns';
 import useConfirmReceiptSaveActions from 'hooks/receiving/v2/useConfirmReceiptSaveActions';
+import useConfirmReceiptStatusTransition from 'hooks/receiving/v2/useConfirmReceiptStatusTransition';
 import useConfirmReceiptValidation from 'hooks/receiving/v2/useConfirmReceiptValidation';
 import useReceivingFilters from 'hooks/receiving/v2/useReceivingFilters';
 import useReceivingSort from 'hooks/receiving/v2/useReceivingSort';
@@ -90,6 +91,10 @@ const useConfirmReceiptForm = () => {
   } = useReceivingFilters({ lineItemsState });
   // Cancel all remaining only covers the rows the filter shows
   const cancelRemaining = useCancelRemaining({ lineItemsState: visibleLineItemsState });
+  const { nextBadge } = useConfirmReceiptStatusTransition({
+    shipmentItemsState,
+    canceledReceiptItemIds: cancelRemaining.ids,
+  });
   const { onSaveAndExit, onCompleteReceipt } = useConfirmReceiptSaveActions({
     receiptIdRef,
     itemsToComplete: cancelRemaining.itemsToComplete,
@@ -109,7 +114,7 @@ const useConfirmReceiptForm = () => {
       sort,
       order,
     },
-    shipmentItemsState,
+    nextBadge,
     filters: {
       updateFilterParams,
       clearFilterParams,

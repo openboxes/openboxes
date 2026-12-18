@@ -410,8 +410,6 @@ export const getInboundHeaderStatus = (state) => state.inbound.headerStatus;
 /**
  * PARTIAL RECEIVING
  */
-export const getReceivingHeaderInfo = (state) => state.partialReceiving.headerInfo || [];
-
 export const getIsShipmentFromPurchaseOrder = (state) =>
   state.partialReceiving.isShipmentFromPurchaseOrder;
 
