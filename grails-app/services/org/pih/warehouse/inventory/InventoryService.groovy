@@ -1745,30 +1745,17 @@ class InventoryService implements ApplicationContextAware {
     }
 
     /**
+     * @deprecated use {@link InventoryItemManager#getInventoryItem} instead.
+     *
      * Finds the inventory item for the given product and lot number.
      *
      * @param product the product of the desired inventory item
      * @param lotNumber the lot number of the desired inventory item
      * @return a single inventory item
      */
+    @Deprecated
     InventoryItem findInventoryItemByProductAndLotNumber(Product product, String lotNumber) {
-        def inventoryItems = InventoryItem.createCriteria().list() {
-            and {
-                eq("product.id", product?.id)
-                if (lotNumber) {
-                    eq("lotNumber", lotNumber)
-                } else {
-                    or {
-                        isNull("lotNumber")
-                        eq("lotNumber", "")
-                    }
-                }
-            }
-        }
-        if (inventoryItems) {
-            return inventoryItems.get(0)
-        }
-        return null
+        return inventoryItemManager.getInventoryItem(product, lotNumber)
     }
 
     /**

@@ -2,6 +2,7 @@ package org.pih.warehouse.inventory
 
 import grails.databinding.BindUsing
 import grails.validation.Validateable
+import org.pih.warehouse.core.AppUtil
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Person
 import org.pih.warehouse.core.ReasonCode
@@ -17,16 +18,7 @@ class CycleCountItemCommand implements Validateable {
     @BindUsing({ obj, source ->
         Product product = Product.read(source['inventoryItem']['product'])
         String lotNumber = source['inventoryItem']['lotNumber']
-        InventoryItem inventoryItem = InventoryItem.findByProductAndLotNumber(product, lotNumber)
-
-        // Currently default lotNumbers can be null or empty string,
-        // to avoid the situation of not finding appropriate one
-        // we are trying to find another inventoryItem with
-        // empty lot
-        if (!inventoryItem && !lotNumber) {
-            String otherBlankLotNumber = lotNumber == null ? '' : null
-            inventoryItem = InventoryItem.findByProductAndLotNumber(product, otherBlankLotNumber)
-        }
+        InventoryItem inventoryItem = AppUtil.getBean(InventoryItemManager).getInventoryItem(product, lotNumber)
 
         return inventoryItem ?: new InventoryItem(
                 product: product,

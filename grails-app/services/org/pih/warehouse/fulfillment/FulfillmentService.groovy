@@ -21,6 +21,7 @@ import org.pih.warehouse.core.EventCode
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Person
 import org.pih.warehouse.inventory.InventoryItem
+import org.pih.warehouse.inventory.InventoryItemManager
 import org.pih.warehouse.inventory.ProductAvailabilityService
 import org.pih.warehouse.inventory.Transaction
 import org.pih.warehouse.inventory.TransactionEntry
@@ -52,6 +53,7 @@ class FulfillmentService {
     TransactionIdentifierService transactionIdentifierService
     RequisitionIdentifierService requisitionIdentifierService
     ProductAvailabilityService productAvailabilityService
+    InventoryItemManager inventoryItemManager
     ShipmentEventManager shipmentEventManager
 
     /**
@@ -210,7 +212,7 @@ class FulfillmentService {
     Map<RequisitionItem, ImportPackingListItem> createRequisitionItems(List<ImportPackingListItem> packItems, Requisition requisition) {
         Map<RequisitionItem, ImportPackingListItem> requisitionItemsGrouped = new HashMap<>()
         List<RequisitionItem> requisitionItems = packItems.collect { ImportPackingListItem packItem ->
-            InventoryItem inventoryItem = packItem?.product?.getInventoryItem(packItem?.lotNumber)
+            InventoryItem inventoryItem = inventoryItemManager.getInventoryItem(packItem?.product, packItem?.lotNumber)
             RequisitionItem requisitionItem = new RequisitionItem(
                     product: packItem?.product,
                     inventoryItem: inventoryItem,

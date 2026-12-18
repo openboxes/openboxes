@@ -14,15 +14,14 @@ import javax.validation.Valid
 import grails.converters.JSON
 import grails.gorm.transactions.Transactional
 import grails.core.GrailsApplication
-import grails.util.Holders
 import grails.validation.ValidationException
-import org.grails.plugins.web.taglib.ApplicationTagLib
 import org.pih.warehouse.core.GlAccount
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Tag
 import org.pih.warehouse.importer.CSVUtils
 import org.pih.warehouse.inventory.AvailabilityCommand
 import org.pih.warehouse.inventory.InventoryItem
+import org.pih.warehouse.inventory.InventoryItemManager
 import org.pih.warehouse.inventory.LotAvailabilityDto
 import org.pih.warehouse.product.Category
 import org.pih.warehouse.product.Product
@@ -44,6 +43,7 @@ class ProductApiController extends BaseDomainApiController {
     def forecastingService
     GrailsApplication grailsApplication
     def productAvailabilityService
+    InventoryItemManager inventoryItemManager
 
     def list() {
         boolean includeInactive = params.boolean('includeInactive') ?: false
@@ -290,7 +290,7 @@ class ProductApiController extends BaseDomainApiController {
     }
 
     def getInventoryItem() {
-        InventoryItem inventoryItem = InventoryItem.findByProductAndLotNumber(Product.load(params.productId), params.lotNumber)
+        InventoryItem inventoryItem = inventoryItemManager.getInventoryItem(Product.load(params.productId), params.lotNumber as String)
         if (inventoryItem) {
             Integer quantityOnHand = productAvailabilityService.getQuantityOnHand(inventoryItem)
             render([inventoryItem: inventoryItem, quantityOnHand: quantityOnHand] as JSON)

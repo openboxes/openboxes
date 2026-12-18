@@ -5,8 +5,9 @@ import org.pih.warehouse.product.lot.ProductLot
 
 /**
  * A simple convenience wrapper on hashmap representing a map of inventory items keyed on product lot.
+ * Entries keep the order in which they were added.
  */
-class InventoryItemByProductLot extends HashMap<ProductLot, InventoryItem> {
+class InventoryItemByProductLot extends LinkedHashMap<ProductLot, InventoryItem> {
 
     /**
      * Fetch an InventoryItem by product and lot number. ProductLot is unique on these two fields alone,

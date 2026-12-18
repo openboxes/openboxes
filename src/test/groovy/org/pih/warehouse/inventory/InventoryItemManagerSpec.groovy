@@ -15,8 +15,8 @@ import org.pih.warehouse.product.lot.ProductLot
 @Unroll
 class InventoryItemManagerSpec extends Specification implements DataTest {
 
-    @Shared
     InventoryItemManager inventoryItemManager
+    InventoryItemRepository inventoryItemRepository
 
     @Shared
     Date expirationDate = JavaUtilDateParser.asDate(LocalDate.of(2028, 3, 1))
@@ -26,7 +26,8 @@ class InventoryItemManagerSpec extends Specification implements DataTest {
     }
 
     void setup() {
-        inventoryItemManager = new InventoryItemManager()
+        inventoryItemRepository = Stub()
+        inventoryItemManager = new InventoryItemManager(inventoryItemRepository)
     }
 
     private InventoryItem buildInventoryItem(Date lotExpirationDate) {
@@ -39,7 +40,10 @@ class InventoryItemManagerSpec extends Specification implements DataTest {
     }
 
     private InventoryItem buildLot(Product product, String lotNumber) {
-        return new InventoryItem(product: product, lotNumber: lotNumber).save(validate: false, flush: true)
+        InventoryItem inventoryItem = new InventoryItem(product: product)
+        // Assign the lot number directly because data binding (the map constructor) would trim it
+        inventoryItem.lotNumber = lotNumber
+        return inventoryItem.save(validate: false, flush: true)
     }
 
     void 'getInventoryItems should find the lot of every given product lot'() {
@@ -49,45 +53,35 @@ class InventoryItemManagerSpec extends Specification implements DataTest {
         InventoryItem lot = buildLot(product, 'LOT-1')
         InventoryItem otherLot = buildLot(otherProduct, 'LOT-2')
 
-        and: 'a lot of one of the products that nobody asked about'
-        buildLot(otherProduct, 'LOT-3')
+        and: 'the database returns both items, one per product lot'
+        ProductLot productLot = new ProductLot(product: product, lotNumber: 'LOT-1')
+        ProductLot otherProductLot = new ProductLot(product: otherProduct, lotNumber: 'LOT-2')
+        inventoryItemRepository.findAllByProductLots(_) >> [(productLot): [lot], (otherProductLot): [otherLot]]
 
         when:
-        List<InventoryItem> result = inventoryItemManager.getInventoryItems([
-                new ProductLot(product: product, lotNumber: 'LOT-1'),
-                new ProductLot(product: otherProduct, lotNumber: 'LOT-2'),
-        ])
-
-        then: 'only the lots that were asked for are returned'
-        assert result as Set == [lot, otherLot] as Set
-    }
-
-    void 'getInventoryItems should find the default lot of a product lot without a lot number'() {
-        given: 'a product whose default lot is stored with an empty lot number'
-        Product product = new Product(name: 'Test product').save(validate: false)
-        InventoryItem defaultLot = buildLot(product, '')
-
-        when:
-        List<InventoryItem> result = inventoryItemManager.getInventoryItems([
-                new ProductLot(product: product, lotNumber: null),
-        ])
+        InventoryItemByProductLot result = inventoryItemManager.getInventoryItems([productLot, otherProductLot])
 
         then:
-        assert result == [defaultLot]
+        assert result == [(productLot): lot, (otherProductLot): otherLot]
     }
 
-    void 'getInventoryItems should match the lot number as given, without sanitizing it'() {
+    void 'getInventoryItems should map every product lot that resolves to the same item'() {
         given:
         Product product = new Product(name: 'Test product').save(validate: false)
-        buildLot(product, 'LOT-1')
+        InventoryItem lot = buildLot(product, 'LOT-1')
 
-        when: 'the lot number is asked for with whitespace around it'
-        List<InventoryItem> result = inventoryItemManager.getInventoryItems([
-                new ProductLot(product: product, lotNumber: ' LOT-1 '),
-        ])
+        and:
+        List<ProductLot> productLots = ['LOT-1', ' LOT-1', 'lot-1'].collect {
+            new ProductLot(product: product, lotNumber: it)
+        }
+        inventoryItemRepository.findAllByProductLots(_) >> productLots.collectEntries { [(it): [lot]] }
 
-        then: 'the lot stored without the whitespace is not reported'
-        assert result.empty
+        when:
+        InventoryItemByProductLot result = inventoryItemManager.getInventoryItems(productLots)
+
+        then: 'each product lot that was asked for is kept, in the order it was asked for'
+        assert result.keySet()*.lotNumber == ['LOT-1', ' LOT-1', 'lot-1']
+        assert result.values().every { it == lot }
     }
 
     void 'getInventoryItems should leave out a product lot that is not in inventory'() {
@@ -95,14 +89,16 @@ class InventoryItemManagerSpec extends Specification implements DataTest {
         Product product = new Product(name: 'Test product').save(validate: false)
         InventoryItem lot = buildLot(product, 'LOT-1')
 
+        and:
+        ProductLot productLot = new ProductLot(product: product, lotNumber: 'LOT-1')
+        ProductLot unknownProductLot = new ProductLot(product: product, lotNumber: 'LOT-UNKNOWN')
+        inventoryItemRepository.findAllByProductLots(_) >> [(productLot): [lot], (unknownProductLot): []]
+
         when:
-        List<InventoryItem> result = inventoryItemManager.getInventoryItems([
-                new ProductLot(product: product, lotNumber: 'LOT-1'),
-                new ProductLot(product: product, lotNumber: 'LOT-UNKNOWN'),
-        ])
+        InventoryItemByProductLot result = inventoryItemManager.getInventoryItems([productLot, unknownProductLot])
 
         then: 'nothing is created for the missing lot'
-        assert result == [lot]
+        assert result == [(productLot): lot]
         assert InventoryItem.count() == 1
     }
 
@@ -175,6 +171,9 @@ class InventoryItemManagerSpec extends Specification implements DataTest {
     void 'upsertInventoryItems should return the existing lot instead of creating a new one'() {
         given:
         InventoryItem existingLot = buildInventoryItem(expirationDate)
+        inventoryItemRepository.findAllByProductLots(_) >> [
+                (new ProductLot(product: existingLot.product, lotNumber: 'LOT-1')): [existingLot],
+        ]
 
         when:
         InventoryItemByProductLot result = inventoryItemManager.upsertInventoryItems([
@@ -187,41 +186,12 @@ class InventoryItemManagerSpec extends Specification implements DataTest {
         assert !existingLot.isDirty()
     }
 
-    void 'upsertInventoryItems should find an existing lot through its sanitized lot number'() {
-        given:
-        InventoryItem existingLot = buildInventoryItem(expirationDate)
-
-        when: 'we upsert with the same lot number but with whitespace around it'
-        String lotNumber = " ${existingLot.lotNumber} "
-        InventoryItemByProductLot result = inventoryItemManager.upsertInventoryItems([
-                new ProductLot(product: existingLot.product, lotNumber: lotNumber, expirationDate: expirationDate),
-        ])
-
-        then: 'the result is keyed on the lot with whitespace but the returned item is the existing one with no spaces'
-        InventoryItem returnedItem = result.get(existingLot.product, lotNumber)
-        assert returnedItem == existingLot
-        assert returnedItem.lotNumber == existingLot.lotNumber
-        assert InventoryItem.count() == 1
-    }
-
-    void 'upsertInventoryItems should find existing blank lots when given a null lot'() {
-        given: 'a product whose default lot is stored with an empty lot number'
-        Product product = new Product(name: 'Test product').save(validate: false)
-        InventoryItem defaultLot = buildLot(product, '')
-
-        when:
-        InventoryItemByProductLot result = inventoryItemManager.upsertInventoryItems([
-                new ProductLot(product: product, lotNumber: null),
-        ])
-
-        then:
-        assert result.get(product, null) == defaultLot
-        assert InventoryItem.count() == 1
-    }
-
     void 'upsertInventoryItems should update the expiration date of an existing lot when it has changed'() {
         given:
         InventoryItem existingLot = buildInventoryItem(JavaUtilDateParser.asDate(LocalDate.of(2026, 9, 9)))
+        inventoryItemRepository.findAllByProductLots(_) >> [
+                (new ProductLot(product: existingLot.product, lotNumber: 'LOT-1')): [existingLot],
+        ]
 
         when:
         InventoryItemByProductLot result = inventoryItemManager.upsertInventoryItems([
@@ -237,6 +207,9 @@ class InventoryItemManagerSpec extends Specification implements DataTest {
     void 'upsertInventoryItems should clear the expiration date of an existing lot when none is given'() {
         given:
         InventoryItem existingLot = buildInventoryItem(expirationDate)
+        inventoryItemRepository.findAllByProductLots(_) >> [
+                (new ProductLot(product: existingLot.product, lotNumber: 'LOT-1')): [existingLot],
+        ]
 
         when:
         InventoryItemByProductLot result = inventoryItemManager.upsertInventoryItems([
@@ -310,5 +283,78 @@ class InventoryItemManagerSpec extends Specification implements DataTest {
         ValidationException e = thrown()
         assert e.errors.getFieldError('lotNumber').code == 'maxSize.exceeded'
         assert InventoryItem.count() == 0
+    }
+
+    void 'getInventoryItem should choose the lot that exactly matches lot "#requestedLotNumber" over the other matching lots'() {
+        given: 'every variant of the default lot exists'
+        Product product = new Product(name: 'Test product').save(validate: false)
+        Map<String, InventoryItem> lotsByLotNumber = [null, '', '  ', 'DEFAULT'].collectEntries { String lotNumber ->
+            [(lotNumber): buildLot(product, lotNumber)]
+        }
+        inventoryItemRepository.findAllByProductLots(_) >> [
+                (new ProductLot(product: product, lotNumber: requestedLotNumber)): lotsByLotNumber.values() as List,
+        ]
+
+        expect: 'each of them can still be fetched by its exact lot number'
+        assert inventoryItemManager.getInventoryItem(product, requestedLotNumber) == lotsByLotNumber[requestedLotNumber]
+
+        where:
+        requestedLotNumber << [null, '', '  ', 'DEFAULT']
+    }
+
+    void 'getInventoryItem should prefer lot "#preferredLotNumber" over lot "#otherLotNumber" when neither match exactly'() {
+        given:
+        Product product = new Product(name: 'Test product').save(validate: false)
+        InventoryItem otherLot = buildLot(product, otherLotNumber)
+        InventoryItem preferredLot = buildLot(product, preferredLotNumber)
+        inventoryItemRepository.findAllByProductLots(_) >> [
+                (new ProductLot(product: product, lotNumber: requestedLotNumber)): [otherLot, preferredLot],
+        ]
+
+        expect:
+        assert inventoryItemManager.getInventoryItem(product, requestedLotNumber) == preferredLot
+
+        where:
+        preferredLotNumber | otherLotNumber | requestedLotNumber
+        null               | ''             | ' '
+        null               | '  '           | 'DEFAULT'
+        null               | ''             | 'default'
+        'LOT-1'            | ' LOT-1 '      | 'lot-1'
+    }
+
+    void 'getInventoryItem should choose the oldest matching lot when their lot numbers are in the same form'() {
+        given:
+        String newerLotNumber = "LOT-1"
+        String olderLotNumber = "lot-1"
+        String requestedLotNumber = "Lot-1"  // Does not match either lot
+
+        Product product = new Product(name: 'Test product').save(validate: false)
+        InventoryItem newerLot = buildLot(product, newerLotNumber)
+        newerLot.dateCreated = new Date()
+
+        InventoryItem olderLot = buildLot(product, olderLotNumber)
+        olderLot.dateCreated = new Date() - 1
+
+        inventoryItemRepository.findAllByProductLots(_) >> [
+                (new ProductLot(product: product, lotNumber: requestedLotNumber)): [newerLot, olderLot],
+        ]
+
+        expect:
+        assert inventoryItemManager.getInventoryItem(product, requestedLotNumber) == olderLot
+    }
+
+    void 'upsertInventoryItem should create a lot with a null lot number when given lot "#lotNumber"'() {
+        given:
+        Product product = new Product(name: 'Test product').save(validate: false)
+
+        when:
+        InventoryItem result = inventoryItemManager.upsertInventoryItem(product, lotNumber, null)
+
+        then:
+        assert result.lotNumber == null
+        assert InventoryItem.count() == 1
+
+        where:
+        lotNumber << ['DEFAULT', ' default ']
     }
 }
