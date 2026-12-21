@@ -473,16 +473,16 @@ class ReportService implements ApplicationContextAware {
 
     @Transactional
     def saveDateDimension(Date date) {
-        date.clearTime()
-
-        DateDimension dateDimension = DateDimension.findByDate(date)
+        // Fact queries join on the calendar day, independent of the JDBC connection time zone.
+        LocalDate day = LocalDate.of(date[Calendar.YEAR], date[Calendar.MONTH] + 1, date[Calendar.DAY_OF_MONTH])
+        DateDimension dateDimension = DateDimension.findByDate(day)
         if (!dateDimension) {
             dateDimension = new DateDimension()
-            dateDimension.date = date
-            dateDimension.dayOfMonth = date[Calendar.DAY_OF_MONTH]
+            dateDimension.date = day
+            dateDimension.dayOfMonth = day.dayOfMonth
             dateDimension.dayOfWeek = date[Calendar.DAY_OF_WEEK]
-            dateDimension.month = date[Calendar.MONTH] + 1
-            dateDimension.year = date[Calendar.YEAR]
+            dateDimension.month = day.monthValue
+            dateDimension.year = day.year
             dateDimension.week = date[Calendar.WEEK_OF_YEAR]
             dateDimension.monthName = date.format("MMMMM")
             dateDimension.monthYear = date.format("MM-yyyy")

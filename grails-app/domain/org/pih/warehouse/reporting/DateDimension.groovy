@@ -9,6 +9,8 @@
  **/
 package org.pih.warehouse.reporting
 
+import java.time.LocalDate
+
 class DateDimension {
 
     Long id
@@ -21,7 +23,7 @@ class DateDimension {
     String monthYear
     String weekdayName
 
-    Date date
+    LocalDate date
 
     static mapping = {
         id generator: 'increment'
