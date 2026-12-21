@@ -609,10 +609,9 @@ class ReportService implements ApplicationContextAware {
     }
 
     void buildStockoutFact() {
-        def yesterday = new Date()-1
-        def monthAgo = new Date()-30
-        (monthAgo .. yesterday).each { Date date ->
-            buildStockoutFact(date)
+        Date today = new Date().clearTime()
+        (30..1).each { int daysAgo ->
+            buildStockoutFact(today - daysAgo)
         }
     }
 
