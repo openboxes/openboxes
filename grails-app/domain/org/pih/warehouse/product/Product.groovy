@@ -444,45 +444,6 @@ class Product extends BaseDomain implements Comparable, DomainValidatable<Produc
         }
     }
 
-    InventoryItem getDefaultInventoryItem() {
-        return getInventoryItem(Constants.DEFAULT_LOT_NUMBER)
-    }
-
-
-    InventoryItem getInventoryItem(String lotNumber) {
-        return getInventoryItem(lotNumber, null)
-    }
-
-    // FIXME we could also just traverse the inventoryItems association rather than making an extra query
-    // FIXME but i wanted to move towards a detached criteria / named query fetch
-    // FIXME the expiration date should be involved here, but we don't require it in other places
-    //  so i'll leave that for as a problem for future me
-    InventoryItem getInventoryItem(String lotNumber, Date expirationDate) {
-
-        // Treat the default lot number (DEFAULT) as null
-        if (Constants.DEFAULT_LOT_NUMBER.equalsIgnoreCase(lotNumber)) {
-            lotNumber = null
-        }
-
-        // Find an inventory that matches the provided lot number
-        if (lotNumber) {
-            return InventoryItem.findByProductAndLotNumber(this, lotNumber)
-        }
-
-        // Because of data inconsistency default inventory item may have either null or empty string as lot number.
-        // To avoid using random inventory item when we have null and empty string lot numbers,
-        // we first try to find inventory item with null lot number.
-        // TODO: After cleaning up the data we can remove this logic and always use the lot number that
-        // TODO: we decided for default inventory items.
-        InventoryItem inventoryItemWithNullLot = InventoryItem.findByProductAndLotNumberIsNull(this)
-        if (inventoryItemWithNullLot) {
-            return inventoryItemWithNullLot
-        }
-
-        return InventoryItem.findByProductAndLotNumber(this, "")
-    }
-
-
     /**
      * Get ABC classification for this product at the given location.
      * @param locationId

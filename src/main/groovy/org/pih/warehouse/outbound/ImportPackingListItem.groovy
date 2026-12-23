@@ -2,11 +2,13 @@ package org.pih.warehouse.outbound
 
 import grails.databinding.BindUsing
 import grails.util.Holders
+import org.pih.warehouse.core.AppUtil
 import org.pih.warehouse.core.Location
 import org.pih.warehouse.core.Person
 import grails.validation.Validateable
 import org.pih.warehouse.fulfillment.FulfillmentService
 import org.pih.warehouse.inventory.InventoryItem
+import org.pih.warehouse.inventory.InventoryItemManager
 import org.pih.warehouse.inventory.ProductAvailabilityService
 import org.pih.warehouse.product.Product
 
@@ -80,7 +82,7 @@ class ImportPackingListItem implements Validateable {
             return true
         })
         lotNumber(nullable: true, blank: true, validator: { String lotNumber, ImportPackingListItem item ->
-            InventoryItem inventoryItem = item.product?.getInventoryItem(lotNumber)
+            InventoryItem inventoryItem = AppUtil.getBean(InventoryItemManager).getInventoryItem(item.product, lotNumber)
             if (inventoryItem) {
                 return true
             }
@@ -92,7 +94,7 @@ class ImportPackingListItem implements Validateable {
             }
         })
         quantityPicked(min: 1, validator: { Integer quantityPicked, ImportPackingListItem item ->
-            InventoryItem inventoryItem = item.product?.getInventoryItem(item.lotNumber)
+            InventoryItem inventoryItem = AppUtil.getBean(InventoryItemManager).getInventoryItem(item.product, item.lotNumber)
             if (!inventoryItem) {
                 return ['inventoryItemNotFound']
             }

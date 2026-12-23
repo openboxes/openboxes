@@ -34,6 +34,7 @@ class CycleCountService {
     static final int INITIAL_COUNT_INDEX = 0
 
     CycleCountTransactionService cycleCountTransactionService
+    InventoryItemManager inventoryItemManager
     CycleCountProductAvailabilityService cycleCountProductAvailabilityService
     SmartMapper smartMapper
 
@@ -856,7 +857,7 @@ class CycleCountService {
             // Make sure the inventory item for a particular product and lot has not just been created - this might be a case for a batch operation,
             // where a few products might share the same inventory item. Since the batch list is bound at the beginning, e.g. 5th item might not know that 2nd item
             // has already initialized and potentially created the inventory item that should be used by the 5th item afterwards.
-            InventoryItem inventoryItem = InventoryItem.findByProductAndLotNumber(command.inventoryItem.product, command.inventoryItem.lotNumber)
+            InventoryItem inventoryItem = inventoryItemManager.getInventoryItem(command.inventoryItem.product, command.inventoryItem.lotNumber)
             if (inventoryItem){
                 command.inventoryItem = inventoryItem
             }

@@ -450,9 +450,9 @@ class ProductAvailabilityService {
         List<ProductLot> productLots = command.productLots.collect {
             new ProductLot(product: it.product, lotNumber: it.lotNumber)
         }
-        List<InventoryItem> inventoryItems = inventoryItemManager.getInventoryItems(productLots)
+        InventoryItemByProductLot inventoryItemsByProductLot = inventoryItemManager.getInventoryItems(productLots)
 
-        if (!inventoryItems) {
+        if (!inventoryItemsByProductLot) {
             return []
         }
 
@@ -465,7 +465,7 @@ class ProductAvailabilityService {
                 groupProperty("location", "location")
                 sum("quantityOnHand", "qoh")
             }
-            'in'("inventoryItem", inventoryItems)
+            'in'("inventoryItem", inventoryItemsByProductLot.values())
             gt("quantityOnHand", 0)
         }.groupBy {
             it.inventoryItem as InventoryItem
@@ -475,7 +475,9 @@ class ProductAvailabilityService {
             }.sort { it.depot.name }]
         }
 
-        return inventoryItems.collect { LotAvailabilityDto.from(it, productAvailabilitiesByDepotAndLot[it] ?: []) }
+        return inventoryItemsByProductLot.collect { ProductLot productLot, InventoryItem inventoryItem ->
+            LotAvailabilityDto.from(productLot, inventoryItem, productAvailabilitiesByDepotAndLot[inventoryItem] ?: [])
+        }
     }
 
     Integer getQuantityOnHand(Product product, Location location) {
