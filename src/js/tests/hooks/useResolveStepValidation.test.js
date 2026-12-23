@@ -48,18 +48,38 @@ describe('useResolveStepValidation - root cause', () => {
     expect(result.current.isRootCauseRequired('unknown-row')).toBe(false);
   });
 
-  it('updates hasMissingRootCauses after refreshing', () => {
+  it('notifies subscribers about missing root causes after refreshing', () => {
     const tableData = buildTableData([
       { id: 'row', quantityOnHand: 10, quantityRecounted: 8 },
     ]);
     const { result } = renderHook(() => useResolveStepValidation({ tableData }));
-    expect(result.current.hasMissingRootCauses).toBe(false);
+    const listener = jest.fn();
+    const unsubscribe = result.current.subscribeToMissingRootCauses(listener);
+    expect(listener).toHaveBeenLastCalledWith(false);
 
     act(() => result.current.refreshMissingRootCauses());
-    expect(result.current.hasMissingRootCauses).toBe(true);
+    expect(listener).toHaveBeenLastCalledWith(true);
 
     tableData.current[0].cycleCountItems[0].rootCause = rootCause;
     act(() => result.current.refreshMissingRootCauses());
-    expect(result.current.hasMissingRootCauses).toBe(false);
+    expect(listener).toHaveBeenLastCalledWith(false);
+
+    unsubscribe();
+    tableData.current[0].cycleCountItems[0].rootCause = null;
+    act(() => result.current.refreshMissingRootCauses());
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not trigger a re-render when refreshing missing root causes', () => {
+    const tableData = buildTableData([
+      { id: 'row', quantityOnHand: 10, quantityRecounted: null },
+    ]);
+    const { result } = renderHook(() => useResolveStepValidation({ tableData }));
+    const renderCount = result.all.length;
+
+    tableData.current[0].cycleCountItems[0].quantityRecounted = 8;
+    act(() => result.current.refreshMissingRootCauses());
+
+    expect(result.all.length).toBe(renderCount);
   });
 });
