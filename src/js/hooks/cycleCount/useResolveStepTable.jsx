@@ -377,11 +377,13 @@ const useResolveStepTable = ({
           return handleLotNumberChange(e?.value);
         }
 
+        // The user is correcting the field, so its error is no longer shown.
+        // It is validated again on blur and on Next.
+        setError(null);
         if ([
           cycleCountColumn.BIN_LOCATION,
           cycleCountColumn.ROOT_CAUSE,
         ].includes(id)) {
-          setError(null);
           triggerValidation();
         }
         if (id === cycleCountColumn.ROOT_CAUSE) {
