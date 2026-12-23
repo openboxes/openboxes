@@ -1081,7 +1081,7 @@ class ProductAvailabilityService {
                 -- The net quantity of each transaction in the period per inventory item (summed over bins)
                 SELECT ii.product_id, te.inventory_item_id, tt.transaction_code,
                        CONCAT(${TRANSACTION_SORT_KEY},
-                              CASE WHEN tt.transaction_code IN ('PRODUCT_INVENTORY', 'INVENTORY') THEN '0' ELSE '1' END,
+                              CASE tt.transaction_code WHEN 'PRODUCT_INVENTORY' THEN '0' WHEN 'INVENTORY' THEN '1' ELSE '2' END,
                               t.id) AS event_key,
                        TIMESTAMPDIFF(DAY, :start, t.transaction_date) AS day_index,
                        SUM(CASE tt.transaction_code WHEN 'DEBIT' THEN -te.quantity ELSE te.quantity END) AS quantity
@@ -1204,7 +1204,7 @@ class ProductAvailabilityService {
             WHERE (product_baseline.baseline IS NULL
                 OR e.sort_key > LEFT(product_baseline.baseline, 40)
                 OR e.transaction_id = SUBSTRING(product_baseline.baseline, 41)
-                OR (e.sort_key = LEFT(product_baseline.baseline, 40) AND e.transaction_code IN ('CREDIT', 'DEBIT')))
+                OR (e.sort_key = LEFT(product_baseline.baseline, 40) AND e.transaction_code IN ('INVENTORY', 'CREDIT', 'DEBIT')))
             AND (item_baseline.baseline IS NULL
                 OR e.sort_key > LEFT(item_baseline.baseline, 40)
                 OR e.transaction_id = SUBSTRING(item_baseline.baseline, 41)
