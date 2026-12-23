@@ -28,7 +28,11 @@ from (
                        on stockout_fact.product_dimension_id = product_dimension.id
                   join location_dimension
                        on stockout_fact.location_dimension_id = location_dimension.id
-         where date_dimension.date between date_add(now(), interval -30 day) and now()
+         -- Half-open range of exactly 30 days, [today - 30 days, today): it does not depend on the time
+         -- of day, and it excludes today. This matches ProductAvailabilityService.getStockoutDays, which
+         -- counts the 30 full days ending yesterday, so the stock card and this view agree (see #6334).
+         where date_dimension.date >= curdate() - interval 30 day
+           and date_dimension.date < curdate()
          group by product_id, location_id) as stockout_fact_tmp
     );
 
