@@ -7,8 +7,8 @@ import Button from 'components/form-elements/Button';
 const ConfirmReceiptButtons = ({ onBackToReceive, onCompleteReceipt, isCompleteDisabled }) => (
   <div className="d-flex gap-8">
     <Button
-      label="react.receiving.backToReceive.label"
-      defaultLabel="Back to Receive"
+      label="react.default.button.back.label"
+      defaultLabel="Back"
       tooltipLabel="react.receiving.backToReceive.tooltip.label"
       defaultTooltipLabel="Edit previously-entered receiving information"
       variant="primary-outline"

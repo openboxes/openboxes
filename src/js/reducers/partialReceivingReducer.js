@@ -13,7 +13,6 @@ import { ReceivingView } from 'consts/receivingViewOptions';
 const initialSorting = { sort: null, order: null };
 
 const initialState = {
-  headerInfo: [],
   isShipmentFromPurchaseOrder: false,
   shipmentNumber: null,
   shipmentDetails: {},
@@ -40,7 +39,6 @@ export default function partialReceivingReducer(state = initialState, action) {
 
       return {
         ...state,
-        headerInfo: action.payload.headerInfo,
         isShipmentFromPurchaseOrder: action.payload.isShipmentFromPurchaseOrder,
         shipmentNumber: action.payload.shipmentNumber,
         shipmentDetails: action.payload.shipmentDetails,

@@ -11,7 +11,12 @@ import {
   getReceivingView,
 } from 'selectors';
 
-import { updateReceivingPutawayEnabled, updateReceivingView } from 'actions';
+import {
+  hideSpinner,
+  showSpinner,
+  updateReceivingPutawayEnabled,
+  updateReceivingView,
+} from 'actions';
 import useReceivingActions from 'hooks/receiving/v2/useReceivingActions';
 import useReceivingBinLocations from 'hooks/receiving/v2/useReceivingBinLocations';
 import useReceivingColumns from 'hooks/receiving/v2/useReceivingColumns';
@@ -23,7 +28,7 @@ import getOptionalColumnsVisibility from 'utils/receiving/getOptionalColumnsVisi
 import hasAnyPreviousReceipt from 'utils/receiving/hasAnyPreviousReceipt';
 import hasItemInDifferentBin from 'utils/receiving/hasItemInDifferentBin';
 
-const useReceivingForm = () => {
+const useReceivingForm = ({ next }) => {
   const dispatch = useDispatch();
   // The selected view is shared through redux, so the check step renders in the
   // view chosen here.
@@ -71,6 +76,22 @@ const useReceivingForm = () => {
     validateBeforeNext,
     lineItemErrors,
   } = useReceivingNextValidation({ lineItemsState });
+
+  // Pending edits are saved before the step transition. When the flush fails (some rows
+  // could not be saved even after a retry), we stay on the step
+  const onNext = async () => {
+    const canProceed = await validateBeforeNext();
+    if (!canProceed) {
+      return;
+    }
+    dispatch(showSpinner());
+    try {
+      await flush();
+      next();
+    } finally {
+      dispatch(hideSpinner());
+    }
+  };
 
   const { onLocationAutofill, onPackLevelLocationChange } = useTableLocationAutofill({
     lineItemsState: visibleLineItemsState,
@@ -131,7 +152,7 @@ const useReceivingForm = () => {
       // for it - otherwise the validation would run on an empty table.
       isNextDisabled: loading || isNextDisabled,
       nextValidationErrorsTooltip,
-      validateBeforeNext,
+      onNext,
     },
     actions: {
       loading,
@@ -142,7 +163,6 @@ const useReceivingForm = () => {
       removeSplitItem,
       loadReceipt,
       onSaveAndExit,
-      flush,
       onLocationAutofill,
       onPackLevelLocationChange,
       autosaveStatus,

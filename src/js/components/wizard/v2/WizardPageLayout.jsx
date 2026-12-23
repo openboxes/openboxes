@@ -15,33 +15,44 @@ import 'components/wizard/v2/WizardPageLayout.scss';
 /**
  * Shared layout for v2 wizard pages (examples: stock movement, cycle count, receiving).
  * Owns the page skeleton (header bar, steps bar, content, navigation) while staying
- * workflow-agnostic — the header content is supplied through the `title` prop.
+ * workflow-agnostic — the header content is supplied through the `header` prop.
  */
 const WizardPageLayout = ({
-  title: {
-    label,
-    info,
-    status,
-  } = {},
   wizard: {
     steps,
     currentStepKey,
-  },
+  } = {},
   buttons: {
     previous,
     next,
   } = {},
+  header,
   topSection,
   className,
   children,
 }) => (
   <PageWrapper className={`mb-3 ${className}`}>
-    <Section showTitle={false} className="mt-4 wizard-page-section">
-      <WizardPageHeader label={label} info={info} status={status} />
-    </Section>
-    <div className="mb-4 mt-2">
-      <WizardStepsV2 steps={steps} currentStepKey={currentStepKey} />
-    </div>
+    {header && (
+      <Section showTitle={false} className="wizard-page-header-section">
+        <WizardPageHeader
+          label={header.label}
+          identifier={header.identifier}
+          description={header.description}
+          origin={header.origin}
+          destination={header.destination}
+          dateShipped={header.dateShipped}
+          shippedLabel={header.shippedLabel}
+          shipmentType={header.shipmentType}
+          aside={header.aside}
+          actions={header.actions}
+        />
+      </Section>
+    )}
+    {steps && currentStepKey && (
+      <div className="mb-4 mt-2">
+        <WizardStepsV2 steps={steps} currentStepKey={currentStepKey} />
+      </div>
+    )}
     {topSection}
     <Section showTitle={false} className="wizard-page-section">
       {children}
@@ -80,22 +91,6 @@ const WizardPageLayout = ({
 export default WizardPageLayout;
 
 WizardPageLayout.propTypes = {
-  /** Header bar content */
-  title: PropTypes.shape({
-    /** Prefix label, e.g. "Receiving" */
-    label: PropTypes.string,
-    /** Colored title segments rendered after the label */
-    info: PropTypes.arrayOf(
-      PropTypes.shape({
-        text: PropTypes.string,
-        color: PropTypes.string,
-        delimeter: PropTypes.string,
-        isDate: PropTypes.bool,
-      }),
-    ),
-    /** Optional status badge rendered on the right side of the header */
-    status: PropTypes.string,
-  }),
   /** Wizard configuration */
   wizard: PropTypes.shape({
     /** Steps configuration passed to the wizard */
@@ -113,7 +108,7 @@ WizardPageLayout.propTypes = {
       PropTypes.number,
       PropTypes.string,
     ]).isRequired,
-  }).isRequired,
+  }),
   /** Previous/Next navigation buttons configuration, each button is hidden when omitted */
   buttons: PropTypes.shape({
     previous: PropTypes.shape({
@@ -137,6 +132,8 @@ WizardPageLayout.propTypes = {
       variant: PropTypes.string,
     }),
   }),
+  /** Props of the WizardPageHeader, the header is not rendered when omitted */
+  header: PropTypes.shape(WizardPageHeader.propTypes),
   /** Content rendered between the steps bar and the main content section */
   topSection: PropTypes.node,
   /** Additional class passed to the page wrapper */
@@ -146,8 +143,9 @@ WizardPageLayout.propTypes = {
 };
 
 WizardPageLayout.defaultProps = {
-  title: {},
+  wizard: undefined,
   buttons: {},
+  header: undefined,
   topSection: null,
   className: '',
   children: null,
