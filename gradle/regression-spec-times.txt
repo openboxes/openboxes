@@ -5,6 +5,7 @@ CycleCountApiSpec 20.6
 RequisitionHistoryIntegrationSpec 14.4
 CycleCountReportApiSpec 13.9
 ObafJobsIntegrationSpec 12.6
+StateTransitionPollingIntegrationSpec 11.4
 RequisitionWebhookEventsIntegrationSpec 10.1
 StockAdjustmentApiSpec 9.9
 PickingContractSpec 9.1
