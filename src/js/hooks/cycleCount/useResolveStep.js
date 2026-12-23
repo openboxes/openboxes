@@ -68,7 +68,7 @@ const useResolveStep = () => {
   const cycleCountsMarkedToUpdate = useRef([]);
   const {
     validationErrors,
-    hasMissingRootCauses,
+    subscribeToMissingRootCauses,
     refreshMissingRootCauses,
     triggerValidation,
     forceRerender,
@@ -826,7 +826,7 @@ const useResolveStep = () => {
     updateRecountedDate,
     shouldHaveRootCause,
     isRootCauseRequired,
-    hasMissingRootCauses,
+    subscribeToMissingRootCauses,
     next,
     save,
     submitRecount,

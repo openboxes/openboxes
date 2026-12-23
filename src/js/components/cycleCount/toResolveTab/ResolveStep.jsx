@@ -37,7 +37,7 @@ const ResolveStep = () => {
     updateRecountedDate,
     shouldHaveRootCause,
     isRootCauseRequired,
-    hasMissingRootCauses,
+    subscribeToMissingRootCauses,
     back,
     save,
     isStepEditable,
@@ -75,7 +75,7 @@ const ResolveStep = () => {
           next={next}
           save={() => save({ shouldRefetchLotNumbers: true })}
           isFormDisabled={isFormDisabled}
-          hasMissingRootCauses={hasMissingRootCauses}
+          subscribeToMissingRootCauses={subscribeToMissingRootCauses}
           sortByProductName={sortByProductName}
           setSortByProductName={setSortByProductName}
           importItems={importItems}

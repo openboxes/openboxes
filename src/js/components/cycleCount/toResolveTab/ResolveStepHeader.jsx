@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 import PropTypes from 'prop-types';
 import { RiPrinterLine, RiSave2Line } from 'react-icons/ri';
@@ -20,13 +20,16 @@ const ResolveStepHeader = ({
   printRecountForm,
   refreshCountItems,
   isFormDisabled,
-  hasMissingRootCauses,
+  subscribeToMissingRootCauses,
   sortByProductName,
   setSortByProductName,
   importItems,
   importErrors,
 }) => {
   const translate = useTranslate();
+  const [hasMissingRootCauses, setHasMissingRootCauses] = useState(false);
+
+  useEffect(() => subscribeToMissingRootCauses(setHasMissingRootCauses), []);
 
   return (
     <div>
@@ -130,7 +133,7 @@ ResolveStepHeader.propTypes = {
   printRecountForm: PropTypes.func.isRequired,
   refreshCountItems: PropTypes.func.isRequired,
   isFormDisabled: PropTypes.bool.isRequired,
-  hasMissingRootCauses: PropTypes.bool.isRequired,
+  subscribeToMissingRootCauses: PropTypes.func.isRequired,
   sortByProductName: PropTypes.bool.isRequired,
   setSortByProductName: PropTypes.func.isRequired,
   importItems: PropTypes.func.isRequired,

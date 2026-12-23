@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
 import _ from 'lodash';
 import { z } from 'zod';
@@ -9,7 +9,11 @@ import useTranslate from 'hooks/useTranslate';
 
 const useResolveStepValidation = ({ tableData }) => {
   const validationErrors = useRef({});
-  const [hasMissingRootCauses, setHasMissingRootCauses] = useState(false);
+  // Not a state of the step on purpose: re-rendering the step remounts the cells of the recount
+  // tables, which takes the focus away from the quantity field the user is typing in.
+  // Components that display it subscribe instead (see subscribeToMissingRootCauses).
+  const hasMissingRootCauses = useRef(false);
+  const missingRootCausesListeners = useRef([]);
   // isValid is null only at the beginning, after submitting
   const isValid = useRef(null);
   const translate = useTranslate();
@@ -127,7 +131,20 @@ const useResolveStepValidation = ({ tableData }) => {
   };
 
   const refreshMissingRootCauses = () => {
-    setHasMissingRootCauses(validateRootCauses().length > 0);
+    hasMissingRootCauses.current = validateRootCauses().length > 0;
+    missingRootCausesListeners.current
+      .forEach((listener) => listener(hasMissingRootCauses.current));
+  };
+
+  // Calls the listener with the current value right away and after every refresh.
+  // Returns a function that unsubscribes the listener.
+  const subscribeToMissingRootCauses = (listener) => {
+    missingRootCausesListeners.current = [...missingRootCausesListeners.current, listener];
+    listener(hasMissingRootCauses.current);
+    return () => {
+      missingRootCausesListeners.current = missingRootCausesListeners.current
+        .filter((subscribedListener) => subscribedListener !== listener);
+    };
   };
 
   const resetValidationState = () => {
@@ -142,7 +159,7 @@ const useResolveStepValidation = ({ tableData }) => {
     shouldHaveRootCause,
     isRootCauseRequired,
     forceRerender,
-    hasMissingRootCauses,
+    subscribeToMissingRootCauses,
     refreshMissingRootCauses,
     rowValidationSchema,
     rowsValidationSchema,

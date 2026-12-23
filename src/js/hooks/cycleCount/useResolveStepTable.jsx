@@ -377,11 +377,13 @@ const useResolveStepTable = ({
           return handleLotNumberChange(e?.value);
         }
 
+        // The user is correcting the field, so its error is no longer shown.
+        // It is validated again on blur and on Next.
+        setError(null);
         if ([
           cycleCountColumn.BIN_LOCATION,
           cycleCountColumn.ROOT_CAUSE,
         ].includes(id)) {
-          setError(null);
           triggerValidation();
         }
         if (id === cycleCountColumn.ROOT_CAUSE) {
@@ -410,7 +412,9 @@ const useResolveStepTable = ({
       // select field for bin locations and root cause and one date picker for the expiration date.
       const type = getFieldType(columnPath);
       const Component = getFieldComponent(columnPath);
-      const tooltipContent = getTooltipMessage(errorMessage, isRootCauseMissing, columnPath);
+      // A missing root cause marks only the root cause field, not the rest of the row
+      const showRootCauseError = id === cycleCountColumn.ROOT_CAUSE && isRootCauseMissing;
+      const tooltipContent = getTooltipMessage(errorMessage, showRootCauseError, columnPath);
       const fieldProps = getFieldProps(columnPath, tooltipContent, value, isFieldDisabled);
 
       // Columns allowed for focus in new rows
@@ -493,7 +497,7 @@ const useResolveStepTable = ({
             onBlur={onBlur}
             className={`${isAutoWidth ? 'w-auto' : 'w-75'} m-1 hide-arrows ${error && 'border border-danger input-has-error'}`}
             showErrorBorder={error}
-            hasErrors={isRootCauseMissing}
+            hasErrors={showRootCauseError}
             hideErrorMessageWrapper
             onKeyDown={(e) => handleArrowNavigation(e)}
             focusProps={{
@@ -505,7 +509,7 @@ const useResolveStepTable = ({
             onWheel={(event) => event.currentTarget.blur()}
             {...fieldProps}
           />
-          {(error || isRootCauseMissing) && tooltipContent && (
+          {(error || showRootCauseError) && tooltipContent && (
             <CustomTooltip
               content={tooltipContent}
               className="tooltip-icon tooltip-icon--error"
