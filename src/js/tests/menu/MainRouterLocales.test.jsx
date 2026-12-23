@@ -29,6 +29,7 @@ describe('translation mode language registration', () => {
     render(
       <MainRouter
         supportedLocales={supportedLocales}
+        localizationModeAvailable
         localizationModeLocale="ach"
         locale="ach"
         initialize={initializeLanguages}
@@ -42,5 +43,36 @@ describe('translation mode language registration', () => {
     await waitFor(() => expect(activateLanguage).toHaveBeenCalledWith('ach'));
     expect(getActiveLanguage(localizationState).code).toBe('ach');
     expect(supportedLocales.map(({ code }) => code)).toEqual(['en', 'fr']);
+  });
+
+  it('does not register Crowdin when in-context localization is disabled', async () => {
+    const supportedLocales = [{ code: 'en', name: 'English' }, { code: 'fr', name: 'French' }];
+    let localizationState;
+    const initializeLanguages = jest.fn((settings) => {
+      localizationState = localizeReducer(undefined, initialize(settings));
+    });
+    const activateLanguage = jest.fn((code) => {
+      localizationState = localizeReducer(localizationState, setActiveLanguage(code));
+    });
+
+    render(
+      <MainRouter
+        supportedLocales={supportedLocales}
+        localizationModeAvailable={false}
+        localizationModeLocale="ach"
+        locale="en"
+        initialize={initializeLanguages}
+        setActiveLanguage={activateLanguage}
+        fetchSessionInfo={() => Promise.resolve()}
+        fetchTranslations={jest.fn()}
+        fetchMenuConfig={jest.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(activateLanguage).toHaveBeenCalledWith('en'));
+    expect(initializeLanguages).toHaveBeenCalledWith(expect.objectContaining({
+      languages: supportedLocales,
+    }));
+    expect(getActiveLanguage(localizationState).code).toBe('en');
   });
 });

@@ -34,13 +34,15 @@ List of all supported locales available in the system.
 ```yaml
 openboxes:
     locale:
-        supportedLocales: ['ar', 'ach', 'de', 'en', 'es', ...]
+        supportedLocales: ['ar', 'de', 'en', 'es', ...]
 
 ```
 
 !!! note
-    In order to enable the CrowdIn integration please keep the 'ach' key (Acholi) in the 
-    Supported Locales list configuration.
+    The CrowdIn integration is configured separately with 
+    `openboxes.crowdin.inContextLocalization.enabled`. The Crowdin pseudo-locale (by default 
+    'ach', Acholi) is not a real supported locale and must not be listed in the Supported 
+    Locales list configuration.
 
 ### Related
 * [Adding support for Dutch language](https://community.openboxes.com/t/language-dutch-crowdin/777)

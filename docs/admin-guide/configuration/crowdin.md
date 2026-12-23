@@ -6,26 +6,37 @@ multilingual content in OpenBoxes. It provides tools for collaborative translati
 and integration with development workflows.
 
 ## Configuration
-The Crowdin Integration is enabled by default 
+Crowdin's In-Context Localization feature allows translators to input translations while working 
+directly in the app. It is disabled by default and can be configured with the following properties.
 
 ```yaml
 openboxes:
-    locale:
-        localizationModeLocale: 'ach'
+    crowdin:
+        inContextLocalization:
+            enabled: false
+            locale: 'ach'
 ```
 
+* `enabled` – whether users can enter Translation Mode. Defaults to `false`.
+* `locale` – the pseudo-locale used to load the Crowdin translation bundle. Defaults to `'ach'`.
+
+!!! note
+
+    The Crowdin locale (by default `'ach'`, Acholi) is a pseudo-locale reserved for the 
+    In-Context Localization feature. It is not a real supported locale and must not be listed 
+    in `openboxes.locale.supportedLocales`.
 
 ## Customization 
 
 !!! tip
 
-    We don't have a configuration property to disable Crowdin at the moment. In order to disable 
-    the Crowdin integration, simpy remove 'ach' from the supported locales and users will be unable
-    to enter into Translation Mode. 
+    In order to enable the Crowdin integration set `openboxes.crowdin.inContextLocalization.enabled`
+    to `true`. When the feature is disabled, users cannot enter Translation Mode and the related 
+    links are not shown.
 
     ```yaml
     openboxes:
-        locale:
-            supportedLocales: ['ar', 'ach', 'de', 'en', 'es', ...]
-    
+        crowdin:
+            inContextLocalization:
+                enabled: true
     ```

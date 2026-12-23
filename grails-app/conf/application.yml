@@ -566,7 +566,6 @@ openboxes:
         custom:
             enabled: false
         defaultLocale: 'en'
-        localizationModeLocale: 'ach'
         supportedLocales: ['ar', 'de', 'en', 'es', 'es_MX', 'fr', 'ht', 'it', 'pt', 'fi', 'zh']
         # Currency configuration
         defaultCurrencyCode: "USD"
@@ -580,6 +579,15 @@ openboxes:
             uri: "https://translate.yandex.net/api/v1.5/tr.json/translate?key=%s&text=%s&lang=%s&format=%s"
             apiKey: ""
             format: "plain"
+
+    # Crowdin's In-Context Localization feature is what allows us to input translations while working directly in the app.
+    # When enabled, users can switch the application to the pseudo-locale configured below in order to load the Crowdin
+    # translation bundle. That pseudo-locale is reserved for this feature and is not a real supported locale, so it is
+    # not meant to be listed in openboxes.locale.supportedLocales.
+    crowdin:
+        inContextLocalization:
+            enabled: false
+            locale: 'ach'
 
     # Accounting (Budget Code, GL Account)
     accounting:
