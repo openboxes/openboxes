@@ -42,7 +42,10 @@ class AutomaticStateTransitionPollingJob {
 
     static int getBatchSize() {
         def value = Holders.config.openboxes.jobs.automaticStateTransitionPollingJob.batchSize
-        Integer batchSize = value instanceof Number ? value.intValue() : (value instanceof String && value.isInteger() ? value.toInteger() : null)
-        return (batchSize != null && batchSize > 0) ? batchSize : DEFAULT_BATCH_SIZE
+        String text = (value instanceof Number || value instanceof CharSequence) ? value.toString().trim() : null
+        BigDecimal number = text?.isBigDecimal() ? new BigDecimal(text) : null
+        // only a whole number from 1 to Integer.MAX_VALUE; anything else means the default
+        boolean valid = number != null && number.signum() > 0 && number.stripTrailingZeros().scale() <= 0 && number <= Integer.MAX_VALUE
+        return valid ? number.intValueExact() : DEFAULT_BATCH_SIZE
     }
 }

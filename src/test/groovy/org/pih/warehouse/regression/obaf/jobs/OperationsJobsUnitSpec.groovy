@@ -279,7 +279,7 @@ class OperationsJobsUnitSpec extends Specification implements DataTest, JobUnitS
         triggered == []
     }
 
-    void 'AutomaticStateTransitionPollingJob takes batchSize from the config; a missing, zero, negative or unreadable value means 200'() {
+    void 'AutomaticStateTransitionPollingJob takes batchSize from the config; a missing, zero, negative, fractional, too large or unreadable value means 200'() {
         given:
         recordTriggerNow(AutomaticStateTransitionJob)
         if (configured == MISSING) {
@@ -295,15 +295,22 @@ class OperationsJobsUnitSpec extends Specification implements DataTest, JobUnitS
         1 * stateTransitionService.nextRequisitionIdsForPicked(expected) >> new StateTransitionService.PickedPoll(ids: [], candidates: 0)
 
         where:
-        configured | expected
-        5          | 5
-        '7'        | 7
-        500        | 500
-        MISSING    | 200
-        null       | 200
-        0          | 200
-        -3         | 200
-        'many'     | 200
+        configured                        | expected
+        5                                 | 5
+        '7'                               | 7
+        "${7}"                            | 7
+        500                               | 500
+        Integer.MAX_VALUE                 | Integer.MAX_VALUE
+        3.9                               | 200
+        3.9d                              | 200
+        (Integer.MAX_VALUE as long) + 1   | 200
+        MISSING                           | 200
+        null                              | 200
+        0                                 | 200
+        -1                                | 200
+        -3                                | 200
+        'abc'                             | 200
+        ''                                | 200
     }
 
     void 'AutomaticStateTransitionPollingJob: disabled does nothing'() {
