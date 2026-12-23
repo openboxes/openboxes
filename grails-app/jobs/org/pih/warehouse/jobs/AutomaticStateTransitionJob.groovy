@@ -17,7 +17,7 @@ class AutomaticStateTransitionJob {
     }
 
     def execute(JobExecutionContext context) {
-        log.info "Automatic state transition job " + context.mergedJobDataMap.get("id")
+        log.debug "Automatic state transition job " + context.mergedJobDataMap.get("id")
         if (!Holders.config.openboxes.jobs.automaticStateTransitionJob.enabled) {
             return
         }
@@ -29,7 +29,7 @@ class AutomaticStateTransitionJob {
         }
 
         StockMovement stockMovement = StockMovement.createFromRequisition(requisition, true)
-        log.info "Transition stock movement " + stockMovement.identifier + " status = " + stockMovement.status
+        log.debug "Transition stock movement " + stockMovement.identifier + " status = " + stockMovement.status
         stateTransitionService.triggerStockMovementStatusUpdate(stockMovement)
     }
 }

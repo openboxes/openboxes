@@ -17,7 +17,6 @@ import org.pih.warehouse.core.User
 import org.pih.warehouse.integration.StateTransitionService
 import org.pih.warehouse.inventory.Inventory
 import org.pih.warehouse.inventory.InventoryLevel
-import org.pih.warehouse.inventory.StockMovementService
 import org.pih.warehouse.jobs.AutomaticPutawayGenerationJob
 import org.pih.warehouse.jobs.AutomaticReceiptJob
 import org.pih.warehouse.jobs.AutomaticStateTransitionJob
@@ -29,7 +28,6 @@ import org.pih.warehouse.product.Product
 import org.pih.warehouse.putaway.PutawayService
 import org.pih.warehouse.receiving.ReceiptService
 import org.pih.warehouse.requisition.Requisition
-import org.pih.warehouse.requisition.RequisitionStatus
 import org.pih.warehouse.shipping.Shipment
 import org.pih.warehouse.shipping.ShipmentService
 
@@ -48,15 +46,25 @@ class OperationsJobsUnitSpec extends Specification implements DataTest, JobUnitS
     ShipmentService shipmentService = Mock()
     ReceiptService receiptService = Mock()
     StateTransitionService stateTransitionService = Mock()
-    StockMovementService stockMovementService = Mock()
+
+    static final String MISSING = 'missing'
+
+    private Map configuredBatchSize
 
     void setup() {
+        Map polling = jobs('automaticStateTransitionPollingJob')
+        configuredBatchSize = polling.containsKey('batchSize') ? [value: polling.get('batchSize')] : null
         LiquibaseUtil.metaClass.static.isRunningMigrations = { -> false }
         ['automaticPutawayGenerationJob', 'automaticReceiptJob', 'automaticStateTransitionJob',
          'automaticStateTransitionPollingJob', 'putawayLocationReassignmentJob'].each { jobs(it).enabled = true }
     }
 
     void cleanup() {
+        if (configuredBatchSize) {
+            jobs('automaticStateTransitionPollingJob').put('batchSize', configuredBatchSize.value)
+        } else {
+            jobs('automaticStateTransitionPollingJob').remove('batchSize')
+        }
         resetMetaClasses(LiquibaseUtil, Requisition, InventoryLevel, StockMovement, AutomaticStateTransitionJob)
     }
 
@@ -240,19 +248,62 @@ class OperationsJobsUnitSpec extends Specification implements DataTest, JobUnitS
 
     // ------------------------------------------------------------------ AutomaticStateTransitionPollingJob
 
-    void 'AutomaticStateTransitionPollingJob triggers a state transition for every PICKING outbound movement, with no facility or activity gate'() {
+    AutomaticStateTransitionPollingJob pollingJob() {
+        return new AutomaticStateTransitionPollingJob(stateTransitionService: stateTransitionService)
+    }
+
+    void 'AutomaticStateTransitionPollingJob triggers a state transition for every id of the batch, in order, with no facility or activity gate'() {
         given:
         List<Map> triggered = recordTriggerNow(AutomaticStateTransitionJob)
-        AutomaticStateTransitionPollingJob job = new AutomaticStateTransitionPollingJob(stockMovementService: stockMovementService)
 
         when:
-        job.execute(context())
+        pollingJob().execute(context())
 
         then:
-        1 * stockMovementService.getOutboundStockMovements({ StockMovement c -> c.requisitionStatusCodes == [RequisitionStatus.PICKING] }, [:]) >>
-                [new StockMovement(id: 'm1'), new StockMovement(id: 'm2')]
+        1 * stateTransitionService.nextRequisitionIdsForPicked(200) >>
+                new StateTransitionService.PickedPoll(ids: ['r2', 'r1', 'r3'], candidates: 7)
+        0 * stateTransitionService._
         0 * locationService._
-        triggered == [[id: 'm1'], [id: 'm2']]
+        triggered == [[id: 'r2'], [id: 'r1'], [id: 'r3']]
+    }
+
+    void 'AutomaticStateTransitionPollingJob: no candidates, no trigger'() {
+        given:
+        List<Map> triggered = recordTriggerNow(AutomaticStateTransitionJob)
+
+        when:
+        pollingJob().execute(context())
+
+        then:
+        1 * stateTransitionService.nextRequisitionIdsForPicked(_) >> new StateTransitionService.PickedPoll(ids: [], candidates: 0)
+        triggered == []
+    }
+
+    void 'AutomaticStateTransitionPollingJob takes batchSize from the config; a missing, zero, negative or unreadable value means 200'() {
+        given:
+        recordTriggerNow(AutomaticStateTransitionJob)
+        if (configured == MISSING) {
+            jobs('automaticStateTransitionPollingJob').remove('batchSize')
+        } else {
+            jobs('automaticStateTransitionPollingJob').batchSize = configured
+        }
+
+        when:
+        pollingJob().execute(context())
+
+        then:
+        1 * stateTransitionService.nextRequisitionIdsForPicked(expected) >> new StateTransitionService.PickedPoll(ids: [], candidates: 0)
+
+        where:
+        configured | expected
+        5          | 5
+        '7'        | 7
+        500        | 500
+        MISSING    | 200
+        null       | 200
+        0          | 200
+        -3         | 200
+        'many'     | 200
     }
 
     void 'AutomaticStateTransitionPollingJob: disabled does nothing'() {
@@ -261,10 +312,10 @@ class OperationsJobsUnitSpec extends Specification implements DataTest, JobUnitS
         List<Map> triggered = recordTriggerNow(AutomaticStateTransitionJob)
 
         when:
-        new AutomaticStateTransitionPollingJob(stockMovementService: stockMovementService).execute(context())
+        pollingJob().execute(context())
 
         then:
-        0 * stockMovementService._
+        0 * stateTransitionService._
         triggered == []
     }
 
@@ -376,5 +427,6 @@ class OperationsJobsUnitSpec extends Specification implements DataTest, JobUnitS
         JobUtils.getCronName(PutawayLocationReassignmentJob) == 'putawayLocationReassignmentJobCronTrigger'
         [AutomaticPutawayGenerationJob, AutomaticReceiptJob, AutomaticStateTransitionJob, AutomaticStateTransitionPollingJob,
          PutawayLocationReassignmentJob].every { it.newInstance().sessionRequired == false }
+        AutomaticStateTransitionPollingJob.concurrent == false
     }
 }
