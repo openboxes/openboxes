@@ -3,6 +3,7 @@ package org.pih.warehouse.core
 import java.nio.charset.StandardCharsets
 import org.apache.commons.lang.StringUtils
 import org.apache.poi.ss.usermodel.Workbook
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 
 import org.pih.warehouse.core.file.FileExtension
@@ -24,7 +25,8 @@ import org.pih.warehouse.importer.BulkDataType
  * Base class for all Grails Controller components.
  *
  * We intentionally don't provide methods for rendering error responses. To return an error response,
- * throw an Exception, which will be processed by the {@link ErrorsController}.
+ * throw an exception via the {@link org.pih.warehouse.core.exception.ExceptionThrower}. The exception will be
+ * processed by the {@link CustomErrorsController}.
  */
 abstract class BaseController {
 
@@ -67,12 +69,7 @@ abstract class BaseController {
      * Renders an HTTP API response.
      *
      * When possible, use this method instead of the individual renderXResponse methods because it allows the client
-     * to control what content-type they receive.
-     *
-     * The renderer/content-type that will be used can be controlled by the client via:
-     *  1) The HTTP Accept header                      -> Accept: text/csv
-     *  2) The value of the "format" request parameter -> /api/products?format=csv
-     *  3) The extension at the end of the URI         -> /api/products.csv
+     * to control what content-type they receive (see getContentType for details).
      */
     void renderResponse(HttpResponseContext context) {
         if (context == null) {
@@ -191,6 +188,8 @@ abstract class BaseController {
      */
     void renderPdfResponse(Object model, String template, Collection<Object> fileNameArgs) {
         if (StringUtils.isBlank(template)) {
+            // TODO: This is a client error (the client requested a format that the endpoint doesn't support), so
+            //       it should be a 406 Not Acceptable instead of a 500.
             throw new RuntimeException("This endpoint does not support formatting to PDF.")
         }
 
@@ -210,6 +209,8 @@ abstract class BaseController {
      */
     void renderHtmlResponse(Object model, RenderType renderType, String htmlFile) {
         if (StringUtils.isBlank(htmlFile)) {
+            // TODO: This is a client error (the client requested a format that the endpoint doesn't support), so
+            //       it should be a 406 Not Acceptable instead of a 500.
             throw new RuntimeException("This endpoint does not support formatting to HTML.")
         }
 
@@ -222,21 +223,26 @@ abstract class BaseController {
 
     /**
      * Determines the desired content type of the response. This can be controlled by the client via:
-     *  1) The HTTP Accept header                      -> Accept: text/csv
-     *  2) The value of the "format" request parameter -> /api/products?format=csv
-     *  3) The extension at the end of the URI         -> /api/products.csv
-     *
-     *  TODO: Option 1 is currently disabled via the following property: grails.mime.use.accept.header: false
-     *        We should investigate re-enabling that. As a part of this, we'll need to ensure Grails plays nice with
-     *        all modern browsers, which are notorious for sending complex accept headers that mess with Grails.
+     *  1) The value of the "format" request parameter -> /api/products?format=csv
+     *  2) The extension at the end of the URI         -> /api/products.csv
+     *  3) The HTTP Accept header                      -> Accept: text/csv
      */
-    ContentType getContentType() {
+    protected ContentType getContentType() {
+        /*
+         * Grails ignores the Accept header for requests coming from browsers (see grails.mime.use.accept.header: false
+         * and grails.mime.disable.accept.header.userAgents properties), unless the request contains the
+         * "X-Requested-With: XMLHttpRequest" header. As such, the format of most browser requests resolves to "all".
+         * This forces us to resolve the "all" format ourselves.
+         *
+         * TODO: Investigate re-enabling the Accept header for browsers. As a part of this, we'll need to ensure
+         *       Grails plays nice with all modern browsers, which are notorious for sending complex Accept headers.
+         */
+        if (response.format == "all") {
+            return resolveUnspecifiedContentType()
+        }
+
         // https://grails.apache.org/docs/latest/guide/theWebLayer.html#contentNegotiation
         return withFormat {
-            // When the client sends the "Accept: */*" header (meaning it accepts any format), the first format
-            // defined here is used. We put JSON first since it's our preferred format. This is only relevant for
-            // requests coming from non-browsers. All modern browsers send a variation of the following:
-            // "Accept: text/html,application/xhtml+xml,application/xml" which will correctly enter the "html" block.
             json {
                 return ContentType.JSON
             }
@@ -260,6 +266,25 @@ abstract class BaseController {
                 return ContentType.JSON
             }
         } as ContentType
+    }
+
+    /**
+     * Determines the content type of the response when the client hasn't specified a usable format.
+     * We default to JSON, but allow HTML if it is specified in the accept header.
+     */
+    private ContentType resolveUnspecifiedContentType() {
+        String acceptHeader = request.getHeader(HttpHeaders.ACCEPT)
+
+        // JSON is checked first so that clients that accept both JSON and HTML receive JSON.
+        if (acceptHeader?.contains(ContentType.JSON.mediaType.toString())) {
+            return ContentType.JSON
+        }
+
+        if (acceptHeader?.contains(ContentType.HTML.mediaType.toString())) {
+            return ContentType.HTML
+        }
+
+        return ContentType.JSON
     }
 
     /**
