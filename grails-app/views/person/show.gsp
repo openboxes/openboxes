@@ -90,6 +90,20 @@
 
                         </tr>
 
+                        <tr class="prop">
+                            <td valign="top" class="name"><g:message code="default.createdBy.label" default="Created by" /></td>
+
+                            <td valign="top" class="value">${personInstance?.createdBy?.name}</td>
+
+                        </tr>
+
+                        <tr class="prop">
+                            <td valign="top" class="name"><g:message code="default.updatedBy.label" default="Updated by" /></td>
+
+                            <td valign="top" class="value">${personInstance?.updatedBy?.name}</td>
+
+                        </tr>
+
 
 						<tr class="prop">
                         	<td valign="top"></td>

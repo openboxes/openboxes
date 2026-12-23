@@ -173,6 +173,22 @@
 								</g:else>
 							</td>
 						</tr>
+						<tr class="prop">
+							<td valign="top" class="name">
+								<label><g:message code="default.createdBy.label" /></label>
+							</td>
+							<td valign="top" class="value">
+								${userInstance.createdBy?.name}
+							</td>
+						</tr>
+						<tr class="prop">
+							<td valign="top" class="name">
+								<label><g:message code="default.updatedBy.label" /></label>
+							</td>
+							<td valign="top" class="value">
+								${userInstance.updatedBy?.name}
+							</td>
+						</tr>
 					</tbody>
 				</table>
 			</div>

@@ -196,6 +196,8 @@ class AuthController {
             // Create account
             if (!userInstance.hasErrors() && userInstance.save(flush: true)) {
 
+                userService.markAsSelfCreated(userInstance)
+
                 // Attempt to add default roles to user instance
                 userService.assignDefaultRoles(userInstance)
 

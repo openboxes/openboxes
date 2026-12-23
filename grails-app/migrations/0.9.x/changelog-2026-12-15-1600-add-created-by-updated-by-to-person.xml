@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog/1.9"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog/1.9 http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-1.9.xsd">
+
+    <changeSet author="anadolny" id="151220261600-0">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="person" columnName="created_by_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="person">
+            <column name="created_by_id" type="CHAR(38)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet author="anadolny" id="151220261600-1">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="person" columnName="updated_by_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="person">
+            <column name="updated_by_id" type="CHAR(38)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet author="anadolny" id="151220261600-2">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="fk_person_created_by"/>
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint
+                baseColumnNames="created_by_id"
+                baseTableName="person"
+                constraintName="fk_person_created_by"
+                deferrable="false"
+                initiallyDeferred="false"
+                referencedColumnNames="id"
+                referencedTableName="user"
+                onDelete="SET NULL"
+        />
+    </changeSet>
+
+    <changeSet author="anadolny" id="151220261600-3">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="fk_person_updated_by"/>
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint
+                baseColumnNames="updated_by_id"
+                baseTableName="person"
+                constraintName="fk_person_updated_by"
+                deferrable="false"
+                initiallyDeferred="false"
+                referencedColumnNames="id"
+                referencedTableName="user"
+                onDelete="SET NULL"
+        />
+    </changeSet>
+</databaseChangeLog>
