@@ -786,7 +786,8 @@ class OrderController {
         }
 
         try {
-            if (order.status >= OrderStatus.PLACED) {
+            // The unit price is optional on order items, so only refresh the product package and unit price when it is set
+            if (order.status >= OrderStatus.PLACED && orderItem.unitPrice != null) {
                 orderService.updateProductPackage(orderItem)
                 orderService.updateProductUnitPrice(orderItem)
             }
