@@ -284,6 +284,7 @@ class StateTransitionPollingIntegrationSpec extends ObafIntegrationSpec {
 
         and: 'a candidate the gate does not move is one of the declared gaps'
         candidates.findAll { gate[it] != 'moves' }.every { it in mayBeDeclinedOrThrow }
+        gate['two picklists for one requisition'] == 'throws'
     }
 
     /** What the unchanged gate does with the order: moves (reached the recorder), declines, or throws. */
