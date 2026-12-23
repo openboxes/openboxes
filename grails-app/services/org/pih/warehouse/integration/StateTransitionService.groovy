@@ -21,6 +21,33 @@ class StateTransitionService {
 
     def stockMovementService
 
+    def requisitionService
+
+    // Candidate id -> number of the poll that last handed it off
+    private final Map<String, Long> lastHandOff = [:]
+
+    private long poll = 0
+
+    static class PickedPoll {
+        List<String> ids
+        int candidates
+    }
+
+    /**
+     * The next batch of requisitions with a fully picked picklist for the state transition job: candidates
+     * never handed off first (oldest first), then the ones handed off longest ago. A requisition that is
+     * no longer a candidate is forgotten.
+     */
+    synchronized PickedPoll nextRequisitionIdsForPicked(int batchSize) {
+        poll++
+        List<String> candidates = requisitionService.findRequisitionIdsWithFullyPickedPicklist()
+        lastHandOff.keySet().retainAll(candidates as Set)
+        // stable sort: the order of the query is kept among equal keys
+        List<String> batch = candidates.sort(false) { String id -> lastHandOff[id] ?: 0L }.take(batchSize)
+        batch.each { String id -> lastHandOff[id] = poll }
+        return new PickedPoll(ids: batch, candidates: candidates.size())
+    }
+
     def triggerStockMovementStatusUpdate(StockMovement stockMovement) {
 
         Requisition requisition = stockMovement?.requisition
