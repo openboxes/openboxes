@@ -1270,4 +1270,23 @@ class RequisitionService {
         }
         return requisitions
     }
+
+    /**
+     * Ids of the PICKING requisitions whose picklist has items and no item with a quantity remaining
+     * (the column rule of PicklistItem.getQuantityRemaining), oldest first.
+     */
+    List<String> findRequisitionIdsWithFullyPickedPicklist() {
+        return Requisition.executeQuery("""
+            select r.id from Requisition r
+            where r.status = :status
+              and r.isTemplate = false
+              and exists (select pi.id from PicklistItem pi where pi.picklist.requisition = r)
+              and not exists (
+                  select pi.id from PicklistItem pi
+                  where pi.picklist.requisition = r
+                    and pi.reasonCode is null
+                    and coalesce(pi.quantity, 0) > coalesce(pi.quantityPicked, 0))
+            order by r.dateCreated asc, r.id asc
+        """, [status: RequisitionStatus.PICKING])
+    }
 }

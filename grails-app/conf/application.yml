@@ -577,6 +577,7 @@ openboxes:
         automaticStateTransitionPollingJob:
             enabled: true
             cronExpression: "0 */5 * * * ?"     # every five minutes
+            batchSize: 200                      # most fully picked requisitions handed to the state transition job per run
 
         automaticReceiptJob:
             enabled: true
