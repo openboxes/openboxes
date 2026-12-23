@@ -293,6 +293,11 @@ configurations {
                     }
                 }
 
+                if (details.requested.group == 'net.minidev') {
+                    details.because 'oauth2-oidc-sdk and json-path (via spring-boot-starter-test) request different json-smart releases'
+                    details.useVersion(jsonSmartVersion)
+                }
+
                 if (details.requested.group == 'org.ow2.asm') {
                     details.because 'enforce a consistent, Java-8 compatible ASM release'
                     details.useVersion(asmVersion)
@@ -503,6 +508,8 @@ dependencies {
     testImplementation 'com.icegreen:greenmail:1.6.14'
 
     compile 'com.newrelic.agent.java:newrelic-api:8.2.0'
+
+    implementation 'com.nimbusds:oauth2-oidc-sdk:11.39.1'  // OpenID Connect single sign-on
 
     implementation 'com.sun.mail:jakarta.mail:1.6.7'
 

@@ -198,6 +198,7 @@ nav:
       - Server URL: admin-guide/configuration/server-url.md
       - Server Context Path: admin-guide/configuration/context-path.md
       - SMTP (Email): admin-guide/configuration/email.md
+      - Single Sign-On (OIDC): admin-guide/configuration/single-sign-on.md
     - Customization Settings:
 #       - Application: admin-guide/configuration/application.md
 #       - Feature Flags: admin-guide/configuration/feature-flags.md
