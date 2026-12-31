@@ -53,7 +53,7 @@ class ProductCatalog implements Comparable, Serializable {
      * @param product
      */
     void removeProduct(Product product) {
-        def list = productCatalogItems.findAll { it.product = product }
+        def list = productCatalogItems.findAll { it.product == product }
         list.toArray().each {
             removeFromProductCatalogItems(it)
             it.delete()
