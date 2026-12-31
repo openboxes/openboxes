@@ -15,6 +15,7 @@ import org.pih.warehouse.LocalizationUtil;
 
 class LocalizationUtilTest {
 
+	@Test
 	void testGetLocalizedString() {
 
 		Locale locale = new Locale("en","US")
@@ -33,6 +34,7 @@ class LocalizationUtilTest {
 
 	}
 
+	@Test
 	void testGetDefaultString() {
 		assert LocalizationUtil.getDefaultString("Default Value|fr:French Value|es:Spanish Value") == "Default Value"
 	}
